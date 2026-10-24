@@ -1,0 +1,75 @@
+import { Component, computed, inject, output } from '@angular/core';
+import { Router } from '@angular/router';
+import { Mercados } from '../core/mercados';
+import { Reloj, horaEn } from '../core/reloj';
+import { Sesion } from '../core/sesion';
+
+/**
+ * CMP-01: barra superior de las divisiones con sesión: estado de los mercados con
+ * el reloj en ET y Bogotá, avisos, usuario y cerrar sesión. En celular muestra el
+ * botón del menú (☰) que abre el menú lateral.
+ */
+@Component({
+  selector: 'aud-barra-superior',
+  template: `
+    <button class="boton boton--texto menu" type="button" (click)="abrirMenu.emit()" aria-label="Abrir menú">☰</button>
+    <div class="mercados">
+      @for (m of mercados.lista(); track m.codigo) {
+        <span class="pastilla" [class.pastilla--positivo]="m.estado === 'abierto'">
+          <span aria-hidden="true">●</span> {{ m.codigo }} · {{ m.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+        </span>
+      }
+      <span class="texto-suave hora">{{ horaEt() }} ET · {{ horaBogota() }} Bogotá</span>
+    </div>
+    @if (sesion.usuario(); as u) {
+      <div class="usuario">
+        <!-- TODO(CMP-02): contador y toasts desde /ws (ms13). -->
+        <button class="boton" type="button" aria-label="Avisos">Avisos <span class="contador">0</span></button>
+        <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+        <span class="nombre">{{ u.nombre }}</span>
+        <button class="boton boton--texto" type="button" (click)="salir()">Salir</button>
+      </div>
+    }
+  `,
+  styles: `
+    :host { display: flex; align-items: center; gap: 12px; height: var(--barra-alto); padding: 0 20px;
+      background: var(--superficie); border-bottom: 1px solid var(--borde); }
+    .mercados { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
+    .hora { font-size: 0.8rem; white-space: nowrap; }
+    .usuario { display: flex; align-items: center; gap: 10px; }
+    .contador { padding: 0 6px; border-radius: 999px; background: var(--primario); color: var(--primario-texto); font-size: 0.7rem; }
+    .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--primario); color: var(--primario-texto); font-size: 0.75rem; font-weight: 700; }
+    .menu { display: none; font-size: 1.2rem; }
+    @media (max-width: 768px) {
+      :host { padding: 0 12px; }
+      .menu { display: inline-flex; }
+      .hora, .nombre, .mercados .pastilla { display: none; }
+    }
+  `,
+})
+export class BarraSuperior {
+  protected readonly sesion = inject(Sesion);
+  protected readonly mercados = inject(Mercados);
+  private readonly reloj = inject(Reloj);
+  private readonly router = inject(Router);
+
+  readonly abrirMenu = output<void>();
+
+  protected readonly horaEt = computed(() => horaEn(this.reloj.ahora(), 'America/New_York'));
+  protected readonly horaBogota = computed(() => horaEn(this.reloj.ahora(), 'America/Bogota'));
+  protected readonly iniciales = computed(() =>
+    (this.sesion.usuario()?.nombre ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join(''),
+  );
+
+  // TODO(ms01): llamar POST /api/auth/logout antes de limpiar la sesión local.
+  protected salir(): void {
+    this.sesion.cerrar();
+    this.router.navigateByUrl('/login');
+  }
+}

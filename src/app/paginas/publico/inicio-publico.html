@@ -1,0 +1,61 @@
+<section class="portada">
+  <div>
+    <span class="pastilla">Plataforma de inversión bursátil</span>
+    <h1>Invierte en NYSE y NASDAQ con comisiones claras</h1>
+    <p class="texto-suave">
+      Compra y vende acciones en tiempo real, sigue tu portafolio y recibe alertas. Comisión única del 2 % visible antes
+      de confirmar cada orden.
+    </p>
+    <div class="acciones">
+      <a class="boton boton--primario" routerLink="/registro">Crear cuenta</a>
+      <a class="boton" routerLink="/login">Iniciar sesión</a>
+    </div>
+  </div>
+
+  <div class="tarjeta" id="mercados">
+    <h2>Mercados disponibles</h2>
+    <table class="tabla">
+      <thead>
+        <tr><th>Mercado</th><th>Horario</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        @for (m of mercados.lista(); track m.codigo) {
+          <tr>
+            <td><strong>{{ m.codigo }}</strong><div class="texto-suave">{{ m.nombre }} · ET</div></td>
+            <td>{{ m.apertura }} – {{ m.cierre }}</td>
+            <td>
+              <span class="pastilla" [class.pastilla--positivo]="m.estado === 'abierto'">
+                {{ m.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<h2 id="planes">Planes</h2>
+<section class="cuadricula planes">
+  @for (p of planes; track p.nombre) {
+    <article class="tarjeta" [class.destacado]="p.destacado">
+      <h3>{{ p.nombre }}</h3>
+      <div class="precio">{{ p.precio | dinero }}</div>
+      <div class="texto-suave">{{ p.periodo }}</div>
+      <ul>
+        @for (b of p.beneficios; track b) {
+          <li>{{ b }}</li>
+        }
+      </ul>
+      <a class="boton" [class.boton--primario]="p.destacado" routerLink="/registro">
+        {{ p.precio === 0 ? 'Empezar gratis' : 'Suscribirme' }}
+      </a>
+    </article>
+  }
+</section>
+
+<section class="cuadricula" id="como-funciona">
+  <div class="tarjeta"><h3>Stop Loss y Take Profit</h3><p class="texto-suave">Protege tus posiciones con órdenes condicionales nativas.</p></div>
+  <div class="tarjeta"><h3>Comisión transparente</h3><p class="texto-suave">Ves subtotal, comisión y total antes de confirmar.</p></div>
+  <div class="tarjeta"><h3>Seguridad con MFA</h3><p class="texto-suave">Código de un solo uso en cada inicio de sesión.</p></div>
+</section>

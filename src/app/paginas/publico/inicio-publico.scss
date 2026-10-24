@@ -1,0 +1,58 @@
+.portada {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 32px;
+
+  h1 {
+    margin: 16px 0;
+    font-size: 2.2rem;
+  }
+
+  h2 {
+    margin-bottom: 12px;
+  }
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+#planes {
+  margin-bottom: 12px;
+}
+
+.planes {
+  margin-bottom: 16px;
+
+  ul {
+    padding-left: 18px;
+  }
+
+  .boton {
+    width: 100%;
+  }
+}
+
+.precio {
+  margin-top: 8px;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.destacado {
+  border: 2px solid var(--primario);
+}
+
+@media (max-width: 768px) {
+  .portada {
+    grid-template-columns: 1fr;
+
+    h1 {
+      font-size: 1.7rem;
+    }
+  }
+}
