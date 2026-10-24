@@ -1,3 +1,147 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
+import { requiereRol } from './core/guardas';
+import { Rol } from './core/modelos';
 
-export const routes: Routes = [];
+// Rutas del inventario de pantallas (docs/frontend/inventario-pantallas.md). Las
+// pantallas sin construir usan EnConstruccion con su ID, título y sprint; al
+// implementarlas se cambia su loadComponent y se conserva la ruta.
+
+const enConstruccion = () => import('./paginas/en-construccion').then((m) => m.EnConstruccion);
+const sistema = () => import('./paginas/sistema/pagina-sistema').then((m) => m.PaginaSistema);
+
+function pantalla(path: string, ui: string, titulo: string, sprint?: string, extra: Partial<Route> = {}): Route {
+  return { path, title: `${titulo} · Acciones UD`, loadComponent: enConstruccion, data: { ui, titulo, sprint }, ...extra };
+}
+
+function division(path: string, rol: Rol, hijas: Routes): Route {
+  return {
+    path,
+    loadComponent: () => import('./layouts/layout-rol').then((m) => m.LayoutRol),
+    canActivate: [requiereRol(rol)],
+    data: { rol },
+    children: [...hijas, { path: '', pathMatch: 'full', redirectTo: hijas[0].path }],
+  };
+}
+
+export const routes: Routes = [
+  // 2. Pública (sin sesión)
+  {
+    path: '',
+    loadComponent: () => import('./layouts/layout-publico').then((m) => m.LayoutPublico),
+    children: [
+      { path: '', pathMatch: 'full', title: 'Acciones UD', loadComponent: () => import('./paginas/publico/inicio-publico').then((m) => m.InicioPublico) },
+      pantalla('registro', 'UI-PUB-02', 'Crear cuenta', 'S3'),
+      pantalla('registro/verificar', 'UI-PUB-03', 'Verificación de correo o teléfono', 'S3'),
+      pantalla('registro/estado', 'UI-PUB-04', 'Estado de la cuenta en custodio', 'S3'),
+      { path: 'login', title: 'Iniciar sesión · Acciones UD', loadComponent: () => import('./paginas/publico/login').then((m) => m.Login) },
+      pantalla('login/mfa', 'UI-PUB-06', 'Segundo factor (MFA)', 'S3'),
+      pantalla('recuperar', 'UI-PUB-07', 'Recuperar contraseña', 'S7'),
+      pantalla('recuperar/:token', 'UI-PUB-07', 'Nueva contraseña', 'S7'),
+    ],
+  },
+
+  // 3. Inversionista
+  division('app', 'inversionista', [
+    { path: 'inicio', title: 'Inicio · Acciones UD', loadComponent: () => import('./paginas/inversionista/inicio').then((m) => m.InicioInversionista) },
+    pantalla('mercados', 'UI-INV-02', 'Mercados y catálogo de acciones', 'S3'),
+    pantalla('acciones/:ticker', 'UI-INV-03', 'Detalle de la acción', 'S3'),
+    pantalla('operar', 'UI-INV-04', 'Operar', 'S4'),
+    pantalla('operar/condicional', 'UI-INV-07', 'Stop Loss / Take Profit', 'S5'),
+    { path: 'ordenes', title: 'Mis órdenes · Acciones UD', loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes) },
+    pantalla('ordenes/revision', 'UI-INV-11', 'Órdenes en revisión', 'S6'),
+    pantalla('ordenes/:id', 'UI-INV-09', 'Detalle de la orden', 'S5'),
+    pantalla('portafolio', 'UI-INV-12', 'Portafolio', 'S4'),
+    pantalla('portafolio/pyg', 'UI-INV-15', 'Ganancias y pérdidas'),
+    pantalla('fondos', 'UI-INV-13', 'Saldo y movimientos', 'S4'),
+    pantalla('fondos/depositar', 'UI-INV-14', 'Depositar fondos', 'S4'),
+    pantalla('fondos/retirar', 'UI-INV-14', 'Retirar fondos', 'S4'),
+    pantalla('premium', 'UI-INV-16', 'Planes y suscripción', 'S6'),
+    pantalla('premium/exito', 'UI-INV-16', 'Activando tu suscripción', 'S6'),
+    pantalla('premium/cancelado', 'UI-INV-16', 'Pago cancelado', 'S6'),
+    pantalla('watchlist', 'UI-INV-18', 'Watchlist', 'S6'),
+    pantalla('alertas', 'UI-INV-19', 'Alertas de precio', 'S6'),
+    pantalla('notificaciones', 'UI-INV-20', 'Centro de notificaciones'),
+    pantalla('reportes', 'UI-INV-21', 'Reportes', 'S6'),
+    pantalla('perfil', 'UI-INV-22', 'Perfil'),
+    pantalla('perfil/preferencias', 'UI-INV-23', 'Preferencias', 'S5'),
+    pantalla('perfil/inversion', 'UI-INV-24', 'Perfil de inversión'),
+    pantalla('perfil/seguridad', 'UI-INV-25', 'Seguridad y sesión', 'S7'),
+    pantalla('perfil/suscripcion', 'UI-INV-17', 'Gestionar suscripción'),
+    pantalla('comisionista', 'UI-INV-26', 'Mi comisionista', 'S7'),
+    pantalla('comisionista/propuestas', 'UI-INV-27', 'Propuestas recibidas'),
+  ]),
+
+  // 4. Comisionista (escenario 6, sujeto a la decisión D3)
+  division('asesor', 'comisionista', [
+    pantalla('clientes', 'UI-COM-01', 'Cartera de clientes', 'S7'),
+    pantalla('clientes/:id', 'UI-COM-02', 'Ficha del cliente', 'S7'),
+    pantalla('clientes/:id/operar', 'UI-COM-05', 'Operación por mandato'),
+    pantalla('revision', 'UI-COM-03', 'Órdenes por revisar', 'S7'),
+    pantalla('propuestas', 'UI-COM-04', 'Propuestas'),
+    pantalla('propuestas/nueva', 'UI-COM-04', 'Nueva propuesta'),
+    pantalla('comisiones', 'UI-COM-06', 'Mis comisiones y reportes'),
+  ]),
+
+  // 5. Administrador
+  division('admin', 'administrador', [
+    pantalla('inicio', 'UI-ADM-01', 'Inicio del administrador', 'S3'),
+    pantalla('usuarios', 'UI-ADM-02', 'Usuarios internos y roles', 'S3'),
+    pantalla('usuarios/nuevo', 'UI-ADM-02', 'Nuevo usuario interno', 'S3'),
+    { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
+    pantalla('mercados/:codigo', 'UI-ADM-03', 'Configuración de mercados', 'S6'),
+    pantalla('comisiones', 'UI-ADM-04', 'Parámetros de comisión'),
+    pantalla('liquidaciones', 'UI-ADM-05', 'Liquidación de comisionistas'),
+    pantalla('notificaciones', 'UI-ADM-06', 'Notificaciones y plantillas'),
+    pantalla('alarmas', 'UI-ADM-07', 'Alarmas técnicas'),
+    pantalla('integraciones', 'UI-ADM-08', 'Integraciones y salud'),
+    pantalla('reglas-anomalia', 'UI-ADM-09', 'Reglas de anomalía', 'S6'),
+  ]),
+
+  // 6. Oficial de cumplimiento
+  division('cumplimiento', 'oficial', [
+    pantalla('alertas', 'UI-OFC-01', 'Alertas de cumplimiento', 'S6'),
+    pantalla('busqueda', 'UI-OFC-02', 'Búsqueda de auditoría', 'S6'),
+    pantalla('usuarios/:id', 'UI-OFC-03', 'Ficha del usuario investigado', 'S6'),
+    pantalla('ordenes/:id', 'UI-OFC-04', 'Trazabilidad de una orden', 'S6'),
+    pantalla('reportes', 'UI-OFC-05', 'Reportes de auditoría'),
+    pantalla('notificaciones', 'UI-OFC-06', 'Panel de notificaciones'),
+  ]),
+
+  // 7. Junta directiva
+  division('junta', 'junta', [
+    pantalla('dashboard', 'UI-JUN-01', 'Dashboard ejecutivo', 'S6'),
+    pantalla('reportes', 'UI-JUN-02', 'Exportaciones'),
+  ]),
+
+  // 8. Sistema
+  {
+    path: '403',
+    title: 'Acceso denegado · Acciones UD',
+    loadComponent: sistema,
+    data: { codigo: '403', titulo: 'No tienes acceso a esta sección', mensaje: 'Tu rol no permite ver esta página. Si crees que es un error, contacta al administrador.' },
+  },
+  {
+    path: 'sesion-expirada',
+    title: 'Sesión expirada · Acciones UD',
+    loadComponent: sistema,
+    data: { codigo: '401', titulo: 'Tu sesión expiró', mensaje: 'Por seguridad cerramos tu sesión. Inicia sesión de nuevo para continuar donde estabas.' },
+  },
+  {
+    path: 'error',
+    title: 'Algo salió mal · Acciones UD',
+    loadComponent: sistema,
+    data: { codigo: '500', titulo: 'Algo salió mal', mensaje: 'Un servicio no respondió. Intenta de nuevo en unos minutos.' },
+  },
+  {
+    path: 'cuenta-restringida',
+    title: 'Cuenta restringida · Acciones UD',
+    loadComponent: sistema,
+    data: { codigo: '!', titulo: 'Tu cuenta tiene operaciones restringidas', mensaje: 'Puedes consultar tu portafolio y tus órdenes, pero no operar mientras cumplimiento revisa tu actividad.' },
+  },
+  {
+    path: '**',
+    title: 'Página no encontrada · Acciones UD',
+    loadComponent: sistema,
+    data: { codigo: '404', titulo: 'No encontramos esta página', mensaje: 'La dirección no existe o cambió.' },
+  },
+];
