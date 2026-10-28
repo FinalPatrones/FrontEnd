@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 27-oct · Canal `correo` en la verificación (UI-PUB-03) y el MFA (UI-PUB-06): "por correo a an***@…", título "Verifica tu correo" y aviso del sandbox solo con WhatsApp. Tipos y nombres de canal en `core/canales.ts`.
 - [x] 27-oct · Registro por pasos con los datos del bróker, perfil e intereses (UI-PUB-02), verificación del teléfono con reenvío (UI-PUB-03) y login que lleva a verificar si la cuenta está pendiente (403). Contrato de ms01 del 27-oct.
 - [x] 26-oct · Registro (UI-PUB-02, paso de datos personales), login (UI-PUB-05) y MFA (UI-PUB-06) contra ms01.
 - [x] 26-oct · Sesión con token en memoria, interceptor de autorización y vencimiento a UI-SIS-03.

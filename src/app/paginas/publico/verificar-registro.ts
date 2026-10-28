@@ -2,12 +2,12 @@ import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
+import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
 
-const NOMBRE_CANAL = { sms: 'SMS', whatsapp: 'WhatsApp' } as const;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * UI-PUB-03 · Verificación del teléfono (HU-06 CA2) contra
+ * UI-PUB-03 · Verificación del correo o del teléfono, según el canal de ms01 (HU-06 CA2), contra
  * POST /api/auth/registro/verificar y /reenviar. Llega aquí después del registro o
  * desde el login (`?correo=`) si la cuenta aún no se verificó. Al validar el código
  * la cuenta queda activa y ms01 avisa al resto del sistema (UsuarioRegistrado).
@@ -17,7 +17,7 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   imports: [FormsModule, RouterLink],
   template: `
     <section class="tarjeta formulario">
-      <h1>Verifica tu teléfono</h1>
+      <h1>Verifica tu {{ contacto() }}</h1>
       @if (aviso()) {
         <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
       }
@@ -27,7 +27,7 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       @if (autenticacion.verificacion(); as v) {
         @if (v.destino && v.enviado) {
           <p>
-            Te enviamos un código por <strong>{{ canal() }}</strong> al
+            Te enviamos un código por <strong>{{ canal() }}</strong> {{ preposicion() }}
             <strong>{{ v.destino }}</strong
             >.
             @if (restante() > 0) {
@@ -36,7 +36,7 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           </p>
         } @else if (v.destino) {
           <p>
-            Tu cuenta quedó creada, pero no pudimos enviar el código al
+            Tu cuenta quedó creada, pero no pudimos enviar el código {{ preposicion() }}
             <strong>{{ v.destino }}</strong
             >. Pide uno nuevo.
           </p>
@@ -46,7 +46,7 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             terminar.
           </p>
         }
-        @if (v.canal === 'whatsapp' || !v.canal) {
+        @if (v.canal === 'whatsapp') {
           <p class="texto-suave">
             Mientras Twilio esté en modo sandbox, el mensaje solo llega si tu número está unido al
             sandbox de WhatsApp de Acciones UD.
@@ -131,8 +131,13 @@ export class VerificarRegistro implements OnInit, OnDestroy {
 
   protected readonly codigoValido = computed(() => /^\d{6}$/.test(this.codigo()));
   protected readonly correoValido = computed(() => CORREO.test(this.correoEscrito().trim()));
-  protected readonly canal = computed(
-    () => NOMBRE_CANAL[this.autenticacion.verificacion()?.canal ?? 'whatsapp'],
+  private readonly canalCodigo = computed(
+    () => this.autenticacion.verificacion()?.canal ?? CANAL_POR_DEFECTO,
+  );
+  protected readonly canal = computed(() => NOMBRE_CANAL[this.canalCodigo()]);
+  protected readonly preposicion = computed(() => preposicionDestino(this.canalCodigo()));
+  protected readonly contacto = computed(() =>
+    this.canalCodigo() === 'correo' ? 'correo' : 'teléfono',
   );
   protected readonly restante = computed(() =>
     Math.max(
