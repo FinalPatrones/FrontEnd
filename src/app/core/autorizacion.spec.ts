@@ -31,8 +31,13 @@ describe('autorizacion', () => {
   it('no lo agrega a las rutas previas al token ni fuera de /api', () => {
     TestBed.inject(Sesion).iniciarConToken(token);
     http.post('/api/auth/login', {}).subscribe();
+    http.post('/api/auth/registro/verificar', {}).subscribe();
+    http.post('/api/auth/registro/reenviar', {}).subscribe();
     http.get('https://otro.com/api/x').subscribe();
     expect(backend.expectOne('/api/auth/login').request.headers.has('Authorization')).toBe(false);
+    for (const ruta of ['/api/auth/registro/verificar', '/api/auth/registro/reenviar']) {
+      expect(backend.expectOne(ruta).request.headers.has('Authorization')).toBe(false);
+    }
     expect(backend.expectOne('https://otro.com/api/x').request.headers.has('Authorization')).toBe(
       false,
     );

@@ -35,5 +35,5 @@ Otras reglas:
 
 ## Pendiente
 
-- [ ] Esperar el contrato nuevo de `POST /auth/registro` (ms01) antes de cablear los pasos 2, 3 y 5.
+- [x] 27-oct · Contrato nuevo de ms01 cableado (rama `feat/frontend/autenticacion/registro-datos-broker-verificacion`, ver `2026-10-27-registro-datos-broker-verificacion.md`).
 - [ ] Textos de las declaraciones y del acuerdo, revisados por requerimientos (Laura y Alejandro).

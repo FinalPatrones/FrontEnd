@@ -19,7 +19,7 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
       <h1>Iniciar sesión</h1>
       @if (registrado()) {
         <div class="aviso aviso--exito" role="status">
-          Tu cuenta quedó creada. Ahora inicia sesión.
+          Tu cuenta quedó verificada. Ahora inicia sesión.
         </div>
       }
       @if (error()) {
@@ -72,7 +72,7 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
 export class Login {
   /** Ruta a la que se intentaba llegar antes de pedir sesión (guardas, UI-SIS-03). */
   readonly destino = input<string>();
-  /** `?registrado=1` al venir de UI-PUB-02. */
+  /** `?registrado=1` al venir de UI-PUB-03 con la cuenta ya verificada. */
   readonly registrado = input<string>();
 
   private readonly autenticacion = inject(Autenticacion);
@@ -102,7 +102,16 @@ export class Login {
       },
       error: (e: unknown) => {
         this.enviando.set(false);
-        this.error.set(errorDeAutenticacion(e).mensaje);
+        const problema = errorDeAutenticacion(e);
+        if (problema.estado === 403) {
+          // Contraseña correcta, pero falta verificar el teléfono (UI-PUB-03).
+          this.contrasena.set('');
+          this.router.navigate(['/registro/verificar'], {
+            queryParams: { correo: this.correo().trim().toLowerCase() },
+          });
+          return;
+        }
+        this.error.set(problema.mensaje);
       },
     });
   }

@@ -3,7 +3,13 @@ import { inject } from '@angular/core';
 import { Sesion } from './sesion';
 
 /** Rutas previas al token: nunca llevan Authorization. */
-const PUBLICAS = ['/api/auth/registro', '/api/auth/login', '/api/auth/mfa/verificar'];
+const PUBLICAS = [
+  '/api/auth/registro',
+  '/api/auth/registro/verificar',
+  '/api/auth/registro/reenviar',
+  '/api/auth/login',
+  '/api/auth/mfa/verificar',
+];
 
 /**
  * Agrega el access token a las peticiones a /api del mismo origen. inf01 lo valida

@@ -53,7 +53,12 @@ export const routes: Routes = [
         title: 'Crear cuenta · Acciones UD',
         loadComponent: () => import('./paginas/publico/registro').then((m) => m.Registro),
       },
-      pantalla('registro/verificar', 'UI-PUB-03', 'Verificación de correo o teléfono', 'S3'),
+      {
+        path: 'registro/verificar',
+        title: 'Verifica tu teléfono · Acciones UD',
+        loadComponent: () =>
+          import('./paginas/publico/verificar-registro').then((m) => m.VerificarRegistro),
+      },
       pantalla('registro/estado', 'UI-PUB-04', 'Estado de la cuenta en custodio', 'S3'),
       {
         path: 'login',

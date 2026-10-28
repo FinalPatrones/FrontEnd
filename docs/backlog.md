@@ -6,14 +6,18 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 27-oct · Registro por pasos con los datos del bróker, perfil e intereses (UI-PUB-02), verificación del teléfono con reenvío (UI-PUB-03) y login que lleva a verificar si la cuenta está pendiente (403). Contrato de ms01 del 27-oct.
 - [x] 26-oct · Registro (UI-PUB-02, paso de datos personales), login (UI-PUB-05) y MFA (UI-PUB-06) contra ms01.
 - [x] 26-oct · Sesión con token en memoria, interceptor de autorización y vencimiento a UI-SIS-03.
 - [x] 26-oct · ESLint + Prettier, `Makefile`, `calidad.yml` y prueba de navegador (`make e2e`).
 
 ## Pendiente
 
-- [ ] Registro con los datos mínimos del bróker (identificación y dirección, perfil financiero y declaraciones, aceptación del acuerdo enviada a ms01) y corrección de datos rechazados en UI-PUB-04 — ver `docs/apuntes/2026-10-26-datos-minimos-registro.md`; depende del contrato nuevo de ms01.
-- [ ] Registro, pasos 2–5: intereses (cuando ms01 exponga `/usuarios/me/intereses`), notificaciones, comisionista (ms12) y Premium (ms11).
+- [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.
+- [ ] Revisión de los textos de las declaraciones y del acuerdo por requerimientos.
+- [ ] Sectores y mercados del registro desde los catálogos de ms02.
+- [ ] Vigilar en CI la caída intermitente de Vitest con cobertura (SIGTERM al cerrar un worker); ver el apunte del 27-oct.
+- [ ] Registro: notificaciones, comisionista (ms12) y Premium (ms11). Los intereses ya se envían en el registro.
 - [ ] UI-PUB-04 estado de la cuenta en custodio (depende de ms05 y `GET /api/usuarios/me`).
 - [ ] Reenviar código y cambio de canal en UI-PUB-06 cuando exista `POST /api/auth/mfa/reenviar`.
 - [ ] Mantener la sesión al recargar con refresh token en cookie HttpOnly (depende de ms01).
