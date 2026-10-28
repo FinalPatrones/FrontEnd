@@ -1,72 +1,115 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, isDevMode, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
 import { MENUS } from '../../core/menus';
 import { Rol } from '../../core/modelos';
-import { RUTA_INICIAL, Sesion } from '../../core/sesion';
+import { Sesion, rutaTrasIniciar } from '../../core/sesion';
 
 /**
- * UI-PUB-05 · Inicio de sesión.
- * Provisional: mientras ms01 no exponga POST /api/auth/login y el MFA (UI-PUB-06),
- * entra sin contraseña con el rol elegido para poder navegar todas las divisiones.
- * La autorización real siempre la hará el backend.
+ * UI-PUB-05 · Inicio de sesión (paso 1 de 2): correo y contraseña contra
+ * POST /api/auth/login. Si son correctos, ms01 envía el código y se pasa a
+ * UI-PUB-06. El error es genérico: no revela si el correo existe.
  */
 @Component({
   selector: 'aud-login',
   imports: [FormsModule, RouterLink],
   template: `
-    <section class="tarjeta">
+    <section class="tarjeta formulario">
       <h1>Iniciar sesión</h1>
-      <div class="aviso">Acceso de demostración: ms01 aún no expone /api/auth/login.</div>
-      <form (ngSubmit)="entrar()">
+      @if (registrado()) {
+        <div class="aviso aviso--exito" role="status">
+          Tu cuenta quedó creada. Ahora inicia sesión.
+        </div>
+      }
+      @if (error()) {
+        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+      }
+      <form (ngSubmit)="entrar()" #f="ngForm">
         <label>
-          <span class="etiqueta">Nombre</span>
-          <input name="nombre" [(ngModel)]="nombre" required autocomplete="name" />
+          <span class="etiqueta">Correo</span>
+          <input name="correo" type="email" [(ngModel)]="correo" required autocomplete="username" />
         </label>
         <label>
-          <span class="etiqueta">Rol</span>
-          <select name="rol" [(ngModel)]="rol">
-            @for (r of roles; track r) {
-              <option [value]="r">{{ menus[r].nombre }}</option>
-            }
-          </select>
+          <span class="etiqueta">Contraseña</span>
+          <input
+            name="contrasena"
+            type="password"
+            [(ngModel)]="contrasena"
+            required
+            autocomplete="current-password"
+          />
         </label>
-        @if (rol() === 'inversionista') {
-          <label class="casilla"><input type="checkbox" name="premium" [(ngModel)]="premium" /> Premium</label>
-        }
-        <button class="boton boton--primario" type="submit">Ingresar</button>
+        <button class="boton boton--primario" type="submit" [disabled]="enviando() || f.invalid">
+          {{ enviando() ? 'Verificando…' : 'Continuar' }}
+        </button>
       </form>
       <p class="texto-suave">¿No tienes cuenta? <a routerLink="/registro">Crear cuenta</a></p>
+
+      @if (demo) {
+        <details>
+          <summary class="texto-suave">Acceso de demostración (solo en desarrollo)</summary>
+          <form class="demo" (ngSubmit)="entrarDemo()">
+            <select name="rol" [(ngModel)]="rolDemo" aria-label="Rol de demostración">
+              @for (r of roles; track r) {
+                <option [value]="r">{{ menus[r].nombre }}</option>
+              }
+            </select>
+            <button class="boton" type="submit">Entrar sin backend</button>
+          </form>
+        </details>
+      }
     </section>
   `,
   styles: `
-    section { max-width: 420px; margin: 40px auto; display: grid; gap: 16px; padding: 28px; }
-    form { display: grid; gap: 14px; }
-    label { display: grid; gap: 4px; }
-    .casilla { display: flex; align-items: center; gap: 8px; }
-    input:not([type='checkbox']), select { min-height: 38px; padding: 0 10px; border: 1px solid var(--borde);
-      border-radius: 6px; font: inherit; background: var(--superficie); }
+    .demo {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
   `,
 })
 export class Login {
   /** Ruta a la que se intentaba llegar antes de pedir sesión (guardas, UI-SIS-03). */
   readonly destino = input<string>();
+  /** `?registrado=1` al venir de UI-PUB-02. */
+  readonly registrado = input<string>();
 
+  private readonly autenticacion = inject(Autenticacion);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
 
+  protected readonly correo = signal('');
+  protected readonly contrasena = signal('');
+  protected readonly enviando = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  /** Entrar con cualquier rol sin backend: solo con `ng serve`, nunca en el build de producción. */
+  protected readonly demo = isDevMode();
   protected readonly menus = MENUS;
   protected readonly roles = Object.keys(MENUS) as Rol[];
-  protected readonly nombre = signal('Laura Gómez');
-  protected readonly rol = signal<Rol>('inversionista');
-  protected readonly premium = signal(false);
+  protected readonly rolDemo = signal<Rol>('inversionista');
 
   protected entrar(): void {
-    const rol = this.rol();
-    this.sesion.iniciar({ nombre: this.nombre().trim() || 'Usuario', rol, premium: rol === 'inversionista' && this.premium() });
-    const destino = this.destino();
-    // Solo destinos internos de la propia división; nunca una URL externa.
-    const valido = destino?.startsWith(RUTA_INICIAL[rol].split('/').slice(0, 2).join('/') + '/');
-    this.router.navigateByUrl(valido ? destino! : RUTA_INICIAL[rol]);
+    this.enviando.set(true);
+    this.error.set(null);
+    this.autenticacion.iniciarSesion(this.correo(), this.contrasena()).subscribe({
+      next: () => {
+        // La contraseña no se conserva más allá del paso 1.
+        this.contrasena.set('');
+        this.enviando.set(false);
+        this.router.navigate(['/login/mfa'], { queryParams: { destino: this.destino() } });
+      },
+      error: (e: unknown) => {
+        this.enviando.set(false);
+        this.error.set(errorDeAutenticacion(e).mensaje);
+      },
+    });
+  }
+
+  protected entrarDemo(): void {
+    const rol = this.rolDemo();
+    this.sesion.iniciar({ nombre: 'Usuario de demostración', rol, premium: false });
+    this.router.navigateByUrl(rutaTrasIniciar(rol, this.destino()));
   }
 }

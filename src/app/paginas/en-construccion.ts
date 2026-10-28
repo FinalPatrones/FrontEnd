@@ -10,13 +10,19 @@ import { ActivatedRoute } from '@angular/router';
   template: `
     <span class="etiqueta">{{ ui() }}</span>
     <h1>{{ titulo() }}</h1>
-    <p class="texto-suave">Ruta {{ ruta }} · {{ sprint() ? 'Sprint ' + sprint() : 'Sin sprint asignado' }}</p>
+    <p class="texto-suave">
+      Ruta {{ ruta }} · {{ sprint() ? 'Sprint ' + sprint() : 'Sin sprint asignado' }}
+    </p>
     <div class="tarjeta texto-suave">
       Pantalla pendiente. Su contenido, endpoints y trazas están en
       <code>docs/frontend/inventario-pantallas.md</code> y su diseño en <code>mockups.drawio</code>.
     </div>
   `,
-  styles: `p { margin: 6px 0 20px; }`,
+  styles: `
+    p {
+      margin: 6px 0 20px;
+    }
+  `,
 })
 export class EnConstruccion {
   readonly ui = input.required<string>();

@@ -15,8 +15,30 @@ export class InicioPublico {
 
   // TODO(ms11): GET /api/suscripciones/planes.
   protected readonly planes = [
-    { nombre: 'Estándar', precio: 0, periodo: 'sin costo mensual', beneficios: ['Cotizaciones en tiempo real', 'Órdenes Market y Limit', 'Portafolio y reportes'], destacado: false },
-    { nombre: 'Premium mensual', precio: 12, periodo: 'por mes', beneficios: ['Todo lo de Estándar', 'Watchlist ilimitada', 'Alertas de precio'], destacado: true },
-    { nombre: 'Premium anual', precio: 120, periodo: 'por año · 2 meses gratis', beneficios: ['Todo lo de Premium', 'Facturación anual', 'Cancela cuando quieras'], destacado: false },
+    {
+      nombre: 'Estándar',
+      precio: 0,
+      periodo: 'sin costo mensual',
+      beneficios: [
+        'Cotizaciones en tiempo real',
+        'Órdenes Market y Limit',
+        'Portafolio y reportes',
+      ],
+      destacado: false,
+    },
+    {
+      nombre: 'Premium mensual',
+      precio: 12,
+      periodo: 'por mes',
+      beneficios: ['Todo lo de Estándar', 'Watchlist ilimitada', 'Alertas de precio'],
+      destacado: true,
+    },
+    {
+      nombre: 'Premium anual',
+      precio: 120,
+      periodo: 'por año · 2 meses gratis',
+      beneficios: ['Todo lo de Premium', 'Facturación anual', 'Cancela cuando quieras'],
+      destacado: false,
+    },
   ];
 }

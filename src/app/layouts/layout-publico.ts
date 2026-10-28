@@ -19,19 +19,60 @@ import { RouterLink, RouterOutlet } from '@angular/router';
     <main><router-outlet /></main>
   `,
   styles: `
-    header { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px;
-      background: var(--superficie); border-bottom: 1px solid var(--borde); }
-    .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; }
-    .marca { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px;
-      background: var(--primario); color: var(--primario-texto); font-size: 0.7rem; }
-    .secciones { display: flex; gap: 20px; flex: 1; margin-left: 24px; }
-    .secciones a { color: var(--texto-suave); text-decoration: none; }
-    main { max-width: 1200px; margin: 0 auto; padding: 32px; }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 64px;
+      padding: 0 32px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--borde);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .marca {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--primario);
+      color: var(--primario-texto);
+      font-size: 0.7rem;
+    }
+    .secciones {
+      display: flex;
+      gap: 20px;
+      flex: 1;
+      margin-left: 24px;
+    }
+    .secciones a {
+      color: var(--texto-suave);
+      text-decoration: none;
+    }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px;
+    }
     @media (max-width: 768px) {
-      header { padding: 0 12px; }
-      .secciones { display: none; }
-      .logo { flex: 1; }
-      main { padding: 16px; }
+      header {
+        padding: 0 12px;
+      }
+      .secciones {
+        display: none;
+      }
+      .logo {
+        flex: 1;
+      }
+      main {
+        padding: 16px;
+      }
     }
   `,
 })

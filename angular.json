@@ -67,10 +67,24 @@
               "buildTarget": "acciones-ud:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          }
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageInclude": [
+              "src/app/**/*.ts"
+            ],
+            "coverageExclude": [
+              "src/app/pruebas/**"
+            ],
+            "coverageThresholds": {
+              "lines": 80
+            }
+          }
         }
       }
     }

@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Capturas de la prueba de navegador
+/e2e/capturas
+
+# Borradores de PR (los redacta el asistente; no se versionan)
+docs/pr/

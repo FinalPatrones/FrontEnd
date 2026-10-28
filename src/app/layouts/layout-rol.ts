@@ -17,8 +17,15 @@ import { Sesion } from '../core/sesion';
   imports: [BarraSuperior, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <aside [class.abierto]="menuAbierto()">
-      <a class="logo" [routerLink]="menu().opciones[0].ruta"><span class="marca">UD</span> Acciones UD</a>
-      <div class="rol texto-suave">{{ menu().nombre }}@if (premium()) { · Premium }</div>
+      <a class="logo" [routerLink]="menu().opciones[0].ruta"
+        ><span class="marca">UD</span> Acciones UD</a
+      >
+      <div class="rol texto-suave">
+        {{ menu().nombre }}
+        @if (premium()) {
+          · Premium
+        }
+      </div>
       <nav>
         @for (o of menu().opciones; track o.ruta) {
           <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto }}</a>
@@ -48,7 +55,9 @@ export class LayoutRol {
   protected readonly movil = computed(() =>
     this.menu().movil.map((ruta) => this.menu().opciones.find((o) => o.ruta === ruta)!),
   );
-  protected readonly premium = computed(() => this.rol() === 'inversionista' && !!this.sesion.usuario()?.premium);
+  protected readonly premium = computed(
+    () => this.rol() === 'inversionista' && !!this.sesion.usuario()?.premium,
+  );
   protected readonly menuAbierto = signal(false);
 
   constructor() {

@@ -38,7 +38,18 @@ function inicial(): Record<string, Cotizacion> {
   return Object.fromEntries(
     Object.entries(BASE).map(([ticker, b]) => {
       const cierreAnterior = redondear(b.precio / (1 + (Math.random() - 0.5) / 25));
-      return [ticker, { ticker, empresa: b.empresa, ...puntas(b.precio), cierreAnterior, volumen: b.volumen, actualizado: ahora, desactualizada: false }];
+      return [
+        ticker,
+        {
+          ticker,
+          empresa: b.empresa,
+          ...puntas(b.precio),
+          cierreAnterior,
+          volumen: b.volumen,
+          actualizado: ahora,
+          desactualizada: false,
+        },
+      ];
     }),
   );
 }

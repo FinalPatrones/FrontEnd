@@ -4,8 +4,12 @@
 export type Rol = 'inversionista' | 'comisionista' | 'administrador' | 'oficial' | 'junta';
 
 export interface Usuario {
+  /** Id de ms01 (claim sub). Vacío en el acceso de demostración. */
+  id?: string;
   nombre: string;
   rol: Rol;
+  /** ACTIVO u OPERACIONES_RESTRINGIDAS (claim estado). */
+  estado?: string;
   /** Premium es un estado del inversionista, no un rol. */
   premium: boolean;
 }

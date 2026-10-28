@@ -38,7 +38,9 @@ describe('InsigniaEstadoOrden (CMP-05)', () => {
     const fixture = TestBed.createComponent(InsigniaEstadoOrden);
     fixture.componentRef.setInput('estado', 'RECHAZADA');
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('.pastilla').classList).toContain('pastilla--negativo');
+    expect(fixture.nativeElement.querySelector('.pastilla').classList).toContain(
+      'pastilla--negativo',
+    );
   });
 });
 

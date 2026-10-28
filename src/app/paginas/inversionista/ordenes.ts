@@ -20,8 +20,15 @@ import { ESTADOS_ORDEN, InsigniaEstadoOrden } from '../../compartido/insignia-es
     </section>
   `,
   styles: `
-    p { margin: 6px 0 20px; }
-    .estados { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    p {
+      margin: 6px 0 20px;
+    }
+    .estados {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
   `,
 })
 export class Ordenes {

@@ -8,17 +8,19 @@ Aplicación web de **Acciones UD**, plataforma de day trading del proyecto final
 | Node.js | ≥ 22.22.3 o ≥ 24.15 (lo exige Angular CLI 22) |
 | Backend | `/api/<ruta>` y `/ws` a través de inf01 (mismo origen, sin CORS) |
 | Despliegue | Contenedor `acciones-ud/frontend` en `127.0.0.1:8100`, detrás del Nginx del host |
-| Estado | Base: layouts por rol, rutas de las 72 pantallas del inventario, guardas, pantallas de sistema y CMP-01, CMP-05, CMP-07 |
+| Estado | Base de layouts, rutas y guardas + **autenticación real con ms01**: registro (UI-PUB-02), login (UI-PUB-05) y segundo factor (UI-PUB-06) |
 
 ## Desarrollo
 
 ```bash
 npm ci
-npm start          # http://localhost:4200
-npm test           # pruebas unitarias (Vitest)
-npx ng test --watch=false   # una sola pasada (CI)
-npm run build      # dist/acciones-ud/browser
+npm start          # http://localhost:4200 (proxy de /api a un inf01 local en :8099, ver proxy.conf.json)
+make calidad       # tipos + ESLint + Prettier + pruebas con cobertura >= 80 % + build
+make calidad DOCKER=1   # lo mismo dentro de node:24 si el Node local es anterior a 22.22.3
+make e2e           # navegador (Playwright) contra inf01 local: registro → login → MFA → inicio
 ```
+
+`make calidad` corre también en `.github/workflows/calidad.yml` en cada PR hacia `main` (servidores de GitHub).
 
 ## Estructura
 
@@ -33,9 +35,16 @@ Sigue `docs/frontend/inventario-pantallas.md` (IDs `UI-*` y `CMP-*`) y `docs/fro
 | `src/app/paginas/` | Pantallas: landing (UI-PUB-01), login, inicio del inversionista (UI-INV-01), mis órdenes (UI-INV-08) y las de sistema (UI-SIS-01 a 05). |
 | `src/styles.scss` | Tokens (colores, radios) y clases base (`tarjeta`, `boton`, `pastilla`, `tabla`, `cuadricula`, `aviso`). |
 
+**Autenticación (conectada a ms01 por inf01):**
+
+- **Registro (UI-PUB-02):** `POST /api/auth/registro`, con las mismas validaciones que ms01 (E.164, contraseña de 10–72 con letras y números) y los errores por campo del 400. Los pasos de intereses, notificaciones, comisionista y Premium esperan a que ms01/ms11/ms12 los expongan.
+- **Login en dos pasos (UI-PUB-05 → UI-PUB-06):** `POST /api/auth/login` responde 202 con el canal y el destino enmascarado; `POST /api/auth/mfa/verificar` entrega el token. Muestra intentos restantes (401), bloqueo al agotarlos (429) y la cuenta regresiva del código. Mientras Twilio esté en sandbox el código llega por **WhatsApp**.
+- **Sesión (RNF-04, decisión 26-oct):** el access token vive **solo en memoria** (`core/sesion.ts`); nunca en `localStorage`, `sessionStorage` ni cookies legibles (RNF-10). Recargar la página pide iniciar sesión otra vez hasta que ms01 tenga refresh token en cookie HttpOnly. Al vencer (15 min) se va a UI-SIS-03.
+- **Autorización:** el interceptor `core/autorizacion.ts` agrega `Authorization: Bearer` a `/api/*` (salvo registro, login y MFA); inf01 lo valida con `auth_request` contra ms01. El rol y el nombre salen de los claims del token (`core/jwt.ts`).
+- **Acceso de demostración:** solo con `ng serve` (`isDevMode()`), para navegar las divisiones sin backend; no existe en el build de producción.
+
 **Provisional hasta conectar el backend:**
 
-- **Login de demostración:** entra con el rol elegido sin contraseña, porque ms01 aún no expone `/api/auth/login` ni el MFA. La sesión va en `sessionStorage` hasta decidir RNF-04 (cookie HttpOnly o token en memoria).
 - **Cotizaciones simuladas** en `core/cotizaciones.ts` (se anuncian en pantalla); se reemplazan por `/ws` de ms13 con respaldo de `GET /api/cotizaciones` cada 15 s.
 - **Estado de los mercados** calculado en el navegador (horario regular de NYSE y NASDAQ, sin feriados); se reemplaza por `GET /api/mercados` de ms02.
 

@@ -7,7 +7,9 @@ import { Sesion } from './core/sesion';
 describe('Rutas', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding())] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes, withComponentInputBinding())],
+    });
   });
 
   it('muestra la landing en /', async () => {

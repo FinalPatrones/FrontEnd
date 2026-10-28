@@ -6,8 +6,20 @@ import { Reloj } from './reloj';
 // NASDAQ calculado en el navegador, sin feriados ni horarios especiales. LSE, TSE
 // y ASX dependen de la decisión D1.
 const HORARIOS = [
-  { codigo: 'NYSE', nombre: 'Nueva York', zonaHoraria: 'America/New_York', apertura: '09:30', cierre: '16:00' },
-  { codigo: 'NASDAQ', nombre: 'Nueva York', zonaHoraria: 'America/New_York', apertura: '09:30', cierre: '16:00' },
+  {
+    codigo: 'NYSE',
+    nombre: 'Nueva York',
+    zonaHoraria: 'America/New_York',
+    apertura: '09:30',
+    cierre: '16:00',
+  },
+  {
+    codigo: 'NASDAQ',
+    nombre: 'Nueva York',
+    zonaHoraria: 'America/New_York',
+    apertura: '09:30',
+    cierre: '16:00',
+  },
 ] as const;
 
 @Injectable({ providedIn: 'root' })
@@ -15,12 +27,20 @@ export class Mercados {
   private readonly reloj = inject(Reloj);
 
   readonly lista = computed<Mercado[]>(() =>
-    HORARIOS.map((h) => ({ ...h, estado: estadoMercado(this.reloj.ahora(), h.zonaHoraria, h.apertura, h.cierre) })),
+    HORARIOS.map((h) => ({
+      ...h,
+      estado: estadoMercado(this.reloj.ahora(), h.zonaHoraria, h.apertura, h.cierre),
+    })),
   );
 }
 
 /** Abierto de lunes a viernes entre apertura y cierre, en la hora local del mercado. */
-export function estadoMercado(fecha: Date, zonaHoraria: string, apertura: string, cierre: string): EstadoMercado {
+export function estadoMercado(
+  fecha: Date,
+  zonaHoraria: string,
+  apertura: string,
+  cierre: string,
+): EstadoMercado {
   const partes = new Intl.DateTimeFormat('en-US', {
     timeZone: zonaHoraria,
     weekday: 'short',

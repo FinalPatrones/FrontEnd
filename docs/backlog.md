@@ -1,0 +1,22 @@
+# Backlog — FrontEnd
+
+Tareas propias de este repositorio. Las globales y de interoperabilidad están en `ProyectoFinal/backlog.md`.
+
+Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
+
+## Hecho
+
+- [x] 26-oct · Registro (UI-PUB-02, paso de datos personales), login (UI-PUB-05) y MFA (UI-PUB-06) contra ms01.
+- [x] 26-oct · Sesión con token en memoria, interceptor de autorización y vencimiento a UI-SIS-03.
+- [x] 26-oct · ESLint + Prettier, `Makefile`, `calidad.yml` y prueba de navegador (`make e2e`).
+
+## Pendiente
+
+- [ ] Registro con los datos mínimos del bróker (identificación y dirección, perfil financiero y declaraciones, aceptación del acuerdo enviada a ms01) y corrección de datos rechazados en UI-PUB-04 — ver `docs/apuntes/2026-10-26-datos-minimos-registro.md`; depende del contrato nuevo de ms01.
+- [ ] Registro, pasos 2–5: intereses (cuando ms01 exponga `/usuarios/me/intereses`), notificaciones, comisionista (ms12) y Premium (ms11).
+- [ ] UI-PUB-04 estado de la cuenta en custodio (depende de ms05 y `GET /api/usuarios/me`).
+- [ ] Reenviar código y cambio de canal en UI-PUB-06 cuando exista `POST /api/auth/mfa/reenviar`.
+- [ ] Mantener la sesión al recargar con refresh token en cookie HttpOnly (depende de ms01).
+- [ ] Cerrar sesión en el backend (`POST /api/auth/logout`) cuando exista.
+- [ ] Llevar `make e2e` a CI (necesita levantar ms01, ms08, bases e inf01 en el runner).
+- [ ] Dashboard por intereses con cotizaciones reales (ms03, ms13) en lugar de simuladas.

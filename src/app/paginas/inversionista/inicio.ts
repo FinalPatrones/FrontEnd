@@ -22,11 +22,15 @@ const SECTORES = [
       </div>
       <div class="acciones">
         <a class="boton" routerLink="/app/operar" [queryParams]="{ lado: 'venta' }">Vender</a>
-        <a class="boton boton--primario" routerLink="/app/operar" [queryParams]="{ lado: 'compra' }">Comprar</a>
+        <a class="boton boton--primario" routerLink="/app/operar" [queryParams]="{ lado: 'compra' }"
+          >Comprar</a
+        >
       </div>
     </div>
     @if (cotizaciones.simuladas) {
-      <div class="aviso">Precios simulados: se reemplazan por los de ms03 y /ws (ms13) al conectarlos.</div>
+      <div class="aviso">
+        Precios simulados: se reemplazan por los de ms03 y /ws (ms13) al conectarlos.
+      </div>
     }
     @for (s of sectores; track s.nombre) {
       <h2>{{ s.nombre }}</h2>
@@ -40,21 +44,41 @@ const SECTORES = [
     }
   `,
   styles: `
-    .encabezado { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-    .acciones { display: flex; gap: 8px; }
-    h2 { margin: 24px 0 12px; }
-    .aviso { margin-top: 16px; }
-    a.tarjeta { text-decoration: none; }
+    .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .acciones {
+      display: flex;
+      gap: 8px;
+    }
+    h2 {
+      margin: 24px 0 12px;
+    }
+    .aviso {
+      margin-top: 16px;
+    }
+    a.tarjeta {
+      text-decoration: none;
+    }
   `,
 })
 export class InicioInversionista {
   protected readonly cotizaciones = inject(Cotizaciones);
   private readonly sesion = inject(Sesion);
 
-  protected readonly primerNombre = computed(() => this.sesion.usuario()?.nombre.split(' ')[0] ?? '');
+  protected readonly primerNombre = computed(
+    () => this.sesion.usuario()?.nombre.split(' ')[0] ?? '',
+  );
   protected readonly nombresSectores = SECTORES.map((s) => s.nombre).join(' y ');
   protected readonly sectores = SECTORES.map((s) => {
     const senales = s.tickers.map((t) => this.cotizaciones.de(t));
-    return { nombre: s.nombre, cotizaciones: computed(() => senales.map((c) => c()).filter((c) => !!c)) };
+    return {
+      nombre: s.nombre,
+      cotizaciones: computed(() => senales.map((c) => c()).filter((c) => !!c)),
+    };
   });
 }

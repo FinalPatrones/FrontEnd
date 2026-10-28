@@ -15,26 +15,57 @@ import { Dinero } from './dinero';
         <strong>{{ c.ticker }}</strong>
         <div class="texto-suave">{{ c.empresa }}</div>
       </div>
-      <span class="pastilla" [class.pastilla--positivo]="variacion() >= 0" [class.pastilla--negativo]="variacion() < 0">
+      <span
+        class="pastilla"
+        [class.pastilla--positivo]="variacion() >= 0"
+        [class.pastilla--negativo]="variacion() < 0"
+      >
         {{ variacion() >= 0 ? '+' : '' }}{{ variacion() | number: '1.2-2' }} %
       </span>
     </div>
-    <div class="precio" [class]="'destello-' + destello()" aria-live="polite">{{ c.precio | dinero }}</div>
+    <div class="precio" [class]="'destello-' + destello()" aria-live="polite">
+      {{ c.precio | dinero }}
+    </div>
     <div class="puntas texto-suave">
-      Bid {{ c.bid | number: '1.2-2' }} · Ask {{ c.ask | number: '1.2-2' }} · Spread {{ c.ask - c.bid | number: '1.2-2' }}
+      Bid {{ c.bid | number: '1.2-2' }} · Ask {{ c.ask | number: '1.2-2' }} · Spread
+      {{ c.ask - c.bid | number: '1.2-2' }}
     </div>
     @if (c.desactualizada) {
-      <div class="aviso">Dato de las {{ horaDato() }} ET: el proveedor no responde, reintentando.</div>
+      <div class="aviso">
+        Dato de las {{ horaDato() }} ET: el proveedor no responde, reintentando.
+      </div>
     }
   `,
   styles: `
-    :host { display: block; }
-    .encabezado { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .precio { margin: 10px 0 4px; font-size: 1.5rem; font-weight: 700; border-radius: 4px; transition: background-color 0.6s; }
-    .destello-sube { background: var(--positivo-fondo); }
-    .destello-baja { background: var(--negativo-fondo); }
-    .puntas { font-size: 0.8rem; }
-    .aviso { margin-top: 8px; font-size: 0.8rem; }
+    :host {
+      display: block;
+    }
+    .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .precio {
+      margin: 10px 0 4px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      border-radius: 4px;
+      transition: background-color 0.6s;
+    }
+    .destello-sube {
+      background: var(--positivo-fondo);
+    }
+    .destello-baja {
+      background: var(--negativo-fondo);
+    }
+    .puntas {
+      font-size: 0.8rem;
+    }
+    .aviso {
+      margin-top: 8px;
+      font-size: 0.8rem;
+    }
   `,
 })
 export class CotizacionEnVivo {
@@ -44,7 +75,9 @@ export class CotizacionEnVivo {
     const { precio, cierreAnterior } = this.cotizacion();
     return ((precio - cierreAnterior) / cierreAnterior) * 100;
   });
-  protected readonly horaDato = computed(() => horaEn(this.cotizacion().actualizado, 'America/New_York'));
+  protected readonly horaDato = computed(() =>
+    horaEn(this.cotizacion().actualizado, 'America/New_York'),
+  );
   protected readonly destello = signal<'sube' | 'baja' | 'quieto'>('quieto');
 
   private anterior?: number;

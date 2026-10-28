@@ -9,8 +9,20 @@ import { Rol } from './core/modelos';
 const enConstruccion = () => import('./paginas/en-construccion').then((m) => m.EnConstruccion);
 const sistema = () => import('./paginas/sistema/pagina-sistema').then((m) => m.PaginaSistema);
 
-function pantalla(path: string, ui: string, titulo: string, sprint?: string, extra: Partial<Route> = {}): Route {
-  return { path, title: `${titulo} · Acciones UD`, loadComponent: enConstruccion, data: { ui, titulo, sprint }, ...extra };
+function pantalla(
+  path: string,
+  ui: string,
+  titulo: string,
+  sprint?: string,
+  extra: Partial<Route> = {},
+): Route {
+  return {
+    path,
+    title: `${titulo} · Acciones UD`,
+    loadComponent: enConstruccion,
+    data: { ui, titulo, sprint },
+    ...extra,
+  };
 }
 
 function division(path: string, rol: Rol, hijas: Routes): Route {
@@ -29,12 +41,30 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./layouts/layout-publico').then((m) => m.LayoutPublico),
     children: [
-      { path: '', pathMatch: 'full', title: 'Acciones UD', loadComponent: () => import('./paginas/publico/inicio-publico').then((m) => m.InicioPublico) },
-      pantalla('registro', 'UI-PUB-02', 'Crear cuenta', 'S3'),
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Acciones UD',
+        loadComponent: () =>
+          import('./paginas/publico/inicio-publico').then((m) => m.InicioPublico),
+      },
+      {
+        path: 'registro',
+        title: 'Crear cuenta · Acciones UD',
+        loadComponent: () => import('./paginas/publico/registro').then((m) => m.Registro),
+      },
       pantalla('registro/verificar', 'UI-PUB-03', 'Verificación de correo o teléfono', 'S3'),
       pantalla('registro/estado', 'UI-PUB-04', 'Estado de la cuenta en custodio', 'S3'),
-      { path: 'login', title: 'Iniciar sesión · Acciones UD', loadComponent: () => import('./paginas/publico/login').then((m) => m.Login) },
-      pantalla('login/mfa', 'UI-PUB-06', 'Segundo factor (MFA)', 'S3'),
+      {
+        path: 'login',
+        title: 'Iniciar sesión · Acciones UD',
+        loadComponent: () => import('./paginas/publico/login').then((m) => m.Login),
+      },
+      {
+        path: 'login/mfa',
+        title: 'Verificación · Acciones UD',
+        loadComponent: () => import('./paginas/publico/mfa').then((m) => m.Mfa),
+      },
       pantalla('recuperar', 'UI-PUB-07', 'Recuperar contraseña', 'S7'),
       pantalla('recuperar/:token', 'UI-PUB-07', 'Nueva contraseña', 'S7'),
     ],
@@ -42,12 +72,21 @@ export const routes: Routes = [
 
   // 3. Inversionista
   division('app', 'inversionista', [
-    { path: 'inicio', title: 'Inicio · Acciones UD', loadComponent: () => import('./paginas/inversionista/inicio').then((m) => m.InicioInversionista) },
+    {
+      path: 'inicio',
+      title: 'Inicio · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/inversionista/inicio').then((m) => m.InicioInversionista),
+    },
     pantalla('mercados', 'UI-INV-02', 'Mercados y catálogo de acciones', 'S3'),
     pantalla('acciones/:ticker', 'UI-INV-03', 'Detalle de la acción', 'S3'),
     pantalla('operar', 'UI-INV-04', 'Operar', 'S4'),
     pantalla('operar/condicional', 'UI-INV-07', 'Stop Loss / Take Profit', 'S5'),
-    { path: 'ordenes', title: 'Mis órdenes · Acciones UD', loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes) },
+    {
+      path: 'ordenes',
+      title: 'Mis órdenes · Acciones UD',
+      loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes),
+    },
     pantalla('ordenes/revision', 'UI-INV-11', 'Órdenes en revisión', 'S6'),
     pantalla('ordenes/:id', 'UI-INV-09', 'Detalle de la orden', 'S5'),
     pantalla('portafolio', 'UI-INV-12', 'Portafolio', 'S4'),
@@ -118,30 +157,53 @@ export const routes: Routes = [
     path: '403',
     title: 'Acceso denegado · Acciones UD',
     loadComponent: sistema,
-    data: { codigo: '403', titulo: 'No tienes acceso a esta sección', mensaje: 'Tu rol no permite ver esta página. Si crees que es un error, contacta al administrador.' },
+    data: {
+      codigo: '403',
+      titulo: 'No tienes acceso a esta sección',
+      mensaje:
+        'Tu rol no permite ver esta página. Si crees que es un error, contacta al administrador.',
+    },
   },
   {
     path: 'sesion-expirada',
     title: 'Sesión expirada · Acciones UD',
     loadComponent: sistema,
-    data: { codigo: '401', titulo: 'Tu sesión expiró', mensaje: 'Por seguridad cerramos tu sesión. Inicia sesión de nuevo para continuar donde estabas.' },
+    data: {
+      codigo: '401',
+      titulo: 'Tu sesión expiró',
+      mensaje:
+        'Por seguridad cerramos tu sesión. Inicia sesión de nuevo para continuar donde estabas.',
+    },
   },
   {
     path: 'error',
     title: 'Algo salió mal · Acciones UD',
     loadComponent: sistema,
-    data: { codigo: '500', titulo: 'Algo salió mal', mensaje: 'Un servicio no respondió. Intenta de nuevo en unos minutos.' },
+    data: {
+      codigo: '500',
+      titulo: 'Algo salió mal',
+      mensaje: 'Un servicio no respondió. Intenta de nuevo en unos minutos.',
+    },
   },
   {
     path: 'cuenta-restringida',
     title: 'Cuenta restringida · Acciones UD',
     loadComponent: sistema,
-    data: { codigo: '!', titulo: 'Tu cuenta tiene operaciones restringidas', mensaje: 'Puedes consultar tu portafolio y tus órdenes, pero no operar mientras cumplimiento revisa tu actividad.' },
+    data: {
+      codigo: '!',
+      titulo: 'Tu cuenta tiene operaciones restringidas',
+      mensaje:
+        'Puedes consultar tu portafolio y tus órdenes, pero no operar mientras cumplimiento revisa tu actividad.',
+    },
   },
   {
     path: '**',
     title: 'Página no encontrada · Acciones UD',
     loadComponent: sistema,
-    data: { codigo: '404', titulo: 'No encontramos esta página', mensaje: 'La dirección no existe o cambió.' },
+    data: {
+      codigo: '404',
+      titulo: 'No encontramos esta página',
+      mensaje: 'La dirección no existe o cambió.',
+    },
   },
 ];

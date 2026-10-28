@@ -1,0 +1,63 @@
+import { Rol, Usuario } from './modelos';
+
+/** Claims del access token que emite ms01 (contratos de ms01). */
+export interface ClaimsMs01 {
+  sub: string;
+  exp: number;
+  iat?: number;
+  nombre?: string;
+  roles?: string[];
+  estado?: string;
+}
+
+/** Roles de ms01 → roles del frontend (divisiones del inventario de pantallas). */
+const ROLES: Record<string, Rol> = {
+  ADMINISTRADOR: 'administrador',
+  OFICIAL_CUMPLIMIENTO: 'oficial',
+  JUNTA_DIRECTIVA: 'junta',
+  COMISIONISTA: 'comisionista',
+  INVERSIONISTA: 'inversionista',
+};
+
+/** Si un usuario tiene varios roles, entra por el de mayor alcance. */
+const PRIORIDAD: Rol[] = ['administrador', 'oficial', 'junta', 'comisionista', 'inversionista'];
+
+/**
+ * Lee la carga útil del JWT sin validar la firma: la validación real la hacen
+ * inf01 (auth_request) y cada servicio. Aquí solo se usa para mostrar el nombre,
+ * elegir la división y saber cuándo vence.
+ */
+export function leerClaims(token: string): ClaimsMs01 {
+  const partes = token.split('.');
+  if (partes.length !== 3) {
+    throw new Error('Token mal formado');
+  }
+  const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+  const relleno = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const bytes = Uint8Array.from(atob(relleno), (c) => c.charCodeAt(0));
+  const claims = JSON.parse(new TextDecoder().decode(bytes)) as ClaimsMs01;
+  if (!claims.sub || typeof claims.exp !== 'number') {
+    throw new Error('Token sin sub o exp');
+  }
+  return claims;
+}
+
+export function rolPrincipal(roles: string[] = []): Rol | null {
+  const propios = new Set(roles.map((r) => ROLES[r]).filter(Boolean));
+  return PRIORIDAD.find((r) => propios.has(r)) ?? null;
+}
+
+export function usuarioDesdeClaims(claims: ClaimsMs01): Usuario {
+  const rol = rolPrincipal(claims.roles);
+  if (!rol) {
+    throw new Error('El token no trae un rol conocido');
+  }
+  return {
+    id: claims.sub,
+    nombre: claims.nombre?.trim() || 'Usuario',
+    rol,
+    estado: claims.estado,
+    // Premium llega con ms11 (SuscripcionActivada); por ahora nadie lo es.
+    premium: false,
+  };
+}

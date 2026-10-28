@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { requiereRol } from './guardas';
 import { Sesion } from './sesion';
 
@@ -16,7 +22,9 @@ describe('requiereRol', () => {
 
   it('sin sesión lleva a /login con el destino', () => {
     const resultado = ejecutar('/app/portafolio') as UrlTree;
-    expect(TestBed.inject(Router).serializeUrl(resultado)).toBe('/login?destino=%2Fapp%2Fportafolio');
+    expect(TestBed.inject(Router).serializeUrl(resultado)).toBe(
+      '/login?destino=%2Fapp%2Fportafolio',
+    );
   });
 
   it('con otro rol lleva a /403', () => {
