@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
+import { CanalCodigo } from './canales';
 import { Usuario } from './modelos';
 import { Sesion } from './sesion';
 
@@ -53,19 +54,19 @@ export interface DatosRegistro {
 
 /** `verificacion` de la respuesta 201 del registro: a dónde se envió el código. */
 interface VerificacionEnviada {
-  canal: 'sms' | 'whatsapp';
+  canal: CanalCodigo;
   destino: string;
   expiraEn: number;
   enviado: boolean;
 }
 
 /**
- * Verificación del teléfono en curso (UI-PUB-03). `destino` y `venceEn` faltan si
+ * Verificación del contacto (correo o teléfono) en curso (UI-PUB-03). `destino` y `venceEn` faltan si
  * se llega sin registro previo (recarga o login con la cuenta sin verificar).
  */
 export interface VerificacionPendiente {
   correo: string;
-  canal?: 'sms' | 'whatsapp';
+  canal?: CanalCodigo;
   destino?: string;
   venceEn?: number;
   /** false: ms08 no pudo enviar el código al registrarse; hay que pedir otro. */
@@ -74,7 +75,7 @@ export interface VerificacionPendiente {
 
 /** Respuesta 202 de POST /api/auth/login. */
 export interface DesafioMfa {
-  canal: 'sms' | 'whatsapp';
+  canal: CanalCodigo;
   destino: string;
   expiraEn: number;
 }

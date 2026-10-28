@@ -155,6 +155,19 @@ describe('Páginas de autenticación', () => {
       });
     });
 
+    it('dice "por correo a" cuando el código va al correo', async () => {
+      const autenticacion = TestBed.inject(Autenticacion);
+      autenticacion.iniciarSesion('ana@x.co', 'Secreta12345').subscribe();
+      backend
+        .expectOne('/api/auth/login')
+        .flush({ canal: 'correo', destino: 'an***@x.co', expiraEn: 300 });
+      const fixture = TestBed.createComponent(Mfa);
+      await fixture.whenStable();
+
+      expect(texto(fixture)).toContain('por correo a an***@x.co');
+      expect(texto(fixture)).not.toContain('sandbox');
+    });
+
     it('muestra el canal, el destino enmascarado y el tiempo', async () => {
       const fixture = await conDesafio();
       expect(texto(fixture)).toContain('WhatsApp');
@@ -425,6 +438,26 @@ describe('Páginas de autenticación', () => {
       expect(texto(fixture)).toContain('WhatsApp');
       expect(texto(fixture)).toContain('+57******4567');
       expect(texto(fixture)).toMatch(/Vence en [45]:\d\d/);
+    });
+
+    it('con el canal correo pide verificar el correo, sin aviso del sandbox', async () => {
+      const autenticacion = TestBed.inject(Autenticacion);
+      autenticacion.registrar(registroDePrueba()).subscribe();
+      backend.expectOne('/api/auth/registro').flush({
+        verificacion: { canal: 'correo', destino: 'an***@x.co', expiraEn: 300, enviado: true },
+      });
+      const fixture = TestBed.createComponent(VerificarRegistro);
+      await fixture.whenStable();
+
+      expect(texto(fixture)).toContain('Verifica tu correo');
+      expect(texto(fixture)).toContain('por correo a an***@x.co');
+      expect(texto(fixture)).not.toContain('sandbox');
+    });
+
+    it('con WhatsApp pide verificar el teléfono', async () => {
+      const fixture = await trasRegistro();
+      expect(texto(fixture)).toContain('Verifica tu teléfono');
+      expect(texto(fixture)).toContain('sandbox');
     });
 
     it('si ms08 no envió el código lo dice', async () => {
