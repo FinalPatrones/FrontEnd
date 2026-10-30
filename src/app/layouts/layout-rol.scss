@@ -17,20 +17,13 @@ aside {
 .logo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  text-decoration: none;
+  margin-bottom: 12px;
 }
 
-.marca {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: var(--primario);
-  color: var(--primario-texto);
-  font-size: 0.7rem;
+.logo-img {
+  height: 46px;
+  width: auto;
+  display: block;
 }
 
 .rol {
@@ -61,13 +54,22 @@ aside nav {
 .contenido {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 main {
-  padding: 24px 32px;
+  flex: 1;
+  padding: 24px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
 }
 
-.inferior,
+.inferior {
+  display: none;
+}
+
 .velo {
   display: none;
 }
@@ -75,50 +77,51 @@ main {
 @media (max-width: 768px) {
   aside {
     position: fixed;
-    z-index: 20;
     left: 0;
+    top: 0;
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    transition: transform 160ms ease;
+    z-index: 20;
+  }
 
-    &.abierto {
-      transform: none;
-    }
+  aside.abierto {
+    transform: translateX(0);
   }
 
   .velo {
     display: block;
     position: fixed;
-    z-index: 10;
     inset: 0;
-    background: rgb(0 0 0 / 30%);
-  }
-
-  main {
-    padding: 16px 16px 80px;
+    background: rgb(0 0 0 / 50%);
+    z-index: 10;
   }
 
   .inferior {
-    display: flex;
-    position: fixed;
-    z-index: 5;
-    right: 0;
+    position: sticky;
     bottom: 0;
-    left: 0;
+    display: flex;
     background: var(--superficie);
     border-top: 1px solid var(--borde);
 
     a {
       flex: 1;
-      padding: 14px 4px;
-      color: var(--texto-suave);
-      font-size: 0.75rem;
       text-align: center;
+      padding: 10px 6px;
+      color: var(--texto-suave);
       text-decoration: none;
 
       &.activo {
         color: var(--texto);
-        font-weight: 700;
+        font-weight: 600;
       }
     }
+  }
+
+  .logo-img {
+    height: 40px;
+  }
+
+  main {
+    padding: 16px;
   }
 }

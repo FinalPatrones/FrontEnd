@@ -1,13 +1,18 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 
-/** Zona pública (sin sesión): barra con el logo, secciones y accesos a login y registro. */
 @Component({
   selector: 'aud-layout-publico',
   imports: [RouterLink, RouterOutlet],
   template: `
     <header>
-      <a class="logo" routerLink="/"><span class="marca">UD</span> Acciones UD</a>
+      <a class="logo" routerLink="/">
+        <img
+          class="logo-img"
+          src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
+          alt="Logo Acciones UD"
+        />
+      </a>
       <nav class="secciones">
         <a routerLink="/" fragment="mercados">Mercados</a>
         <a routerLink="/" fragment="planes">Premium</a>
@@ -31,19 +36,11 @@ import { RouterLink, RouterOutlet } from '@angular/router';
     .logo {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      text-decoration: none;
     }
-    .marca {
-      display: grid;
-      place-items: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: var(--primario);
-      color: var(--primario-texto);
-      font-size: 0.7rem;
+    .logo-img {
+      height: 48px;
+      width: auto;
+      display: block;
     }
     .secciones {
       display: flex;
@@ -67,8 +64,8 @@ import { RouterLink, RouterOutlet } from '@angular/router';
       .secciones {
         display: none;
       }
-      .logo {
-        flex: 1;
+      .logo-img {
+        height: 40px;
       }
       main {
         padding: 16px;

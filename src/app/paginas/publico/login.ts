@@ -15,6 +15,13 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
   selector: 'aud-login',
   imports: [FormsModule, RouterLink],
   template: `
+    <div class="logo-centro">
+      <img
+        class="logo-img"
+        src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
+        alt="Acciones UD"
+      />
+    </div>
     <section class="tarjeta formulario">
       <h1>Iniciar sesión</h1>
       @if (registrado()) {
@@ -57,15 +64,44 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
             </select>
             <button class="boton" type="submit">Entrar sin backend</button>
           </form>
+          <div class="demo-sistema">
+            <p class="texto-suave">Páginas de sistema</p>
+            <div class="demo-links">
+              <a class="boton boton--texto" routerLink="/404">404</a>
+              <a class="boton boton--texto" routerLink="/403">403</a>
+              <a class="boton boton--texto" routerLink="/sesion-expirada">Sesión expirada</a>
+              <a class="boton boton--texto" routerLink="/error">Error</a>
+              <a class="boton boton--texto" routerLink="/cuenta-restringida">Cuenta restringida</a>
+            </div>
+          </div>
         </details>
       }
     </section>
   `,
   styles: `
+    .logo-centro {
+      display: flex;
+      justify-content: center;
+      margin: 24px auto 0;
+      max-width: 440px;
+    }
+    .logo-img {
+      height: 56px;
+      width: auto;
+      display: block;
+    }
     .demo {
       display: flex;
       gap: 8px;
       margin-top: 8px;
+    }
+    .demo-sistema {
+      margin-top: 12px;
+    }
+    .demo-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
   `,
 })

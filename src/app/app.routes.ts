@@ -83,7 +83,12 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/inversionista/inicio').then((m) => m.InicioInversionista),
     },
-    pantalla('mercados', 'UI-INV-02', 'Mercados y catálogo de acciones', 'S3'),
+    {
+      path: 'mercados',
+      title: 'Mercados y catálogo de acciones · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/inversionista/mercados').then((m) => m.MercadosInversionista),
+    },
     pantalla('acciones/:ticker', 'UI-INV-03', 'Detalle de la acción', 'S3'),
     pantalla('operar', 'UI-INV-04', 'Operar', 'S4'),
     pantalla('operar/condicional', 'UI-INV-07', 'Stop Loss / Take Profit', 'S5'),
@@ -128,8 +133,18 @@ export const routes: Routes = [
 
   // 5. Administrador
   division('admin', 'administrador', [
-    pantalla('inicio', 'UI-ADM-01', 'Inicio del administrador', 'S3'),
-    pantalla('usuarios', 'UI-ADM-02', 'Usuarios internos y roles', 'S3'),
+    {
+      path: 'inicio',
+      title: 'Panel de administración · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/administrador/inicio').then((m) => m.InicioAdministrador),
+    },
+    {
+      path: 'usuarios',
+      title: 'Usuarios internos y roles · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/administrador/usuarios').then((m) => m.UsuariosAdministrador),
+    },
     pantalla('usuarios/nuevo', 'UI-ADM-02', 'Nuevo usuario interno', 'S3'),
     { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
     pantalla('mercados/:codigo', 'UI-ADM-03', 'Configuración de mercados', 'S6'),

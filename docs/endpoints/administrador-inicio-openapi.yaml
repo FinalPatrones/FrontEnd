@@ -1,0 +1,171 @@
+ahopenapi: 3.0.3
+info:
+  title: Acciones UD - API Panel de Administración (Inicio)
+  description: |
+    Documentación de endpoints necesarios para el Panel de administración.
+    Basada en contratos existentes del proyecto.
+  version: 1.0.0
+tags:
+  - name: Admin
+  - name: Mercados
+  - name: Alarmas
+  - name: Integraciones
+paths:
+  /api/admin/usuarios/estadisticas:
+    get:
+      tags: [Admin]
+      summary: Estadísticas de usuarios activos
+      description: Métricas de usuarios registrados y activos (ms01). Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadisticasUsuarios'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/mercados:
+    get:
+      tags: [Mercados]
+      summary: Estado de mercados
+      description: Estado actual de NYSE, NASDAQ, LSE (ms02). Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MercadoEstado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/admin/alarmas/recientes:
+    get:
+      tags: [Alarmas]
+      summary: Alarmas recientes
+      description: Listado de incidencias prioritarias. Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 5
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alarma'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/admin/integraciones/estado:
+    get:
+      tags: [Integraciones]
+      summary: Salud de integraciones
+      description: Estado de broker, proveedor de datos, WebSocket, Stripe. Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Integracion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: No autorizado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Prohibido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    EstadisticasUsuarios:
+      type: object
+      properties:
+        activos:
+          type: integer
+          example: 1284
+        variacionSemana:
+          type: integer
+          example: 38
+    MercadoEstado:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum: [NYSE, NASDAQ, LSE]
+        estado:
+          type: string
+          enum: [abierto, cerrado]
+        proximoEvento:
+          type: string
+          example: 'Cierre 16:00 ET'
+    Alarma:
+      type: object
+      properties:
+        nivel:
+          type: string
+          enum: [Crítica, Media, Baja]
+        descripcion:
+          type: string
+        tiempo:
+          type: string
+          example: '4 min'
+    Integracion:
+      type: object
+      properties:
+        nombre:
+          type: string
+        estado:
+          type: string
+          enum: [Operativo, Degradado, Caído]
+        detalle:
+          type: string
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string

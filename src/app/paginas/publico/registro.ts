@@ -76,6 +76,13 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
   selector: 'aud-registro',
   imports: [FormsModule, RouterLink],
   template: `
+    <div class="logo-centro">
+      <img
+        class="logo-img"
+        src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
+        alt="Acciones UD"
+      />
+    </div>
     <section class="tarjeta formulario formulario--ancho">
       <h1>Crear cuenta</h1>
       <ol class="pasos" aria-label="Pasos del registro">
@@ -440,77 +447,21 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
       <p class="texto-suave">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
     </section>
   `,
-  styles: `
-    .formulario--ancho {
-      max-width: 560px;
-    }
-    .pasos {
+  styles: [
+    `
+    .logo-centro {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px 14px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      font-size: 0.85rem;
-      color: var(--texto-suave);
+      justify-content: center;
+      margin: 24px auto 0;
+      max-width: 720px;
     }
-    .pasos .numero {
-      display: inline-grid;
-      place-items: center;
-      width: 22px;
-      height: 22px;
-      border: 1px solid var(--borde);
-      border-radius: 50%;
-      font-size: 0.75rem;
+    .logo-img {
+      height: 56px;
+      width: auto;
+      display: block;
     }
-    .pasos .actual {
-      font-weight: 600;
-      color: inherit;
-    }
-    .pasos .actual .numero,
-    .pasos .hecho .numero {
-      border-color: var(--positivo);
-    }
-    fieldset {
-      display: grid;
-      gap: 6px;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      min-width: 0;
-    }
-    .declaracion {
-      display: grid;
-      gap: 2px;
-      padding: 8px 0;
-      border-top: 1px solid var(--borde);
-    }
-    .opciones {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 18px;
-    }
-    .opciones--rejilla {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    }
-    .fila--tres {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .acciones {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .acciones .boton--primario {
-      margin-left: auto;
-    }
-    @media (max-width: 480px) {
-      .fila--tres {
-        grid-template-columns: 1fr;
-      }
-    }
-  `,
+    `,
+  ],
 })
 export class Registro {
   private readonly autenticacion = inject(Autenticacion);
