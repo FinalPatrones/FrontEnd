@@ -19,9 +19,18 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
       <div class="error-contenedor">
         <div class="codigo">{{ codigo() }}</div>
         <h1>{{ titulo() }}</h1>
-        <p class="mensaje">{{ mensaje() || 'La dirección no existe o fue movida. Revisa el enlace o vuelve al inicio.' }}</p>
+        <p class="mensaje">
+          {{
+            mensaje() || 'La dirección no existe o fue movida. Revisa el enlace o vuelve al inicio.'
+          }}
+        </p>
         @if (codigo() === '401') {
-          <a class="boton boton--primario" routerLink="/login" [queryParams]="{ destino: destino() }">Iniciar sesión</a>
+          <a
+            class="boton boton--primario"
+            routerLink="/login"
+            [queryParams]="{ destino: destino() }"
+            >Iniciar sesión</a
+          >
         } @else {
           <a class="boton boton--primario" [routerLink]="inicio()">Volver al inicio</a>
         }

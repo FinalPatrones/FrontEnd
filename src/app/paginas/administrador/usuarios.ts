@@ -58,7 +58,11 @@ interface UsuarioInterno {
                   </td>
                   <td>{{ usuario.rol }}</td>
                   <td>
-                    <span class="estado-badge" [class.estado-badge--activo]="usuario.estado === 'Activo'" [class.estado-badge--inactivo]="usuario.estado === 'Inactivo'">
+                    <span
+                      class="estado-badge"
+                      [class.estado-badge--activo]="usuario.estado === 'Activo'"
+                      [class.estado-badge--inactivo]="usuario.estado === 'Inactivo'"
+                    >
                       {{ usuario.estado }}
                     </span>
                   </td>
@@ -75,9 +79,7 @@ interface UsuarioInterno {
             </tbody>
           </table>
         </div>
-        <div class="aviso-restriccion">
-          No puedes desactivar al último administrador activo.
-        </div>
+        <div class="aviso-restriccion">No puedes desactivar al último administrador activo.</div>
       </section>
 
       <aside class="formulario-seccion">
@@ -105,49 +107,195 @@ interface UsuarioInterno {
               <span class="campo-etiqueta">Certificación (solo comisionistas)</span>
               <input type="text" class="campo-input" value="AMV-2024-08812" />
             </label>
-            <button class="boton boton--primario boton--completo" type="button">Crear usuario</button>
+            <button class="boton boton--primario boton--completo" type="button">
+              Crear usuario
+            </button>
           </form>
         </div>
       </aside>
     </div>
   `,
-  styles: [`
-    .cabecera { margin-bottom: 24px; }
-    .filtros { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
-    .filtro-input { flex: 1; min-width: 250px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto); font: inherit; }
-    .filtro-select { padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto); font: inherit; }
-    .contenido-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
-    .tabla-seccion { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
-    .tabla-contenedor { overflow-x: auto; }
-    .tabla { width: 100%; border: none; }
-    .tabla thead { background: var(--superficie-suave); }
-    .tabla th, .tabla td { padding: 12px 16px; border-bottom: 1px solid var(--borde); text-align: left; }
-    .tabla tbody tr:last-child td { border-bottom: none; }
-    .usuario-info { display: flex; flex-direction: column; gap: 2px; }
-    .usuario-nombre { font-weight: 600; }
-    .usuario-correo { font-size: 0.875rem; }
-    .estado-badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-    .estado-badge--activo { background: rgba(52, 211, 153, 0.12); color: var(--positivo); }
-    .estado-badge--inactivo { background: var(--superficie-suave); color: var(--texto-suave); }
-    .acciones-grupo { display: flex; gap: 8px; flex-wrap: wrap; }
-    .aviso-restriccion { padding: 12px 16px; background: rgba(248, 113, 113, 0.12); color: var(--negativo); border-top: 1px solid var(--borde); font-size: 0.875rem; }
-    .formulario-seccion { position: sticky; top: 24px; }
-    .formulario-card { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; }
-    .formulario-card h2 { margin: 0 0 16px 0; font-size: 1.125rem; }
-    .formulario-card form { display: flex; flex-direction: column; gap: 12px; }
-    .campo { display: flex; flex-direction: column; gap: 6px; }
-    .campo-etiqueta { color: var(--texto-suave); font-size: 0.875rem; }
-    .campo-input, .campo-select { padding: 8px 12px; background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto); font: inherit; }
-    .boton--completo { width: 100%; margin-top: 8px; }
-    @media (max-width: 968px) { .contenido-grid { grid-template-columns: 1fr; } .formulario-seccion { position: static; } }
-  `],
+  styles: [
+    `
+      .cabecera {
+        margin-bottom: 24px;
+      }
+      .filtros {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+      }
+      .filtro-input {
+        flex: 1;
+        min-width: 250px;
+        padding: 8px 12px;
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: 6px;
+        color: var(--texto);
+        font: inherit;
+      }
+      .filtro-select {
+        padding: 8px 12px;
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: 6px;
+        color: var(--texto);
+        font: inherit;
+      }
+      .contenido-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+      .tabla-seccion {
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        overflow: hidden;
+      }
+      .tabla-contenedor {
+        overflow-x: auto;
+      }
+      .tabla {
+        width: 100%;
+        border: none;
+      }
+      .tabla thead {
+        background: var(--superficie-suave);
+      }
+      .tabla th,
+      .tabla td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--borde);
+        text-align: left;
+      }
+      .tabla tbody tr:last-child td {
+        border-bottom: none;
+      }
+      .usuario-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .usuario-nombre {
+        font-weight: 600;
+      }
+      .usuario-correo {
+        font-size: 0.875rem;
+      }
+      .estado-badge {
+        display: inline-flex;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .estado-badge--activo {
+        background: rgba(52, 211, 153, 0.12);
+        color: var(--positivo);
+      }
+      .estado-badge--inactivo {
+        background: var(--superficie-suave);
+        color: var(--texto-suave);
+      }
+      .acciones-grupo {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .aviso-restriccion {
+        padding: 12px 16px;
+        background: rgba(248, 113, 113, 0.12);
+        color: var(--negativo);
+        border-top: 1px solid var(--borde);
+        font-size: 0.875rem;
+      }
+      .formulario-seccion {
+        position: sticky;
+        top: 24px;
+      }
+      .formulario-card {
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        padding: 20px;
+      }
+      .formulario-card h2 {
+        margin: 0 0 16px 0;
+        font-size: 1.125rem;
+      }
+      .formulario-card form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .campo-etiqueta {
+        color: var(--texto-suave);
+        font-size: 0.875rem;
+      }
+      .campo-input,
+      .campo-select {
+        padding: 8px 12px;
+        background: var(--fondo);
+        border: 1px solid var(--borde);
+        border-radius: 6px;
+        color: var(--texto);
+        font: inherit;
+      }
+      .boton--completo {
+        width: 100%;
+        margin-top: 8px;
+      }
+      @media (max-width: 968px) {
+        .contenido-grid {
+          grid-template-columns: 1fr;
+        }
+        .formulario-seccion {
+          position: static;
+        }
+      }
+    `,
+  ],
 })
 export class UsuariosAdministrador {
   usuarios: UsuarioInterno[] = [
-    { nombre: 'Andrés Rojas', correo: 'andres@accionesud.co', rol: 'Comisionistá · AMV', estado: 'Activo' },
-    { nombre: 'Camila Díaz', correo: 'camila@accionesud.co', rol: 'Oficial de cumplimiento', estado: 'Activo' },
-    { nombre: 'Juan Pérez', correo: 'juan@accionesud.co', rol: 'Junta directiva', estado: 'Activo' },
-    { nombre: 'Mario Silva', correo: 'mario@accionesud.co', rol: 'Comisionistá · AMV', estado: 'Inactivo' },
-    { nombre: 'Admin Plataforma', correo: 'admin@accionesud.co', rol: 'Administrador', estado: 'Activo' },
+    {
+      nombre: 'Andrés Rojas',
+      correo: 'andres@accionesud.co',
+      rol: 'Comisionistá · AMV',
+      estado: 'Activo',
+    },
+    {
+      nombre: 'Camila Díaz',
+      correo: 'camila@accionesud.co',
+      rol: 'Oficial de cumplimiento',
+      estado: 'Activo',
+    },
+    {
+      nombre: 'Juan Pérez',
+      correo: 'juan@accionesud.co',
+      rol: 'Junta directiva',
+      estado: 'Activo',
+    },
+    {
+      nombre: 'Mario Silva',
+      correo: 'mario@accionesud.co',
+      rol: 'Comisionistá · AMV',
+      estado: 'Inactivo',
+    },
+    {
+      nombre: 'Admin Plataforma',
+      correo: 'admin@accionesud.co',
+      rol: 'Administrador',
+      estado: 'Activo',
+    },
   ];
 }

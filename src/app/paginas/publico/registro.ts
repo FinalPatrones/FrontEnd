@@ -449,17 +449,17 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
   `,
   styles: [
     `
-    .logo-centro {
-      display: flex;
-      justify-content: center;
-      margin: 24px auto 0;
-      max-width: 720px;
-    }
-    .logo-img {
-      height: 56px;
-      width: auto;
-      display: block;
-    }
+      .logo-centro {
+        display: flex;
+        justify-content: center;
+        margin: 24px auto 0;
+        max-width: 720px;
+      }
+      .logo-img {
+        height: 56px;
+        width: auto;
+        display: block;
+      }
     `,
   ],
 })
