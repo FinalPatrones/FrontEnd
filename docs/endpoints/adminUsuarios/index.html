@@ -1,35 +1,41 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Swagger UI — Gestión de Usuarios Internos</title>
-    <!-- Estilos oficiales de Swagger UI -->
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
+
+    <link
+        rel="stylesheet"
+        href="../../swagger-ui/swagger-ui.css"
+    >
+
     <style>
         html {
             box-sizing: border-box;
             overflow-y: scroll;
         }
+
         body {
             margin: 0;
             background: #fafafa;
         }
     </style>
 </head>
-<body>
 
+<body>
     <div id="swagger-ui"></div>
 
-    <!-- Scripts oficiales de Swagger UI -->
-    <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" charset="UTF-8"></script>
-    <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-standalone-preset.js" charset="UTF-8"></script>
-    
+    <script src="../../swagger-ui/swagger-ui-bundle.js"></script>
+    <script src="../../swagger-ui/swagger-ui-standalone-preset.js"></script>
+
     <script>
-        window.onload = function() {
-            // Inicializa Swagger UI cargando el YAML de usuarios directamente
+        window.addEventListener("load", function () {
             SwaggerUIBundle({
-                url: "administrador-usuarios-openapi.yaml", 
-                dom_id: '#swagger-ui',
+                url: "./administrador-usuarios-openapi.yaml",
+                dom_id: "#swagger-ui",
                 deepLinking: true,
                 presets: [
                     SwaggerUIBundle.presets.apis,
@@ -37,7 +43,7 @@
                 ],
                 layout: "StandaloneLayout"
             });
-        };
+        });
     </script>
 </body>
 </html>
