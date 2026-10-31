@@ -2,46 +2,112 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RUTA_INICIAL, Sesion } from '../../core/sesion';
 
-/**
- * Pantallas de sistema UI-SIS-01 a 05 (404, 403, sesión expirada, error y cuenta
- * restringida). Una sola pantalla: el contenido llega por el `data` de la ruta.
- */
 @Component({
   selector: 'aud-pagina-sistema',
   imports: [RouterLink],
   template: `
-    <section class="tarjeta">
-      <div class="codigo">{{ codigo() }}</div>
-      <h1>{{ titulo() }}</h1>
-      <p class="texto-suave">{{ mensaje() }}</p>
-      @if (codigo() === '401') {
-        <a class="boton boton--primario" routerLink="/login" [queryParams]="{ destino: destino() }"
-          >Iniciar sesión</a
-        >
-      } @else {
-        <a class="boton boton--primario" [routerLink]="inicio()">Volver al inicio</a>
-      }
+    <header class="cabecera">
+      <a class="logo" [routerLink]="inicio()">
+        <img
+          class="logo-img"
+          src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
+          alt="Acciones UD"
+        />
+      </a>
+    </header>
+    <section class="contenido">
+      <div class="error-contenedor">
+        <div class="codigo">{{ codigo() }}</div>
+        <h1>{{ titulo() }}</h1>
+        <p class="mensaje">
+          {{
+            mensaje() || 'La dirección no existe o fue movida. Revisa el enlace o vuelve al inicio.'
+          }}
+        </p>
+        @if (codigo() === '401') {
+          <a
+            class="boton boton--primario"
+            routerLink="/login"
+            [queryParams]="{ destino: destino() }"
+            >Iniciar sesión</a
+          >
+        } @else {
+          <a class="boton boton--primario" [routerLink]="inicio()">Volver al inicio</a>
+        }
+      </div>
     </section>
   `,
   styles: `
     :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--fondo);
+    }
+    .cabecera {
+      display: flex;
+      align-items: center;
+      height: 64px;
+      padding: 0 32px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--borde);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+    }
+    .logo-img {
+      height: 44px;
+      width: auto;
+      display: block;
+    }
+    .contenido {
+      flex: 1;
       display: grid;
       place-items: center;
-      min-height: 100vh;
-      padding: 16px;
+      padding: 32px 16px;
     }
-    section {
-      max-width: 480px;
+    .error-contenedor {
       text-align: center;
-      padding: 40px 32px;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
     }
     .codigo {
-      font-size: 3rem;
+      font-size: 6rem;
       font-weight: 800;
-      color: var(--texto-suave);
+      color: var(--texto);
+      line-height: 1;
     }
-    p {
-      margin: 12px 0 24px;
+    h1 {
+      font-size: 2rem;
+      margin: 0;
+      color: var(--texto);
+    }
+    .mensaje {
+      color: var(--texto-suave);
+      margin: 0;
+      max-width: 400px;
+    }
+    .boton {
+      margin-top: 8px;
+    }
+    @media (max-width: 640px) {
+      .cabecera {
+        padding: 0 16px;
+      }
+      .logo-img {
+        height: 38px;
+      }
+      .codigo {
+        font-size: 4rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
     }
   `,
 })
@@ -49,7 +115,6 @@ export class PaginaSistema {
   readonly codigo = input('404');
   readonly titulo = input('No encontramos esta página');
   readonly mensaje = input('');
-  /** Ruta a la que vuelve tras iniciar sesión (UI-SIS-03). */
   readonly destino = input<string>();
 
   private readonly sesion = inject(Sesion);

@@ -1,0 +1,245 @@
+openapi: 3.0.3
+info:
+  title: Acciones UD - API Gestión de Usuarios Internos
+  description: |
+    Documentación de endpoints necesarios para la gestión de usuarios internos y roles.
+    Basada en contratos existentes de ms01.
+  version: 1.0.0
+tags:
+  - name: Admin Usuarios
+paths:
+  /api/admin/usuarios:
+    get:
+      tags: [Admin Usuarios]
+      summary: Listado de usuarios internos
+      description: Lista usuarios con filtros por rol y estado. Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: rol
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ACTIVO, INACTIVO]
+        - name: buscar
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Nombre o correo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioInterno'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin Usuarios]
+      summary: Crear usuario interno
+      description: Crea un nuevo usuario interno. Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioInterno'
+      responses:
+        '201':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioInterno'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/admin/usuarios/{id}/roles:
+    patch:
+      tags: [Admin Usuarios]
+      summary: Cambiar rol de usuario
+      description: Asigna o retira roles. Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarRol'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioInterno'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/usuarios/{id}/estado:
+    patch:
+      tags: [Admin Usuarios]
+      summary: Activar o desactivar usuario
+      description: Cambia el estado del usuario. Requiere JWT con rol administrador.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarEstado'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioInterno'
+        '400':
+          description: No se puede desactivar al último administrador
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Solicitud incorrecta
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: No autorizado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Prohibido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Conflicto
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    UsuarioInterno:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          type: string
+        estado:
+          type: string
+          enum: [ACTIVO, INACTIVO]
+    CrearUsuarioInterno:
+      type: object
+      required:
+        - nombre
+        - correo
+        - rol
+      properties:
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [ADMINISTRADOR, COMISIONISTA, OFICIAL_CUMPLIMIENTO, JUNTA_DIRECTIVA]
+        certificacion:
+          type: string
+          description: Requerido si rol es COMISIONISTA
+    CambiarRol:
+      type: object
+      required:
+        - rol
+      properties:
+        rol:
+          type: string
+    CambiarEstado:
+      type: object
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum: [ACTIVO, INACTIVO]
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string

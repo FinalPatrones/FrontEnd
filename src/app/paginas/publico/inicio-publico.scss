@@ -56,3 +56,19 @@
     }
   }
 }
+
+.marca-portada {
+  margin-bottom: 16px;
+}
+
+.marca-img {
+  height: 64px;
+  width: auto;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .marca-img {
+    height: 48px;
+  }
+}

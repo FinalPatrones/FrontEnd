@@ -30,10 +30,12 @@ describe('Rutas', () => {
     expect(harness.routeNativeElement?.textContent).toContain('No tienes acceso');
   });
 
-  it('muestra el marcador de una pantalla pendiente con su ID', async () => {
+  it('muestra la pantalla de usuarios internos y roles en /admin/usuarios', async () => {
     TestBed.inject(Sesion).iniciar({ nombre: 'Ana', rol: 'administrador', premium: false });
     const harness = await RouterTestingHarness.create('/admin/usuarios');
-    expect(harness.routeNativeElement?.textContent).toContain('UI-ADM-02');
+    expect(TestBed.inject(Router).url).toBe('/admin/usuarios');
+    expect(harness.routeNativeElement?.textContent).toContain('Usuarios internos y roles');
+    expect(harness.routeNativeElement?.textContent).toContain('Nuevo usuario interno');
   });
 
   it('responde 404 a una ruta inexistente', async () => {

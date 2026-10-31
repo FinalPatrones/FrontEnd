@@ -14,6 +14,13 @@ import { rutaTrasIniciar } from '../../core/sesion';
   selector: 'aud-mfa',
   imports: [FormsModule, RouterLink],
   template: `
+    <div class="logo-centro">
+      <img
+        class="logo-img"
+        src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
+        alt="Acciones UD"
+      />
+    </div>
     <section class="tarjeta formulario">
       <h1>Verifica que eres tú</h1>
       @if (autenticacion.desafio(); as d) {
@@ -69,6 +76,19 @@ import { rutaTrasIniciar } from '../../core/sesion';
         </p>
       }
     </section>
+  `,
+  styles: `
+    .logo-centro {
+      display: flex;
+      justify-content: center;
+      margin: 24px auto 0;
+      max-width: 440px;
+    }
+    .logo-img {
+      height: 56px;
+      width: auto;
+      display: block;
+    }
   `,
 })
 export class Mfa implements OnInit, OnDestroy {

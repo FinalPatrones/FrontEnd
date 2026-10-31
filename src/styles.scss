@@ -1,25 +1,26 @@
-// Estilos globales de Acciones UD: tokens y clases base que siguen los mockups
-// (docs/frontend/mockups.drawio). Los componentes solo agregan lo propio.
+// Estilos globales de Acciones UD: tokens Medianoche Esmeralda
+// Paleta: #0B1210, #111D19, #10B981, #34D399, #E5E7EB, #7D9B93, #243B33
 
 :root {
-  --fondo: #f4f4f4;
-  --superficie: #ffffff;
-  --superficie-suave: #f7f7f7;
-  --borde: #e3e3e3;
-  --texto: #1f1f1f;
-  --texto-suave: #6b6b6b;
-  --primario: #222222;
-  --primario-texto: #ffffff;
-  --positivo: #1e7e34;
-  --positivo-fondo: #e3f3e6;
-  --negativo: #c62828;
-  --negativo-fondo: #fbe4e4;
-  --aviso: #8a5a00;
-  --aviso-fondo: #fdf3dc;
-  --info: #1f5fa8;
-  --info-fondo: #e3edf9;
+  --fondo: #0b1210;
+  --superficie: #111d19;
+  --superficie-suave: #162620;
+  --borde: #243b33;
+  --texto: #e5e7eb;
+  --texto-suave: #7d9b93;
+  --primario: #10b981;
+  --primario-texto: #0b1210;
+  --secundario: #34d399;
+  --positivo: #34d399;
+  --positivo-fondo: rgba(52, 211, 153, 0.12);
+  --negativo: #f87171;
+  --negativo-fondo: rgba(248, 113, 113, 0.12);
+  --aviso: #f59e0b;
+  --aviso-fondo: rgba(245, 158, 11, 0.12);
+  --info: #60a5fa;
+  --info-fondo: rgba(96, 165, 250, 0.12);
   --radio: 8px;
-  --sombra: 0 1px 2px rgb(0 0 0 / 6%);
+  --sombra: 0 1px 2px rgb(0 0 0 / 40%);
   --menu-ancho: 216px;
   --barra-alto: 56px;
   --fuente:
@@ -101,7 +102,7 @@ a {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--info);
+    outline: 2px solid var(--primario);
     outline-offset: 2px;
   }
 
@@ -111,7 +112,8 @@ a {
     color: var(--primario-texto);
 
     &:hover {
-      background: #000000;
+      background: var(--secundario);
+      border-color: var(--secundario);
     }
   }
 
@@ -198,101 +200,183 @@ a {
   max-width: 440px;
   margin: 40px auto;
   display: grid;
-  gap: 16px;
-  padding: 28px;
+  gap: 14px;
+}
 
-  form {
-    display: grid;
-    gap: 14px;
+.formulario--ancho {
+  max-width: 720px;
+}
+
+.formulario h1 {
+  margin-bottom: 4px;
+}
+
+.formulario form {
+  display: grid;
+  gap: 12px;
+}
+
+.formulario label {
+  display: grid;
+  gap: 6px;
+}
+
+.formulario input,
+.formulario select,
+.formulario textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+
+.formulario input:focus-visible,
+.formulario select:focus-visible,
+.formulario textarea:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+
+.formulario input.invalido {
+  border-color: var(--negativo);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fila--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .fila,
+  .fila--tres {
+    grid-template-columns: 1fr;
   }
+}
 
-  label {
-    display: grid;
-    gap: 4px;
-  }
+.pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
 
-  label {
-    min-width: 0;
-  }
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-suave);
+}
 
-  input:not([type='checkbox']),
-  select {
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 38px;
-    padding: 0 10px;
-    border: 1px solid var(--borde);
-    border-radius: 6px;
-    font: inherit;
-    background: var(--superficie);
-  }
+.pasos .numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+}
 
-  input.invalido {
-    border-color: var(--negativo);
-  }
+.pasos .actual {
+  color: var(--texto);
+  font-weight: 600;
+}
 
-  .error-campo {
-    color: var(--negativo);
-    font-size: 0.8rem;
-  }
+.pasos .actual .numero {
+  border-color: var(--primario);
+  background: rgba(16, 185, 129, 0.18);
+}
 
-  .fila {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
+.pasos .hecho {
+  color: var(--texto);
+}
 
-  .casilla {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+.pasos .hecho .numero {
+  border-color: var(--primario);
+  color: var(--primario);
+}
 
-  button[disabled] {
-    opacity: 0.6;
-    cursor: progress;
-  }
+fieldset {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
 
-  @media (max-width: 480px) {
-    margin: 16px auto;
-    padding: 20px;
+legend {
+  padding: 0 6px;
+}
 
-    .fila {
-      grid-template-columns: 1fr;
-    }
-  }
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.opciones--rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.declaracion {
+  display: grid;
+  gap: 6px;
+}
+
+.declaracion + .declaracion {
+  border-top: 1px solid var(--borde);
+  padding-top: 10px;
+}
+
+.error-campo {
+  color: var(--negativo);
+  font-size: 0.85rem;
 }
 
 .cuadricula {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
 
 .tabla {
   width: 100%;
   border-collapse: collapse;
-
-  th {
-    padding: 10px 12px;
-    background: var(--superficie-suave);
-    color: var(--texto-suave);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-align: left;
-  }
-
-  td {
-    padding: 10px 12px;
-    border-top: 1px solid var(--borde);
-  }
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+.tabla th,
+.tabla td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+
+.tabla thead {
+  background: var(--superficie-suave);
+}
+
+.tabla tbody tr:hover {
+  background: var(--superficie-suave);
 }

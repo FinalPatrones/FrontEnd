@@ -7,19 +7,18 @@ import { MENUS } from '../core/menus';
 import { Rol } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 
-/**
- * Layout de cada rol: menú lateral + barra superior (CMP-01). En celular (≤ 768 px)
- * el menú lateral se oculta tras el botón ☰ y aparece la barra inferior (RNF-08).
- * El rol llega por el `data` de la ruta.
- */
 @Component({
   selector: 'aud-layout-rol',
   imports: [BarraSuperior, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <aside [class.abierto]="menuAbierto()">
-      <a class="logo" [routerLink]="menu().opciones[0].ruta"
-        ><span class="marca">UD</span> Acciones UD</a
-      >
+      <a class="logo" [routerLink]="menu().opciones[0].ruta">
+        <img
+          class="logo-img"
+          src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
+          alt="Logo Acciones UD"
+        />
+      </a>
       <div class="rol texto-suave">
         {{ menu().nombre }}
         @if (premium()) {

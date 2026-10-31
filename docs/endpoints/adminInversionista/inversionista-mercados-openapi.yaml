@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: Acciones UD - API Incremento 1 (Inversionista Mercado)
+  description: |
+    Documentación de endpoints necesarios para la pantalla de mercados del inversionista.
+    Basada en contratos existentes de ms02 (Mercados) y ms03 (Datos de Mercado).
+    Estado: preparado para integración futura. Microservicios no operativos en este entorno.
+  version: 1.0.1
+tags:
+  - name: Mercados
+  - name: Cotizaciones
+paths:
+  /api/mercados:
+    get:
+      tags: [Mercados]
+      summary: Listado de mercados
+      description: Lista de mercados con su estado actual (ms02). Requiere JWT.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mercado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/mercados/{codigo}/acciones:
+    get:
+      tags: [Mercados]
+      summary: Acciones habilitadas por mercado
+      description: Acciones habilitadas en el mercado (ms02). Usado por la pantalla InversionistaMercado para listar acciones por NYSE/NASDAQ.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [NYSE, NASDAQ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccionMercado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/cotizaciones:
+    get:
+      tags: [Cotizaciones]
+      summary: Cotizaciones de múltiples acciones
+      description: Cotizaciones de varias acciones (ms03). Opcional para enriquecer precios/variación en tiempo real.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: tickers
+          in: query
+          required: true
+          schema:
+            type: string
+            example: AAPL,MSFT,JPM
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cotizacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/cotizaciones/{ticker}:
+    get:
+      tags: [Cotizaciones]
+      summary: Última cotización de una acción
+      description: Última cotización desde la caché (ms03).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cotizacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: No autorizado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Mercado:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum: [NYSE, NASDAQ]
+        nombre:
+          type: string
+        zonaHoraria:
+          type: string
+        apertura:
+          type: string
+          format: time
+        cierre:
+          type: string
+          format: time
+        estado:
+          type: string
+          enum: [abierto, cerrado]
+    AccionMercado:
+      type: object
+      properties:
+        ticker:
+          type: string
+        empresa:
+          type: string
+        sector:
+          type: string
+    Cotizacion:
+      type: object
+      properties:
+        ticker:
+          type: string
+        precio:
+          type: number
+        cambio:
+          type: number
+        cambioPorcentaje:
+          type: number
+        volumen:
+          type: number
+        actualizado:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
