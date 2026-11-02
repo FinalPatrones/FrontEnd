@@ -1,11 +1,14 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Revelar } from '../../compartido/efectos';
+import { Fondo } from '../../compartido/fondo';
 import { RUTA_INICIAL, Sesion } from '../../core/sesion';
 
 @Component({
   selector: 'aud-pagina-sistema',
-  imports: [RouterLink],
+  imports: [Fondo, Revelar, RouterLink],
   template: `
+    <aud-fondo />
     <header class="cabecera">
       <a class="logo" [routerLink]="inicio()">
         <img
@@ -16,7 +19,7 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
       </a>
     </header>
     <section class="contenido">
-      <div class="error-contenedor">
+      <div class="tarjeta error-contenedor" audRevelar>
         <div class="codigo">{{ codigo() }}</div>
         <h1>{{ titulo() }}</h1>
         <p class="mensaje">
@@ -39,18 +42,24 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
   `,
   styles: `
     :host {
+      position: relative;
+      isolation: isolate;
       display: flex;
       flex-direction: column;
       min-height: 100vh;
-      background: var(--fondo);
     }
     .cabecera {
+      position: sticky;
+      top: 0;
+      z-index: 10;
       display: flex;
       align-items: center;
       height: 64px;
       padding: 0 32px;
-      background: var(--superficie);
-      border-bottom: 1px solid var(--borde);
+      background: rgb(16 37 31 / 70%);
+      border-bottom: 1px solid var(--border-default);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
     }
     .logo {
       display: flex;
@@ -63,6 +72,8 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
       display: block;
     }
     .contenido {
+      position: relative;
+      z-index: 1;
       flex: 1;
       display: grid;
       place-items: center;
@@ -70,17 +81,22 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
     }
     .error-contenedor {
       text-align: center;
-      max-width: 500px;
+      max-width: 560px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 16px;
+      padding: 40px;
     }
     .codigo {
       font-size: 6rem;
       font-weight: 800;
-      color: var(--texto);
       line-height: 1;
+      background: linear-gradient(135deg, #ffffff, var(--color-mint) 55%, var(--secundario));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 24px var(--glow-green));
     }
     h1 {
       font-size: 2rem;

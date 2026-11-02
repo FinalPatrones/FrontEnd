@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { FocoLuz, Revelar } from '../../compartido/efectos';
 
 interface AccionDemo {
   ticker: string;
@@ -144,9 +145,9 @@ const FERIADOS: Feriado[] = [
 @Component({
   selector: 'aud-mercados-inversionista',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, FocoLuz, Revelar],
   template: `
-    <div class="encabezado">
+    <div class="encabezado" audRevelar>
       <div>
         <h1>Mercados</h1>
         <p class="texto-suave">
@@ -155,20 +156,20 @@ const FERIADOS: Feriado[] = [
       </div>
     </div>
 
-    <div class="metricas">
-      <div class="tarjeta-metrica">
+    <div class="metricas" audRevelar>
+      <div class="tarjeta-metrica" audFocoLuz>
         <div class="metrica-etiqueta">Zona horaria</div>
         <div class="metrica-valor">America/New_York (ET)</div>
       </div>
-      <div class="tarjeta-metrica">
+      <div class="tarjeta-metrica" audFocoLuz>
         <div class="metrica-etiqueta">Horario regular</div>
         <div class="metrica-valor">9:30 – 16:00 ET</div>
       </div>
-      <div class="tarjeta-metrica">
+      <div class="tarjeta-metrica" audFocoLuz>
         <div class="metrica-etiqueta">Estado</div>
         <div class="metrica-valor metrica-valor--abierto">Abierto - cierra en 5 h 18 min</div>
       </div>
-      <div class="tarjeta-metrica">
+      <div class="tarjeta-metrica" audFocoLuz>
         <div class="metrica-etiqueta">Próximo feriado</div>
         <div class="metrica-valor">26 nov - Thanksgiving</div>
       </div>
@@ -212,7 +213,7 @@ const FERIADOS: Feriado[] = [
       </button>
     </div>
 
-    <div class="tabla-contenedor">
+    <div class="tabla-contenedor" audRevelar>
       <table class="tabla">
         <thead>
           <tr>
@@ -265,7 +266,7 @@ const FERIADOS: Feriado[] = [
       </table>
     </div>
 
-    <section class="seccion-calendario">
+    <section class="seccion-calendario" audRevelar>
       <h2>Calendario de feriados y horarios especiales</h2>
       <div class="tabla-contenedor">
         <table class="tabla tabla-calendario">
@@ -330,10 +331,19 @@ const FERIADOS: Feriado[] = [
         margin-bottom: 24px;
       }
       .tarjeta-metrica {
-        background: var(--superficie);
-        border: 1px solid var(--borde);
-        border-radius: var(--radio, 8px);
-        padding: 12px 16px;
+        background: rgb(17 37 31 / 58%);
+        border: 1px solid var(--border-default);
+        border-radius: 16px;
+        padding: 14px 18px;
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        backdrop-filter: blur(14px) saturate(140%);
+        transition:
+          border-color 180ms ease,
+          transform 180ms ease;
+      }
+      .tarjeta-metrica:hover {
+        border-color: var(--border-active);
+        transform: translateY(-2px);
       }
       .metrica-etiqueta {
         color: var(--texto-suave);
@@ -353,7 +363,7 @@ const FERIADOS: Feriado[] = [
         display: flex;
         gap: 8px;
         margin-bottom: 16px;
-        border-bottom: 1px solid var(--borde);
+        border-bottom: 1px solid var(--border-default);
         flex-wrap: wrap;
       }
       .pestaña {
@@ -368,8 +378,9 @@ const FERIADOS: Feriado[] = [
         margin-bottom: -1px;
       }
       .pestaña.activa {
-        color: var(--primario);
-        border-bottom-color: var(--primario);
+        color: var(--color-mint);
+        border-bottom-color: var(--color-mint);
+        text-shadow: 0 0 18px var(--glow-green);
       }
       .pestaña:hover {
         color: var(--texto);
@@ -384,27 +395,35 @@ const FERIADOS: Feriado[] = [
       .input-busqueda {
         flex: 1;
         min-width: 250px;
-        padding: 8px 12px;
-        background: var(--superficie);
-        border: 1px solid var(--borde);
-        border-radius: 6px;
+        padding: 9px 12px;
+        background: rgb(8 21 18 / 55%);
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
         color: var(--texto);
         font: inherit;
       }
       .select-filtro {
-        padding: 8px 12px;
-        background: var(--superficie);
-        border: 1px solid var(--borde);
-        border-radius: 6px;
+        padding: 9px 12px;
+        background: rgb(8 21 18 / 55%);
+        border: 1px solid var(--border-default);
+        border-radius: 10px;
         color: var(--texto);
         font: inherit;
       }
+      .input-busqueda:focus-visible,
+      .select-filtro:focus-visible {
+        outline: none;
+        border-color: var(--border-active);
+        box-shadow: 0 0 0 3px var(--glow-green);
+      }
       .tabla-contenedor {
         overflow-x: auto;
-        background: var(--superficie);
-        border: 1px solid var(--borde);
-        border-radius: var(--radio, 8px);
+        background: rgb(17 37 31 / 52%);
+        border: 1px solid var(--border-default);
+        border-radius: 16px;
         margin-bottom: 32px;
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        backdrop-filter: blur(14px) saturate(140%);
       }
       .tabla {
         width: 100%;
@@ -412,7 +431,7 @@ const FERIADOS: Feriado[] = [
         border-collapse: collapse;
       }
       .tabla thead {
-        background: var(--superficie-suave);
+        background: rgb(23 55 45 / 55%);
       }
       .tabla th,
       .tabla td {
@@ -467,25 +486,26 @@ const FERIADOS: Feriado[] = [
       .pie-pagina {
         margin-top: 32px;
         padding-top: 24px;
-        border-top: 1px solid var(--borde);
+        border-top: 1px solid var(--border-default);
       }
       .pie-notas p {
         margin: 4px 0;
         font-size: 0.875rem;
       }
       .boton--primario {
-        background: var(--primario, #00b37e);
-        color: #fff;
+        background: linear-gradient(135deg, var(--primario), var(--secundario));
+        box-shadow: 0 0 20px var(--glow-green);
+        color: var(--primario-texto);
         padding: 6px 12px;
-        border-radius: 6px;
+        border-radius: 10px;
         text-decoration: none;
         font-size: 0.875rem;
         display: inline-block;
-        font-weight: 500;
+        font-weight: 600;
       }
       .boton--texto {
         background: none;
-        border: none;
+        border: 1px solid transparent;
         color: var(--texto-suave);
         cursor: pointer;
         font: inherit;

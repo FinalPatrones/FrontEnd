@@ -1,92 +1,115 @@
-<section class="portada">
-  <div>
-    <div class="marca-portada">
-      <img
-        class="marca-img"
-        src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
-        alt="Acciones UD"
-      />
-    </div>
+<div class="cinta" aria-hidden="true">
+  <div class="cinta-pista">
+    @for (vuelta of [1, 2]; track vuelta) {
+      <div class="cinta-grupo">
+        @for (c of cinta; track c.simbolo) {
+          <span class="cinta-item">
+            <b>{{ c.simbolo }}</b> {{ c.precio }}
+            <i [class.positivo]="c.cambio > 0" [class.negativo]="c.cambio < 0">
+              {{ c.cambio > 0 ? '▲' : '▼' }} {{ c.cambio }}%
+            </i>
+          </span>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-texto" audRevelar>
     <span class="pastilla">Plataforma de inversión bursátil</span>
-    <h1>Invierte en NYSE y NASDAQ con comisiones claras</h1>
-    <p class="texto-suave">
+    <h1 class="hero-title">
+      Invierte en <span class="text-metal">NYSE</span> y <span class="text-metal">NASDAQ</span>
+      con precisión.
+    </h1>
+    <p class="texto-suave hero-parrafo">
       Compra y vende acciones en tiempo real, sigue tu portafolio y recibe alertas. Comisión única
       del 2 % visible antes de confirmar cada orden.
     </p>
-    <div class="acciones">
-      <a class="boton boton--primario" routerLink="/registro">Crear cuenta</a>
-      <a class="boton" routerLink="/login">Iniciar sesión</a>
+    <div class="hero-acciones">
+      <a class="boton boton--primario boton--grande" [routerLink]="rutas.registro">Crear cuenta</a>
+      <a class="boton boton--grande" [routerLink]="rutas.login">Iniciar sesión</a>
     </div>
   </div>
 
-  <div class="tarjeta" id="mercados">
-    <h2>Mercados disponibles</h2>
-    <table class="tabla">
-      <thead>
-        <tr>
-          <th>Mercado</th>
-          <th>Horario</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (m of mercados.lista(); track m.codigo) {
-          <tr>
-            <td>
-              <strong>{{ m.codigo }}</strong>
-              <div class="texto-suave">{{ m.nombre }} · ET</div>
-            </td>
-            <td>{{ m.apertura }} – {{ m.cierre }}</td>
-            <td>
-              <span class="pastilla" [class.pastilla--positivo]="m.estado === 'abierto'">
-                {{ m.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
-              </span>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+  <div class="hero-visual" audRevelar>
+    <img
+      class="hero-imagen"
+      src="assets/identidad/hero-vidrio.jpg"
+      alt=""
+      width="2179"
+      height="1376"
+    />
+    <div class="ficha ficha--a vidrio">
+      <small class="texto-suave">TSLA</small>
+      <b>$245.50</b>
+      <i class="positivo">▲ 2.3%</i>
+    </div>
+    <div class="ficha ficha--b vidrio">
+      <span class="punto" [class.punto--vivo]="abierto()"></span>
+      {{ abierto() ? 'Mercado en vivo' : 'Mercado cerrado' }}
+    </div>
   </div>
 </section>
 
-<h2 id="planes">Planes</h2>
-<section class="cuadricula planes">
-  @for (p of planes; track p.nombre) {
-    <article class="tarjeta" [class.destacado]="p.destacado">
-      <h3>{{ p.nombre }}</h3>
-      <div class="precio">{{ p.precio | dinero }}</div>
-      <div class="texto-suave">{{ p.periodo }}</div>
-      <ul>
-        @for (b of p.beneficios; track b) {
-          <li>{{ b }}</li>
-        }
-      </ul>
-      <a class="boton" [class.boton--primario]="p.destacado" routerLink="/registro">
-        {{ p.precio === 0 ? 'Empezar gratis' : 'Suscribirme' }}
-      </a>
-    </article>
-  }
+<section class="seccion" id="mercados" audRevelar>
+  <h2>Mercados disponibles</h2>
+  <div class="rejilla-tarjetas">
+    @for (m of mercados.lista(); track m.codigo) {
+      <article class="tarjeta-v vidrio" audFocoLuz>
+        <div>
+          <h3>{{ m.codigo }}</h3>
+          <small class="texto-suave">{{ m.nombre }} · ET</small>
+        </div>
+        <span class="horario">{{ m.apertura }} – {{ m.cierre }}</span>
+        <span class="estado" [class.estado--abierto]="m.estado === 'abierto'">
+          <span class="punto" [class.punto--vivo]="m.estado === 'abierto'"></span>
+          {{ m.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+        </span>
+      </article>
+    }
+  </div>
 </section>
 
-<section id="como-funciona">
-  <h2>Cómo funciona</h2>
-  <div class="cuadricula pasos">
-    <article class="tarjeta">
-      <span class="numero">1</span>
-      <h3>Crea tu cuenta</h3>
-      <p class="texto-suave">Regístrate y verifica tu identidad para habilitar operaciones.</p>
-    </article>
-    <article class="tarjeta">
-      <span class="numero">2</span>
-      <h3>Recarga fondos</h3>
-      <p class="texto-suave">Transfiere desde tu cuenta bancaria para empezar a invertir.</p>
-    </article>
-    <article class="tarjeta">
-      <span class="numero">3</span>
-      <h3>Opera</h3>
-      <p class="texto-suave">
-        Compra o vende acciones con comisiones claras y seguimiento en tiempo real.
-      </p>
-    </article>
+<section class="seccion" id="como-funciona">
+  <h2 audRevelar>Cómo funciona</h2>
+  <div class="rejilla-tarjetas">
+    @for (p of pasos; track p.titulo; let i = $index) {
+      <article class="tarjeta-v vidrio" audFocoLuz audRevelar [style.--retraso]="i * 90 + 'ms'">
+        <span class="numero">{{ i + 1 }}</span>
+        <h3>{{ p.titulo }}</h3>
+        <p class="texto-suave">{{ p.texto }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="seccion" id="planes">
+  <h2 audRevelar>Planes</h2>
+  <div class="rejilla-tarjetas">
+    @for (plan of planes; track plan.nombre; let i = $index) {
+      <article
+        class="tarjeta-v vidrio"
+        [class.destacado]="plan.destacado"
+        audFocoLuz
+        audRevelar
+        [style.--retraso]="i * 90 + 'ms'"
+      >
+        @if (plan.destacado) {
+          <span class="insignia">Popular</span>
+        }
+        <h3>{{ plan.nombre }}</h3>
+        <p class="precio">{{ plan.precio | dinero }}</p>
+        <small class="texto-suave">{{ plan.nota }}</small>
+        <ul>
+          @for (b of plan.beneficios; track b) {
+            <li>{{ b }}</li>
+          }
+        </ul>
+        <a class="boton" [class.boton--primario]="plan.destacado" [routerLink]="rutas.registro">
+          {{ plan.accion }}
+        </a>
+      </article>
+    }
   </div>
 </section>
