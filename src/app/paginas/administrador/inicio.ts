@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FocoLuz, Revelar } from '../../compartido/efectos';
 
 interface Alarma {
   nivel: 'Crítica' | 'Media' | 'Baja';
@@ -15,9 +16,9 @@ interface Integracion {
 
 @Component({
   selector: 'aud-inicio-administrador',
-  imports: [RouterLink],
+  imports: [RouterLink, FocoLuz, Revelar],
   template: `
-    <div class="cabecera">
+    <div class="cabecera" audRevelar>
       <div class="cabecera-izq">
         <h1>Panel de administración</h1>
       </div>
@@ -27,8 +28,8 @@ interface Integracion {
       </div>
     </div>
 
-    <div class="kpi-grid">
-      <div class="kpi-card">
+    <div class="kpi-grid" audRevelar>
+      <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
           <span class="kpi-titulo">Usuarios activos</span>
         </div>
@@ -36,7 +37,7 @@ interface Integracion {
         <div class="kpi-variacion kpi-variacion--positiva">+38 esta semana</div>
       </div>
 
-      <div class="kpi-card">
+      <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
           <span class="kpi-titulo">Alarmas abiertas</span>
         </div>
@@ -44,14 +45,14 @@ interface Integracion {
         <div class="kpi-detalle">1 crítica</div>
       </div>
 
-      <div class="kpi-card">
+      <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
           <span class="kpi-titulo">Envíos fallidos (DLQ)</span>
         </div>
         <div class="kpi-valor">7</div>
       </div>
 
-      <div class="kpi-card">
+      <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
           <span class="kpi-titulo">Integraciones</span>
         </div>
@@ -60,7 +61,7 @@ interface Integracion {
       </div>
     </div>
 
-    <div class="secciones-grid">
+    <div class="secciones-grid" audRevelar>
       <section class="seccion">
         <div class="seccion-header">
           <h2>Estado de mercados</h2>
@@ -120,13 +121,13 @@ interface Integracion {
       </section>
     </div>
 
-    <section class="seccion seccion-completa">
+    <section class="seccion seccion-completa" audRevelar>
       <div class="seccion-header">
         <h2>Salud de integraciones</h2>
       </div>
       <div class="integraciones-grid">
-        @for (integracion of integraciones; track integracion.nombre) {
-          <div class="integracion-card">
+        @for (integracion of integraciones; track integracion.nombre; let i = $index) {
+          <div class="integracion-card" audFocoLuz audRevelar [style.--retraso]="i * 70 + 'ms'">
             <div class="integracion-nombre">{{ integracion.nombre }}</div>
             <div
               class="integracion-estado"
@@ -165,10 +166,31 @@ interface Integracion {
         margin-bottom: 24px;
       }
       .kpi-card {
-        background: var(--superficie);
-        border: 1px solid var(--borde);
-        border-radius: var(--radio);
+        position: relative;
+        overflow: hidden;
+        background: rgb(17 37 31 / 58%);
+        border: 1px solid var(--border-default);
+        border-radius: 16px;
         padding: 16px;
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        backdrop-filter: blur(14px) saturate(140%);
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease,
+          transform 180ms ease;
+      }
+      .kpi-card::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--color-mint), transparent);
+        opacity: 0.65;
+      }
+      .kpi-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-active);
+        box-shadow: 0 18px 40px rgb(0 0 0 / 28%);
       }
       .kpi-header {
         margin-bottom: 8px;
@@ -204,10 +226,12 @@ interface Integracion {
         margin-bottom: 24px;
       }
       .seccion {
-        background: var(--superficie);
-        border: 1px solid var(--borde);
-        border-radius: var(--radio);
+        background: rgb(17 37 31 / 58%);
+        border: 1px solid var(--border-default);
+        border-radius: 16px;
         overflow: hidden;
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        backdrop-filter: blur(14px) saturate(140%);
       }
       .seccion-completa {
         margin-bottom: 24px;
@@ -217,14 +241,14 @@ interface Integracion {
         justify-content: space-between;
         align-items: center;
         padding: 16px 20px;
-        border-bottom: 1px solid var(--borde);
+        border-bottom: 1px solid var(--border-default);
       }
       .seccion-header h2 {
         font-size: 1.125rem;
         margin: 0;
       }
       .link-ver-todas {
-        color: var(--primario);
+        color: var(--color-mint);
         text-decoration: none;
         font-size: 0.875rem;
       }
@@ -239,12 +263,12 @@ interface Integracion {
         border: none;
       }
       .tabla thead {
-        background: var(--superficie-suave);
+        background: rgb(23 55 45 / 55%);
       }
       .tabla th,
       .tabla td {
         padding: 12px 20px;
-        border-bottom: 1px solid var(--borde);
+        border-bottom: 1px solid var(--border-default);
       }
       .tabla tbody tr:last-child td {
         border-bottom: none;
@@ -264,7 +288,7 @@ interface Integracion {
         color: var(--positivo);
       }
       .estado-badge--cerrado {
-        background: var(--superficie-suave);
+        background: rgb(169 201 190 / 10%);
         color: var(--texto-suave);
       }
       .lista-alarmas {
@@ -278,7 +302,7 @@ interface Integracion {
         gap: 12px;
       }
       .alarma-item + .alarma-item {
-        border-top: 1px solid var(--borde);
+        border-top: 1px solid var(--border-default);
       }
       .alarma-info {
         display: flex;
@@ -313,12 +337,21 @@ interface Integracion {
       .integraciones-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 1px;
-        background: var(--borde);
+        gap: 12px;
+        padding: 16px;
       }
       .integracion-card {
-        background: var(--superficie);
+        background: rgb(23 55 45 / 38%);
+        border: 1px solid var(--border-default);
+        border-radius: 12px;
         padding: 16px 20px;
+        transition:
+          border-color 180ms ease,
+          transform 180ms ease;
+      }
+      .integracion-card:hover {
+        border-color: var(--border-active);
+        transform: translateY(-2px);
       }
       .integracion-nombre {
         font-weight: 600;

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Revelar } from '../../compartido/efectos';
 import {
   Autenticacion,
   DatosRegistro,
@@ -74,7 +75,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
  */
 @Component({
   selector: 'aud-registro',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Revelar],
   template: `
     <div class="logo-centro">
       <img
@@ -83,7 +84,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
         alt="Acciones UD"
       />
     </div>
-    <section class="tarjeta formulario formulario--ancho">
+    <section class="tarjeta formulario formulario--ancho" audRevelar>
       <h1>Crear cuenta</h1>
       <ol class="pasos" aria-label="Pasos del registro">
         @for (p of pasos; track p; let i = $index) {

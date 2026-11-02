@@ -2,6 +2,36 @@
 // Paleta: #0B1210, #111D19, #10B981, #34D399, #E5E7EB, #7D9B93, #243B33
 
 :root {
+  // Fondos
+  --bg-primary: #081512;
+  --bg-secondary: #10251f;
+  --bg-card: #17372d;
+  --bg-card-hover: #204638;
+
+  // Verdes de marca
+  --color-primary: #00d49a;
+  --color-mint: #64f5c0;
+  --color-lime: #c4f56d;
+
+  // Nuevos azules
+  --color-sky: #38bdf8;
+  --color-ice: #7dd3fc;
+  --bg-blue-soft: #103b43;
+
+  // Textos
+  --text-primary: #f5fff9;
+  --text-secondary: #a9c9be;
+
+  // Bordes
+  --border-default: #285243;
+  --border-active: #00d49a;
+
+  // Iluminación
+  --glow-green: rgba(0, 212, 154, 0.2);
+  --glow-blue: rgba(56, 189, 248, 0.18);
+}
+
+:root {
   --fondo: #0b1210;
   --superficie: #111d19;
   --superficie-suave: #162620;
@@ -63,11 +93,21 @@ a {
 }
 
 .tarjeta {
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
+  background: rgb(17 37 31 / 58%);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 28%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
   padding: 16px;
+}
+
+.vidrio {
+  background: rgb(23 55 45 / 45%);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
 
 .texto-suave {
@@ -88,17 +128,24 @@ a {
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--borde);
-  border-radius: 6px;
-  background: var(--superficie);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: rgb(23 55 45 / 55%);
   color: var(--texto);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 
   &:hover {
-    background: var(--superficie-suave);
+    background: rgb(32 70 56 / 75%);
+    border-color: var(--border-active);
+    transform: translateY(-1px);
   }
 
   &:focus-visible {
@@ -107,19 +154,27 @@ a {
   }
 
   &--primario {
-    background: var(--primario);
-    border-color: var(--primario);
+    background: linear-gradient(135deg, var(--primario), var(--secundario));
+    border-color: transparent;
     color: var(--primario-texto);
+    box-shadow: 0 0 26px var(--glow-green);
 
     &:hover {
-      background: var(--secundario);
-      border-color: var(--secundario);
+      background: linear-gradient(135deg, var(--secundario), var(--color-mint));
+      border-color: transparent;
+      box-shadow: 0 0 38px rgba(0, 212, 154, 0.35);
     }
   }
 
   &--texto {
     border-color: transparent;
     background: transparent;
+
+    &:hover {
+      border-color: transparent;
+      background: rgb(255 255 255 / 4%);
+      transform: none;
+    }
   }
 }
 
@@ -198,9 +253,10 @@ a {
 // Formularios de la zona pública (registro, login, MFA).
 .formulario {
   max-width: 440px;
-  margin: 40px auto;
+  margin: 24px auto 48px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
+  padding: 28px;
 }
 
 .formulario--ancho {
@@ -209,6 +265,15 @@ a {
 
 .formulario h1 {
   margin-bottom: 4px;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 640px) {
+  .formulario {
+    margin-top: 16px;
+    padding: 20px;
+  }
 }
 
 .formulario form {
@@ -225,20 +290,31 @@ a {
 .formulario select,
 .formulario textarea {
   width: 100%;
-  min-height: 38px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--borde);
-  background: var(--superficie);
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: rgb(8 21 18 / 55%);
   color: var(--texto);
   font: inherit;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.formulario input::placeholder,
+.formulario textarea::placeholder {
+  color: rgb(169 201 190 / 65%);
 }
 
 .formulario input:focus-visible,
 .formulario select:focus-visible,
 .formulario textarea:focus-visible {
-  outline: 2px solid var(--primario);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--border-active);
+  background: rgb(8 21 18 / 75%);
+  box-shadow: 0 0 0 3px var(--glow-green);
 }
 
 .formulario input.invalido {
@@ -308,11 +384,12 @@ a {
 }
 
 fieldset {
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
   padding: 12px 14px;
   display: grid;
   gap: 10px;
+  background: rgb(8 21 18 / 22%);
 }
 
 legend {
@@ -342,7 +419,7 @@ legend {
 }
 
 .declaracion + .declaracion {
-  border-top: 1px solid var(--borde);
+  border-top: 1px solid var(--border-default);
   padding-top: 10px;
 }
 
@@ -360,23 +437,122 @@ legend {
 .tabla {
   width: 100%;
   border-collapse: collapse;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  background: rgb(17 37 31 / 52%);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
   overflow: hidden;
 }
 
 .tabla th,
 .tabla td {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--borde);
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-default);
   text-align: left;
 }
 
 .tabla thead {
-  background: var(--superficie-suave);
+  background: rgb(23 55 45 / 55%);
+}
+
+.tabla th {
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tabla tbody tr {
+  transition: background 140ms ease;
 }
 
 .tabla tbody tr:hover {
-  background: var(--superficie-suave);
+  background: rgb(0 212 154 / 6%);
+}
+
+.tabla tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.hero-title {
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  color: #f5fff9;
+}
+
+.text-metal {
+  background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 30%, #00d49a 65%, #d6fff1 100%);
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  filter: drop-shadow(0 3px 10px rgba(56, 189, 248, 0.18));
+}
+
+// ── Efectos compartidos (landing) ─────────────
+@property --angulo {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.revelar {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
+  transition-delay: var(--retraso, 0ms);
+
+  &.visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.foco {
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(100, 245, 192, 0.14),
+      transparent 60%
+    );
+  }
+
+  &:hover::before {
+    opacity: 1;
+  }
+}
+
+.boton--grande {
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .revelar {
+    opacity: 1;
+    transform: none;
+  }
 }

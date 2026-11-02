@@ -1,5 +1,6 @@
 import { Component, inject, input } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { Revelar } from '../compartido/efectos';
 
 /**
  * Marcador de una pantalla del inventario que aún no se construye. Muestra su ID,
@@ -7,13 +8,14 @@ import { ActivatedRoute } from '@angular/router';
  */
 @Component({
   selector: 'aud-en-construccion',
+  imports: [Revelar],
   template: `
     <span class="etiqueta">{{ ui() }}</span>
     <h1>{{ titulo() }}</h1>
     <p class="texto-suave">
       Ruta {{ ruta }} · {{ sprint() ? 'Sprint ' + sprint() : 'Sin sprint asignado' }}
     </p>
-    <div class="tarjeta texto-suave">
+    <div class="tarjeta texto-suave" audRevelar>
       Pantalla pendiente. Su contenido, endpoints y trazas están en
       <code>docs/frontend/inventario-pantallas.md</code> y su diseño en <code>mockups.drawio</code>.
     </div>

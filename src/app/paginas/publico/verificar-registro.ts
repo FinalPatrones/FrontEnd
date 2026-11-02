@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
 
@@ -14,9 +15,9 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 @Component({
   selector: 'aud-verificar-registro',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Revelar],
   template: `
-    <section class="tarjeta formulario">
+    <section class="tarjeta formulario" audRevelar>
       <h1>Verifica tu {{ contacto() }}</h1>
       @if (aviso()) {
         <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>

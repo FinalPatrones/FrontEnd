@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
 import { rutaTrasIniciar } from '../../core/sesion';
@@ -12,7 +13,7 @@ import { rutaTrasIniciar } from '../../core/sesion';
  */
 @Component({
   selector: 'aud-mfa',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Revelar],
   template: `
     <div class="logo-centro">
       <img
@@ -21,7 +22,7 @@ import { rutaTrasIniciar } from '../../core/sesion';
         alt="Acciones UD"
       />
     </div>
-    <section class="tarjeta formulario">
+    <section class="tarjeta formulario" audRevelar>
       <h1>Verifica que eres tú</h1>
       @if (autenticacion.desafio(); as d) {
         <p>

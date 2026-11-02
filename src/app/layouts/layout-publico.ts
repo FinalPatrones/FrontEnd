@@ -1,10 +1,12 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { Fondo } from '../compartido/fondo';
 
 @Component({
   selector: 'aud-layout-publico',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterOutlet, Fondo],
   template: `
+    <aud-fondo />
     <header>
       <a class="logo" routerLink="/">
         <img
@@ -13,7 +15,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
           alt="Logo Acciones UD"
         />
       </a>
-      <nav class="secciones">
+      <nav class="secciones" aria-label="Principal">
         <a routerLink="/" fragment="mercados">Mercados</a>
         <a routerLink="/" fragment="planes">Premium</a>
         <a routerLink="/" fragment="como-funciona">Cómo funciona</a>
@@ -24,14 +26,24 @@ import { RouterLink, RouterOutlet } from '@angular/router';
     <main><router-outlet /></main>
   `,
   styles: `
+    :host {
+      display: block;
+      min-height: 100vh;
+      isolation: isolate;
+    }
     header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       align-items: center;
       gap: 12px;
       height: 64px;
       padding: 0 32px;
-      background: var(--superficie);
-      border-bottom: 1px solid var(--borde);
+      background: rgb(16 37 31 / 55%);
+      border-bottom: 1px solid var(--border-default);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
     }
     .logo {
       display: flex;
@@ -51,8 +63,14 @@ import { RouterLink, RouterOutlet } from '@angular/router';
     .secciones a {
       color: var(--texto-suave);
       text-decoration: none;
+      transition: color 160ms ease;
+    }
+    .secciones a:hover {
+      color: var(--texto);
     }
     main {
+      position: relative;
+      z-index: 1;
       max-width: 1200px;
       margin: 0 auto;
       padding: 32px;

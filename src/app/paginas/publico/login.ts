@@ -1,6 +1,7 @@
 import { Component, inject, input, isDevMode, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
 import { MENUS } from '../../core/menus';
 import { Rol } from '../../core/modelos';
@@ -13,7 +14,7 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
  */
 @Component({
   selector: 'aud-login',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Revelar],
   template: `
     <div class="logo-centro">
       <img
@@ -22,7 +23,7 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
         alt="Acciones UD"
       />
     </div>
-    <section class="tarjeta formulario">
+    <section class="tarjeta formulario" audRevelar>
       <h1>Iniciar sesión</h1>
       @if (registrado()) {
         <div class="aviso aviso--exito" role="status">

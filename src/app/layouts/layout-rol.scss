@@ -1,17 +1,22 @@
 :host {
+  position: relative;
   display: flex;
   min-height: 100vh;
+  isolation: isolate;
 }
 
 aside {
   position: sticky;
   top: 0;
+  z-index: 1;
   flex: 0 0 var(--menu-ancho);
   height: 100vh;
   padding: 16px 12px;
   overflow-y: auto;
-  background: var(--superficie);
-  border-right: 1px solid var(--borde);
+  background: rgb(16 37 31 / 62%);
+  border-right: 1px solid var(--border-default);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
 
 .logo {
@@ -38,13 +43,19 @@ aside nav {
 
   a {
     padding: 8px 10px;
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: 10px;
     color: var(--texto-suave);
     text-decoration: none;
+    transition:
+      color 160ms ease,
+      background 160ms ease,
+      border-color 160ms ease;
 
     &:hover,
     &.activo {
-      background: var(--superficie-suave);
+      background: rgba(0, 212, 154, 0.1);
+      border-color: rgba(0, 212, 154, 0.25);
       color: var(--texto);
       font-weight: 600;
     }
@@ -52,6 +63,8 @@ aside nav {
 }
 
 .contenido {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -99,9 +112,12 @@ main {
   .inferior {
     position: sticky;
     bottom: 0;
+    z-index: 5;
     display: flex;
-    background: var(--superficie);
-    border-top: 1px solid var(--borde);
+    background: rgb(16 37 31 / 78%);
+    border-top: 1px solid var(--border-default);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
 
     a {
       flex: 1;
@@ -111,7 +127,7 @@ main {
       text-decoration: none;
 
       &.activo {
-        color: var(--texto);
+        color: var(--color-mint);
         font-weight: 600;
       }
     }

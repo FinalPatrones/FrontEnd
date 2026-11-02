@@ -44,13 +44,18 @@ import { Sesion } from '../core/sesion';
   `,
   styles: `
     :host {
+      position: sticky;
+      top: 0;
+      z-index: 15;
       display: flex;
       align-items: center;
       gap: 12px;
       height: var(--barra-alto);
       padding: 0 20px;
-      background: var(--superficie);
-      border-bottom: 1px solid var(--borde);
+      background: rgb(16 37 31 / 70%);
+      border-bottom: 1px solid var(--border-default);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
     }
     .mercados {
       display: flex;
@@ -72,7 +77,7 @@ import { Sesion } from '../core/sesion';
     .contador {
       padding: 0 6px;
       border-radius: 999px;
-      background: var(--primario);
+      background: linear-gradient(135deg, var(--primario), var(--secundario));
       color: var(--primario-texto);
       font-size: 0.7rem;
     }
@@ -82,7 +87,8 @@ import { Sesion } from '../core/sesion';
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      background: var(--primario);
+      background: linear-gradient(135deg, var(--primario), var(--secundario));
+      box-shadow: 0 0 18px var(--glow-green);
       color: var(--primario-texto);
       font-size: 0.75rem;
       font-weight: 700;

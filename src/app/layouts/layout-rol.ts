@@ -3,14 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { BarraSuperior } from '../compartido/barra-superior';
+import { Fondo } from '../compartido/fondo';
 import { MENUS } from '../core/menus';
 import { Rol } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'aud-layout-rol',
-  imports: [BarraSuperior, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [BarraSuperior, Fondo, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
+    <aud-fondo />
     <aside [class.abierto]="menuAbierto()">
       <a class="logo" [routerLink]="menu().opciones[0].ruta">
         <img
