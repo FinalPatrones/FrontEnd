@@ -47,3 +47,15 @@ Además: login con mensaje de cuenta inactiva (403) y de bloqueo con el tiempo d
   - `flujo-autenticacion.mjs`: registro → verificación → login → UI-PUB-04 → inicio → la recarga conserva la sesión → almacenamiento vacío.
   - `flujo-identidad.mjs`: el administrador inicial define su contraseña por recuperación → login + MFA → recarga con sesión → cookie `ud_refresh` HttpOnly, SameSite=Strict, Path=/api/auth y no legible por `document.cookie` → alta de un oficial → el inversionista guarda nivel, intereses y las tres pestañas de preferencias (persisten al recargar) → el administrador lo restringe → al recargar el inversionista ve el aviso (el refresco trae el `estado` nuevo) → cambia la contraseña (sale) → entra con la nueva → "Mi cuenta" → cerrar sesión (la recarga ya no entra). Perfil, preferencias y usuarios caben en 390 px sin scroll horizontal.
 - Ojo al repetir `flujo-identidad.mjs` contra la misma base: el administrador ya tendrá contraseña y la recuperación puede dar 429 por la ventana de envíos. Usar una base y un Redis nuevos.
+
+## Correcciones de SonarQube (PR, 2-nov)
+
+El análisis del PR marcó 4 problemas en código nuevo; quedaron corregidos sin commit sobre `4c582eb`:
+
+| Archivo | Regla | Corrección |
+|---|---|---|
+| `core/sesion.ts` L99 | Promesa sin manejo de rechazo | `renovar().then(ok, falla)`: si la renovación se rechaza, la sesión dura hasta el `exp` (igual que con `false`). Prueba nueva. |
+| `paginas/administrador/nuevo-usuario.ts` L13 y `paginas/publico/recuperar.ts` L12 | S5852, regex con backtracking super-lineal (`^[^\s@]+@[^\s@]+\.[^\s@]+$`) | `esCorreo()` en `core/validacion.ts`, sin regex de ese tipo; se usa también en `registro.ts` y `verificar-registro.ts`, que tenían la misma expresión. Pruebas con los mismos casos que aceptaba/rechazaba la regex y una entrada de 50 000 caracteres. |
+| `core/cuenta.spec.ts` L20 | Prueba sin aserciones | Cada petición esperada verifica método y URL con `expect`. |
+
+`make calidad DOCKER=1`: 163 pruebas en verde, líneas 93,73 %, ESLint y Prettier sin problemas, build OK.

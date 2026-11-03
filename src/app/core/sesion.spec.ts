@@ -75,6 +75,20 @@ describe('Sesion', () => {
     expect(vencio).toHaveBeenCalledOnce();
   });
 
+  it('si la renovación falla con error, también espera al vencimiento', async () => {
+    vi.useFakeTimers();
+    const vencio = vi.fn();
+    sesion.cuandoVenza(vencio);
+    sesion.renovarCon(() => Promise.reject(new Error('sin red')));
+    sesion.iniciarConToken(tokenDePrueba({ exp: Math.floor(Date.now() / 1000) + 300 }));
+
+    await vi.advanceTimersByTimeAsync(241_000);
+    expect(sesion.activa()).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sesion.activa()).toBe(false);
+    expect(vencio).toHaveBeenCalledOnce();
+  });
+
   it('con menos de un minuto de vida no intenta renovar', () => {
     vi.useFakeTimers();
     const renovar = vi.fn(() => Promise.resolve(true));

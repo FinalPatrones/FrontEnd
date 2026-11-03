@@ -9,8 +9,8 @@ import {
   UsuarioAdmin,
 } from '../../core/administracion';
 import { errorDeAutenticacion } from '../../core/autenticacion';
+import { esCorreo } from '../../core/validacion';
 
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TELEFONO_E164 = /^\+[1-9]\d{7,14}$/;
 export const NUMERO_CERTIFICACION = /^[A-Za-z0-9-]{4,40}$/;
 
@@ -254,7 +254,7 @@ export class NuevoUsuario {
   protected readonly errores = signal<Record<string, string>>({});
   protected readonly creado = signal<UsuarioAdmin | null>(null);
 
-  protected readonly correoValido = computed(() => CORREO.test(this.correo().trim()));
+  protected readonly correoValido = computed(() => esCorreo(this.correo().trim()));
   protected readonly telefonoValido = computed(() => TELEFONO_E164.test(this.telefono().trim()));
   protected readonly esComisionista = computed(() => this.seleccion().includes('COMISIONISTA'));
   protected readonly numeroValido = computed(() => NUMERO_CERTIFICACION.test(this.certNumero()));

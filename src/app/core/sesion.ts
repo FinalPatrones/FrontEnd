@@ -95,12 +95,18 @@ export class Sesion implements OnDestroy {
     }
     this.temporizador = setTimeout(
       () => {
-        // Si se renueva, iniciarConToken reprograma; si no, se espera al vencimiento.
-        renovar().then((renovado) => {
-          if (!renovado && this.token) {
+        // Si se renueva, iniciarConToken reprograma; si no (o si falla), se espera al
+        // vencimiento del token actual.
+        const esperarVencimiento = () => {
+          if (this.token) {
             this.temporizador = setTimeout(() => this.terminar(), vence - Date.now());
           }
-        });
+        };
+        renovar().then((renovado) => {
+          if (!renovado) {
+            esperarVencimiento();
+          }
+        }, esperarVencimiento);
       },
       vence - ahora - ANTICIPO_RENOVACION_MS,
     );

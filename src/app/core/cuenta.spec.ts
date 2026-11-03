@@ -56,7 +56,10 @@ describe('Cuenta', () => {
       ['PUT', '/api/usuarios/me/preferencias/visualizacion'],
     ];
     for (const [method, url] of esperadas) {
-      backend.expectOne({ method, url }).flush({});
+      const peticion = backend.expectOne({ method, url });
+      expect(peticion.request.method).toBe(method);
+      expect(peticion.request.url).toBe(url);
+      peticion.flush({});
     }
   });
 

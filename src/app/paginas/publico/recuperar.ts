@@ -8,8 +8,8 @@ import {
   duracionEspera,
   errorDeAutenticacion,
 } from '../../core/autenticacion';
+import { esCorreo } from '../../core/validacion';
 
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ESPERA_REENVIO_MS = 60_000;
 
 /**
@@ -157,7 +157,7 @@ export class Recuperar implements OnInit, OnDestroy {
   private readonly reenvioPermitidoEn = signal(0);
   private intervalo: ReturnType<typeof setInterval> | undefined;
 
-  protected readonly correoValido = computed(() => CORREO.test(this.correoActual().trim()));
+  protected readonly correoValido = computed(() => esCorreo(this.correoActual().trim()));
   protected readonly errorContrasena = computed(() => {
     const valor = this.contrasenaNueva();
     if (valor !== '' && !contrasenaValida(valor)) {
