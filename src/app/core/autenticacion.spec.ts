@@ -1,9 +1,14 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { registroDePrueba } from '../pruebas/registro';
 import { tokenDePrueba } from '../pruebas/tokens';
-import { Autenticacion, errorDeAutenticacion } from './autenticacion';
+import {
+  Autenticacion,
+  contrasenaValida,
+  duracionEspera,
+  errorDeAutenticacion,
+} from './autenticacion';
 import { Sesion } from './sesion';
 
 describe('Autenticacion', () => {
@@ -124,10 +129,102 @@ describe('Autenticacion', () => {
     expect(() => servicio.verificarCodigo('123456')).toThrow();
   });
 
-  it('cerrar sesión limpia la sesión', () => {
+  it('cerrar sesión llama al logout con la cookie y limpia la sesión', () => {
     TestBed.inject(Sesion).iniciarConToken(tokenDePrueba());
-    servicio.cerrarSesion();
+    let listo = false;
+    servicio.cerrarSesion().subscribe(() => (listo = true));
+    const peticion = backend.expectOne('/api/auth/logout');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.withCredentials).toBe(true);
+    peticion.flush(null, { status: 204, statusText: 'No Content' });
+    expect(listo).toBe(true);
     expect(TestBed.inject(Sesion).activa()).toBe(false);
+  });
+
+  it('cierra la sesión local aunque ms01 no responda', () => {
+    TestBed.inject(Sesion).iniciarConToken(tokenDePrueba());
+    let listo = false;
+    servicio.cerrarSesion().subscribe(() => (listo = true));
+    backend.expectOne('/api/auth/logout').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    expect(listo).toBe(true);
+    expect(TestBed.inject(Sesion).activa()).toBe(false);
+  });
+
+  it('sin token (demostración) no llama al backend', () => {
+    TestBed.inject(Sesion).iniciar({ nombre: 'Demo', rol: 'junta', premium: false });
+    servicio.cerrarSesion().subscribe();
+    backend.expectNone('/api/auth/logout');
+    expect(TestBed.inject(Sesion).activa()).toBe(false);
+  });
+
+  it('avisa a las demás pestañas al cerrar y escucha sus cierres', () => {
+    const otra = TestBed.inject(Sesion);
+    otra.iniciarConToken(tokenDePrueba());
+    const accion = vi.fn();
+    servicio.alCerrarEnOtraPestana(accion);
+    // Simula el mensaje de otra pestaña en el mismo canal.
+    const canal = (servicio as unknown as { canal: BroadcastChannel | null }).canal;
+    if (canal) {
+      canal.onmessage?.(new MessageEvent('message', { data: 'cerrada' }));
+      expect(otra.activa()).toBe(false);
+      expect(accion).toHaveBeenCalledOnce();
+    }
+    servicio.avisarCierre();
+    expect(otra.activa()).toBe(false);
+  });
+
+  it('reenvía el código MFA del login en curso y reinicia el reloj', () => {
+    servicio.iniciarSesion('ana@x.co', 'x').subscribe();
+    backend
+      .expectOne('/api/auth/login')
+      .flush({ canal: 'correo', destino: 'an***@x.co', expiraEn: 300 });
+    const antes = servicio.desafio()!.venceEn;
+    vi.spyOn(Date, 'now').mockReturnValue(antes);
+    servicio.reenviarCodigoMfa().subscribe();
+    const peticion = backend.expectOne('/api/auth/mfa/reenviar');
+    expect(peticion.request.body).toEqual({ correo: 'ana@x.co' });
+    peticion.flush(null, { status: 202, statusText: 'Accepted' });
+    expect(servicio.desafio()!.venceEn).toBe(antes + 300_000);
+    vi.restoreAllMocks();
+  });
+
+  it('no reenvía el MFA sin un login en curso', () => {
+    expect(() => servicio.reenviarCodigoMfa()).toThrow();
+  });
+
+  it('pide y usa el código de recuperación de contraseña', () => {
+    servicio.recuperarContrasena(' Ana@X.co ').subscribe();
+    const pedir = backend.expectOne('/api/auth/contrasena/recuperar');
+    expect(pedir.request.body).toEqual({ correo: 'ana@x.co' });
+    pedir.flush(null, { status: 202, statusText: 'Accepted' });
+
+    let listo = false;
+    servicio
+      .restablecerContrasena('ana@x.co', '123456', 'Nueva123456')
+      .subscribe(() => (listo = true));
+    const restablecer = backend.expectOne('/api/auth/contrasena/restablecer');
+    expect(restablecer.request.body).toEqual({
+      correo: 'ana@x.co',
+      codigo: '123456',
+      contrasenaNueva: 'Nueva123456',
+    });
+    restablecer.flush(null, { status: 204, statusText: 'No Content' });
+    expect(listo).toBe(true);
+  });
+});
+
+describe('reglas de contraseña y espera', () => {
+  it('acepta solo lo que acepta ms01', () => {
+    expect(contrasenaValida('Secreta1234')).toBe(true);
+    expect(contrasenaValida('corta1')).toBe(false);
+    expect(contrasenaValida('solamenteletras')).toBe(false);
+    expect(contrasenaValida('1234567890')).toBe(false);
+  });
+
+  it('muestra la espera en segundos o minutos', () => {
+    expect(duracionEspera(45)).toBe('45 s');
+    expect(duracionEspera(61)).toBe('2 min');
+    expect(duracionEspera(900)).toBe('15 min');
   });
 });
 
@@ -157,5 +254,15 @@ describe('errorDeAutenticacion', () => {
 
   it('tolera errores que no son HTTP', () => {
     expect(errorDeAutenticacion(new Error('x')).estado).toBe(-1);
+  });
+
+  it('toma la espera de un 429 del cuerpo o de Retry-After', () => {
+    expect(errorDeAutenticacion(error(429, { reintentarEn: 42 })).reintentarEn).toBe(42);
+    const conCabecera = new HttpErrorResponse({
+      status: 429,
+      headers: new HttpHeaders({ 'Retry-After': '30' }),
+    });
+    expect(errorDeAutenticacion(conCabecera).reintentarEn).toBe(30);
+    expect(errorDeAutenticacion(error(429)).reintentarEn).toBeUndefined();
   });
 });

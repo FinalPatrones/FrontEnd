@@ -38,6 +38,12 @@ import { Sesion } from '../core/sesion';
     }
     <div class="contenido">
       <aud-barra-superior (abrirMenu)="menuAbierto.set(true)" />
+      @if (restringida()) {
+        <div class="aviso aviso--error restringida" role="status">
+          Tu cuenta tiene operaciones restringidas: puedes consultar, pero no operar.
+          <a routerLink="/cuenta-restringida">Más información</a>
+        </div>
+      }
       <main><router-outlet /></main>
     </div>
     <nav class="inferior" aria-label="Navegación principal">
@@ -58,6 +64,10 @@ export class LayoutRol {
   );
   protected readonly premium = computed(
     () => this.rol() === 'inversionista' && !!this.sesion.usuario()?.premium,
+  );
+  /** UI-SIS-05: estado OPERACIONES_RESTRINGIDAS del token (ms09 → ms01). */
+  protected readonly restringida = computed(
+    () => this.sesion.usuario()?.estado === 'OPERACIONES_RESTRINGIDAS',
   );
   protected readonly menuAbierto = signal(false);
 

@@ -48,6 +48,62 @@ describe('Sesion', () => {
     expect(vencio).toHaveBeenCalledOnce();
   });
 
+  it('renueva el token un minuto antes de que venza', async () => {
+    vi.useFakeTimers();
+    const renovar = vi.fn(() => Promise.resolve(true));
+    sesion.renovarCon(renovar);
+    sesion.iniciarConToken(tokenDePrueba({ exp: Math.floor(Date.now() / 1000) + 300 }));
+
+    vi.advanceTimersByTime(239_000);
+    expect(renovar).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2_000);
+    expect(renovar).toHaveBeenCalledOnce();
+    expect(sesion.activa()).toBe(true);
+  });
+
+  it('si no logra renovar, la sesión dura hasta el vencimiento del token', async () => {
+    vi.useFakeTimers();
+    const vencio = vi.fn();
+    sesion.cuandoVenza(vencio);
+    sesion.renovarCon(() => Promise.resolve(false));
+    sesion.iniciarConToken(tokenDePrueba({ exp: Math.floor(Date.now() / 1000) + 300 }));
+
+    await vi.advanceTimersByTimeAsync(241_000);
+    expect(sesion.activa()).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sesion.activa()).toBe(false);
+    expect(vencio).toHaveBeenCalledOnce();
+  });
+
+  it('si la renovación falla con error, también espera al vencimiento', async () => {
+    vi.useFakeTimers();
+    const vencio = vi.fn();
+    sesion.cuandoVenza(vencio);
+    sesion.renovarCon(() => Promise.reject(new Error('sin red')));
+    sesion.iniciarConToken(tokenDePrueba({ exp: Math.floor(Date.now() / 1000) + 300 }));
+
+    await vi.advanceTimersByTimeAsync(241_000);
+    expect(sesion.activa()).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sesion.activa()).toBe(false);
+    expect(vencio).toHaveBeenCalledOnce();
+  });
+
+  it('con menos de un minuto de vida no intenta renovar', () => {
+    vi.useFakeTimers();
+    const renovar = vi.fn(() => Promise.resolve(true));
+    sesion.renovarCon(renovar);
+    sesion.iniciarConToken(tokenDePrueba({ exp: Math.floor(Date.now() / 1000) + 30 }));
+    vi.advanceTimersByTime(31_000);
+    expect(renovar).not.toHaveBeenCalled();
+    expect(sesion.activa()).toBe(false);
+  });
+
+  it('lee el premium del token', () => {
+    expect(sesion.iniciarConToken(tokenDePrueba({ premium: true })).premium).toBe(true);
+    expect(sesion.iniciarConToken(tokenDePrueba()).premium).toBe(false);
+  });
+
   it('cerrar borra usuario y token', () => {
     sesion.iniciarConToken(tokenDePrueba());
     sesion.cerrar();
@@ -66,5 +122,8 @@ describe('Sesion', () => {
     expect(rutaTrasIniciar('inversionista', '/admin/usuarios')).toBe('/app/inicio');
     expect(rutaTrasIniciar('inversionista', 'https://malo.com/app/')).toBe('/app/inicio');
     expect(rutaTrasIniciar('administrador', undefined)).toBe('/admin/inicio');
+    // UI-PUB-04 es pública, pero el inversionista vuelve a ella tras verificar.
+    expect(rutaTrasIniciar('inversionista', '/registro/estado')).toBe('/registro/estado');
+    expect(rutaTrasIniciar('administrador', '/registro/estado')).toBe('/admin/inicio');
   });
 });

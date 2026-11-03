@@ -4,8 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
-
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { esCorreo } from '../../core/validacion';
 
 /**
  * UI-PUB-03 · Verificación del correo o del teléfono, según el canal de ms01 (HU-06 CA2), contra
@@ -131,7 +130,7 @@ export class VerificarRegistro implements OnInit, OnDestroy {
   private intervalo: ReturnType<typeof setInterval> | undefined;
 
   protected readonly codigoValido = computed(() => /^\d{6}$/.test(this.codigo()));
-  protected readonly correoValido = computed(() => CORREO.test(this.correoEscrito().trim()));
+  protected readonly correoValido = computed(() => esCorreo(this.correoEscrito().trim()));
   private readonly canalCodigo = computed(
     () => this.autenticacion.verificacion()?.canal ?? CANAL_POR_DEFECTO,
   );
@@ -175,7 +174,10 @@ export class VerificarRegistro implements OnInit, OnDestroy {
     this.autenticacion.verificarRegistro(this.codigo()).subscribe({
       next: () => {
         this.enviando.set(false);
-        this.router.navigate(['/login'], { queryParams: { registrado: '1' } });
+        // Tras iniciar sesión se ve el estado de la cuenta en el custodio (UI-PUB-04).
+        this.router.navigate(['/login'], {
+          queryParams: { registrado: '1', destino: '/registro/estado' },
+        });
       },
       error: (e: unknown) => {
         this.enviando.set(false);

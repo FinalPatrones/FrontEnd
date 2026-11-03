@@ -9,6 +9,10 @@ const PUBLICAS = [
   '/api/auth/registro/reenviar',
   '/api/auth/login',
   '/api/auth/mfa/verificar',
+  '/api/auth/mfa/reenviar',
+  '/api/auth/token/refrescar',
+  '/api/auth/contrasena/recuperar',
+  '/api/auth/contrasena/restablecer',
 ];
 
 /**

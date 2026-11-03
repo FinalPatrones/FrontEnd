@@ -1,9 +1,9 @@
 import { Component, computed, inject, output } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Autenticacion } from '../core/autenticacion';
 import { Mercados } from '../core/mercados';
 import { Reloj, horaEn } from '../core/reloj';
-import { Sesion } from '../core/sesion';
+import { RUTA_INICIAL, Sesion } from '../core/sesion';
 
 /**
  * CMP-01: barra superior de las divisiones con sesión: estado de los mercados con
@@ -12,6 +12,7 @@ import { Sesion } from '../core/sesion';
  */
 @Component({
   selector: 'aud-barra-superior',
+  imports: [RouterLink],
   template: `
     <button
       class="boton boton--texto menu"
@@ -36,8 +37,10 @@ import { Sesion } from '../core/sesion';
         <button class="boton" type="button" aria-label="Avisos">
           Avisos <span class="contador">0</span>
         </button>
-        <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
-        <span class="nombre">{{ u.nombre }}</span>
+        <a class="perfil" [routerLink]="rutaPerfil()" aria-label="Mi cuenta">
+          <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <span class="nombre">{{ u.nombre }}</span>
+        </a>
         <button class="boton boton--texto" type="button" (click)="salir()">Salir</button>
       </div>
     }
@@ -68,6 +71,13 @@ import { Sesion } from '../core/sesion';
     .hora {
       font-size: 0.8rem;
       white-space: nowrap;
+    }
+    .perfil {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: inherit;
+      text-decoration: none;
     }
     .usuario {
       display: flex;
@@ -123,6 +133,10 @@ export class BarraSuperior {
 
   protected readonly horaEt = computed(() => horaEn(this.reloj.ahora(), 'America/New_York'));
   protected readonly horaBogota = computed(() => horaEn(this.reloj.ahora(), 'America/Bogota'));
+  protected readonly rutaPerfil = computed(() => {
+    const rol = this.sesion.usuario()?.rol ?? 'inversionista';
+    return RUTA_INICIAL[rol].split('/').slice(0, 2).join('/') + '/perfil';
+  });
   protected readonly iniciales = computed(() =>
     (this.sesion.usuario()?.nombre ?? '')
       .split(/\s+/)
@@ -133,7 +147,8 @@ export class BarraSuperior {
   );
 
   protected salir(): void {
-    this.autenticacion.cerrarSesion();
-    this.router.navigateByUrl('/login');
+    this.autenticacion
+      .cerrarSesion()
+      .subscribe(() => this.router.navigate(['/login'], { queryParams: { aviso: 'salida' } }));
   }
 }

@@ -30,6 +30,8 @@ build:
 	$(EJECUTAR) npx ng build
 
 # Prueba de navegador de punta a punta (Playwright en Docker). Capturas en e2e/capturas/.
+# Necesita inf01 (BASE_URL), ms01 con MS01_ADMIN_INICIAL_CORREO=admin@ejemplo.com y ms08
+# simulado (MS08_URL); el administrador inicial debe estar sin contraseña (base nueva).
 BASE_URL ?= http://localhost:8099
 MS08_URL ?= http://localhost:8108
 PLAYWRIGHT ?= mcr.microsoft.com/playwright:v1.55.0-noble
@@ -39,4 +41,4 @@ e2e:
 	mkdir -p e2e/capturas
 	docker run --rm --network host -v "$(CURDIR)/e2e:/e2e:z" -w /tmp -e HOME=/tmp \
 		-e BASE_URL=$(BASE_URL) -e MS08_URL=$(MS08_URL) -e SALIDA=/e2e/capturas $(PLAYWRIGHT) \
-		sh -c "npm i -s playwright@1.55.0 > /dev/null 2>&1 && cp /e2e/flujo-autenticacion.mjs . && node flujo-autenticacion.mjs"
+		sh -c "npm i -s playwright@1.55.0 > /dev/null 2>&1 && cp /e2e/*.mjs . && node flujo-autenticacion.mjs && node flujo-identidad.mjs"

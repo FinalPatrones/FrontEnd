@@ -1,0 +1,41 @@
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+
+/** Navegación entre las pantallas del perfil del inversionista (UI-INV-22, 23 y 25). */
+@Component({
+  selector: 'aud-pestanas-perfil',
+  imports: [RouterLink, RouterLinkActive],
+  template: `
+    <nav class="pestanas" aria-label="Secciones del perfil">
+      <a
+        routerLink="/app/perfil"
+        routerLinkActive="activa"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Datos e intereses</a
+      >
+      <a routerLink="/app/perfil/preferencias" routerLinkActive="activa">Preferencias</a>
+      <a routerLink="/app/perfil/seguridad" routerLinkActive="activa">Seguridad y sesión</a>
+    </nav>
+  `,
+  styles: `
+    .pestanas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0 20px;
+    }
+    a {
+      padding: 6px 14px;
+      border: 1px solid var(--border-default);
+      border-radius: 999px;
+      color: var(--texto-suave);
+      text-decoration: none;
+    }
+    a.activa {
+      border-color: var(--border-active);
+      color: var(--texto);
+      box-shadow: 0 0 0 3px var(--glow-green);
+    }
+  `,
+})
+export class PestanasPerfil {}

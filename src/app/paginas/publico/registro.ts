@@ -21,10 +21,10 @@ import {
   TIPOS_DOCUMENTO,
   URL_ACUERDO_CLIENTE,
 } from '../../core/catalogos-registro';
+import { esCorreo } from '../../core/validacion';
 
 /** Las mismas reglas que valida ms01 (SolicitudRegistroDto). */
 const TELEFONO_E164 = /^\+[1-9]\d{7,14}$/;
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTRASENA = /^(?=.*[A-Za-z])(?=.*\d).{10,72}$/;
 const DOCUMENTO = /^[A-Za-z0-9-]{4,20}$/;
 const CODIGO_POSTAL = /^[A-Za-z0-9 -]{3,12}$/;
@@ -527,7 +527,7 @@ export class Registro {
     const e: Record<string, string> = {};
     if (!this.nombre().trim()) e['nombre'] = 'Escribe tu nombre.';
     if (!this.apellido().trim()) e['apellido'] = 'Escribe tu apellido.';
-    if (!CORREO.test(this.correo().trim())) e['correo'] = 'Escribe un correo válido.';
+    if (!esCorreo(this.correo().trim())) e['correo'] = 'Escribe un correo válido.';
     if (!TELEFONO_E164.test(this.telefono().trim()))
       e['telefono'] = 'Usa el formato internacional, por ejemplo +573001234567.';
     if (!CONTRASENA.test(this.contrasena()))

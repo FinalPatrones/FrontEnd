@@ -1,0 +1,512 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { Revelar } from '../../compartido/efectos';
+import { PestanasPerfil } from '../../compartido/pestanas-perfil';
+import { errorDeAutenticacion } from '../../core/autenticacion';
+import {
+  CANALES_NOTIFICACION,
+  CanalNotificacion,
+  Cuenta,
+  EVENTOS_NOTIFICACION,
+  EventoNotificable,
+  ORDENES_PORTAFOLIO,
+  OrdenPortafolio,
+  TIPOS_ORDEN,
+  TIPOS_VISTA,
+  TipoOrden,
+  TipoVista,
+} from '../../core/cuenta';
+
+export type Pestana = 'notificaciones' | 'operaciones' | 'visualizacion';
+
+const PESTANAS: { clave: Pestana; nombre: string }[] = [
+  { clave: 'notificaciones', nombre: 'Notificaciones' },
+  { clave: 'operaciones', nombre: 'Operaciones' },
+  { clave: 'visualizacion', nombre: 'Visualización del portafolio' },
+];
+
+type Matriz = Record<EventoNotificable, CanalNotificacion[]>;
+
+/** Montos de ms01: 1 a 1.000.000 USD con 2 decimales. */
+export function montoValido(valor: number | null): boolean {
+  return (
+    valor !== null &&
+    Number.isFinite(valor) &&
+    valor >= 1 &&
+    valor <= 1_000_000 &&
+    dosDecimales(valor)
+  );
+}
+
+/** Hasta 2 decimales, tolerando el redondeo binario (2.55 * 100 = 254.999…). */
+export function dosDecimales(valor: number): boolean {
+  return Math.abs(Math.round(valor * 100) - valor * 100) < 1e-6;
+}
+
+/** "" o null del input numérico → null. */
+function numero(valor: unknown): number | null {
+  if (valor === null || valor === undefined || valor === '') {
+    return null;
+  }
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * UI-INV-23 · Perfil: preferencias (HU-12, HU-14, HU-15, RF-18, RF-26, RF-56, CU-14)
+ * contra GET · PUT /api/usuarios/me/preferencias/{notificaciones|operaciones|visualizacion}.
+ * Las notificaciones son una matriz evento × canal; al guardarla ms01 publica
+ * `PreferenciasActualizadas` para ms08. Las de operación las consulta ms04 al crear
+ * órdenes. La pestaña "Reportes automáticos" del inventario no tiene endpoint en ms01:
+ * el resumen diario es un evento más de la matriz.
+ */
+@Component({
+  selector: 'aud-preferencias',
+  imports: [FormsModule, PestanasPerfil, Revelar, RouterLink],
+  template: `
+    <span class="etiqueta">UI-INV-23</span>
+    <h1>Preferencias</h1>
+    <aud-pestanas-perfil />
+
+    <div class="subpestanas" role="tablist">
+      @for (p of pestanas; track p.clave) {
+        <a
+          role="tab"
+          routerLink="."
+          [queryParams]="{ pestana: p.clave }"
+          [class.activa]="actual() === p.clave"
+          [attr.aria-selected]="actual() === p.clave"
+          >{{ p.nombre }}</a
+        >
+      }
+    </div>
+
+    @if (aviso()) {
+      <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
+    }
+    @if (error()) {
+      <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+    }
+
+    @switch (actual()) {
+      @case ('notificaciones') {
+        <section class="tarjeta" audRevelar>
+          <h2>¿Qué te avisamos y por dónde?</h2>
+          @if (matriz(); as m) {
+            @if (!personalizadas()) {
+              <p class="texto-suave">Aún usas las predeterminadas: todos los avisos por correo.</p>
+            }
+            <form class="campos" (ngSubmit)="guardarNotificaciones()">
+              <div class="tabla-contenedor">
+                <table class="tabla">
+                  <thead>
+                    <tr>
+                      <th>Evento</th>
+                      @for (c of canales; track c.codigo) {
+                        <th>{{ c.nombre }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (e of eventos; track e.codigo) {
+                      <tr>
+                        <td>{{ e.nombre }}</td>
+                        @for (c of canales; track c.codigo) {
+                          <td>
+                            <input
+                              type="checkbox"
+                              [name]="e.codigo + '-' + c.codigo"
+                              [attr.aria-label]="e.nombre + ' por ' + c.nombre"
+                              [checked]="m[e.codigo].includes(c.codigo)"
+                              (change)="alternarCanal(e.codigo, c.codigo)"
+                            />
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="texto-suave">
+                Un evento sin canales no se notifica. Los avisos por SMS y WhatsApp llegan al
+                teléfono de tu cuenta.
+              </p>
+              <button class="boton boton--primario" type="submit" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando…' : 'Guardar notificaciones' }}
+              </button>
+            </form>
+          } @else {
+            <p class="texto-suave" role="status">Cargando…</p>
+          }
+        </section>
+      }
+      @case ('operaciones') {
+        <section class="tarjeta" audRevelar>
+          <h2>Cómo operas</h2>
+          @if (cargadoOperaciones()) {
+            <form class="campos" (ngSubmit)="guardarOperaciones()">
+              <label>
+                <span class="etiqueta">Tipo de orden por defecto</span>
+                <select name="tipoOrdenDefecto" [(ngModel)]="tipoOrden">
+                  @for (t of tiposOrden; track t.codigo) {
+                    <option [value]="t.codigo">{{ t.nombre }}</option>
+                  }
+                </select>
+              </label>
+              <label class="casilla">
+                <input type="checkbox" name="conLimite" [(ngModel)]="conLimite" />
+                Limitar el monto de compras por día
+              </label>
+              @if (conLimite()) {
+                <label>
+                  <span class="etiqueta">Límite diario (USD)</span>
+                  <input
+                    name="limiteDiarioUsd"
+                    type="number"
+                    min="1"
+                    max="1000000"
+                    step="0.01"
+                    [(ngModel)]="limite"
+                    [class.invalido]="!limiteValido()"
+                  />
+                  @if (!limiteValido()) {
+                    <span class="error-campo">Entre 1 y 1.000.000 USD, con hasta 2 decimales.</span>
+                  }
+                </label>
+              }
+              <label class="casilla">
+                <input type="checkbox" name="dobleAutorizacion" [(ngModel)]="dobleAutorizacion" />
+                Pedir una segunda confirmación en órdenes grandes
+              </label>
+              @if (dobleAutorizacion()) {
+                <label>
+                  <span class="etiqueta">Desde (USD)</span>
+                  <input
+                    name="umbralDobleAutUsd"
+                    type="number"
+                    min="1"
+                    max="1000000"
+                    step="0.01"
+                    [(ngModel)]="umbral"
+                    [class.invalido]="!!errorUmbral()"
+                  />
+                  @if (errorUmbral(); as m) {
+                    <span class="error-campo">{{ m }}</span>
+                  }
+                </label>
+              }
+              <button
+                class="boton boton--primario"
+                type="submit"
+                [disabled]="guardando() || !operacionesValidas()"
+              >
+                {{ guardando() ? 'Guardando…' : 'Guardar' }}
+              </button>
+            </form>
+          } @else {
+            <p class="texto-suave" role="status">Cargando…</p>
+          }
+        </section>
+      }
+      @case ('visualizacion') {
+        <section class="tarjeta" audRevelar>
+          <h2>Cómo ver tu portafolio</h2>
+          @if (cargadoVisualizacion()) {
+            <form class="campos" (ngSubmit)="guardarVisualizacion()">
+              <fieldset>
+                <legend>Vista</legend>
+                <div class="opciones">
+                  @for (v of tiposVista; track v.codigo) {
+                    <label class="casilla">
+                      <input
+                        type="radio"
+                        name="tipoVista"
+                        [value]="v.codigo"
+                        [(ngModel)]="tipoVista"
+                      />
+                      {{ v.nombre }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+              <label>
+                <span class="etiqueta">Ordenar por</span>
+                <select name="orden" [(ngModel)]="orden">
+                  @for (o of ordenes; track o.codigo) {
+                    <option [value]="o.codigo">{{ o.nombre }}</option>
+                  }
+                </select>
+              </label>
+              <label class="casilla">
+                <input type="checkbox" name="ocultarMenorPeso" [(ngModel)]="ocultarMenorPeso" />
+                Ocultar los activos de menor peso
+              </label>
+              @if (ocultarMenorPeso()) {
+                <label>
+                  <span class="etiqueta">Ocultar los que pesen menos de (%)</span>
+                  <input
+                    name="umbralPesoPct"
+                    type="number"
+                    min="0.1"
+                    max="50"
+                    step="0.01"
+                    [(ngModel)]="umbralPeso"
+                    [class.invalido]="!umbralPesoValido()"
+                  />
+                  @if (!umbralPesoValido()) {
+                    <span class="error-campo">Entre 0,1 % y 50 %, con hasta 2 decimales.</span>
+                  }
+                </label>
+              }
+              <button
+                class="boton boton--primario"
+                type="submit"
+                [disabled]="guardando() || !umbralPesoValido()"
+              >
+                {{ guardando() ? 'Guardando…' : 'Guardar' }}
+              </button>
+            </form>
+          } @else {
+            <p class="texto-suave" role="status">Cargando…</p>
+          }
+        </section>
+      }
+    }
+  `,
+  styles: `
+    .subpestanas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .subpestanas a {
+      padding: 8px 2px;
+      color: var(--texto-suave);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+    }
+    .subpestanas a.activa {
+      color: var(--texto);
+      border-bottom-color: var(--primario);
+    }
+    h2 {
+      margin-bottom: 12px;
+    }
+    form {
+      display: grid;
+      gap: 14px;
+      max-width: 640px;
+    }
+    label:not(.casilla) {
+      display: grid;
+      gap: 6px;
+    }
+    .tabla-contenedor {
+      overflow-x: auto;
+    }
+    .tabla td:not(:first-child),
+    .tabla th:not(:first-child) {
+      text-align: center;
+    }
+  `,
+})
+export class Preferencias implements OnInit {
+  /** `?pestana=` (por defecto, notificaciones). */
+  readonly pestana = input<string>();
+
+  private readonly cuenta = inject(Cuenta);
+
+  protected readonly pestanas = PESTANAS;
+  protected readonly eventos = EVENTOS_NOTIFICACION;
+  protected readonly canales = CANALES_NOTIFICACION;
+  protected readonly tiposOrden = TIPOS_ORDEN;
+  protected readonly tiposVista = TIPOS_VISTA;
+  protected readonly ordenes = ORDENES_PORTAFOLIO;
+
+  protected readonly actual = computed<Pestana>(() =>
+    PESTANAS.some((p) => p.clave === this.pestana())
+      ? (this.pestana() as Pestana)
+      : 'notificaciones',
+  );
+
+  protected readonly guardando = signal(false);
+  protected readonly aviso = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
+
+  // Notificaciones
+  protected readonly matriz = signal<Matriz | null>(null);
+  protected readonly personalizadas = signal(false);
+
+  // Operaciones
+  protected readonly cargadoOperaciones = signal(false);
+  protected readonly tipoOrden = signal<TipoOrden>('MERCADO');
+  protected readonly conLimite = signal(false);
+  protected readonly limite = signal<number | null>(null);
+  protected readonly dobleAutorizacion = signal(false);
+  protected readonly umbral = signal<number | null>(null);
+
+  protected readonly limiteValido = computed(
+    () => !this.conLimite() || montoValido(numero(this.limite())),
+  );
+  protected readonly errorUmbral = computed(() => {
+    if (!this.dobleAutorizacion()) {
+      return null;
+    }
+    const umbral = numero(this.umbral());
+    if (!montoValido(umbral)) {
+      return 'Entre 1 y 1.000.000 USD, con hasta 2 decimales.';
+    }
+    const limite = numero(this.limite());
+    if (this.conLimite() && limite !== null && umbral! > limite) {
+      return 'No puede superar tu límite diario.';
+    }
+    return null;
+  });
+  protected readonly operacionesValidas = computed(
+    () => this.limiteValido() && this.errorUmbral() === null,
+  );
+
+  // Visualización
+  protected readonly cargadoVisualizacion = signal(false);
+  protected readonly tipoVista = signal<TipoVista>('GRAFICO');
+  protected readonly orden = signal<OrdenPortafolio>('PESO');
+  protected readonly ocultarMenorPeso = signal(false);
+  protected readonly umbralPeso = signal<number | null>(null);
+
+  protected readonly umbralPesoValido = computed(() => {
+    if (!this.ocultarMenorPeso()) {
+      return true;
+    }
+    const v = numero(this.umbralPeso());
+    return v !== null && v >= 0.1 && v <= 50 && dosDecimales(v);
+  });
+
+  ngOnInit(): void {
+    const fallo = (e: unknown) => this.error.set(errorDeAutenticacion(e).mensaje);
+    this.cuenta.notificaciones().subscribe({
+      next: (p) => {
+        this.personalizadas.set(!!p.personalizadas);
+        this.matriz.set(this.aMatriz(p.notificaciones));
+      },
+      error: fallo,
+    });
+    this.cuenta.operaciones().subscribe({
+      next: (p) => {
+        this.tipoOrden.set(p.tipoOrdenDefecto);
+        this.conLimite.set(p.limiteDiarioUsd !== null && p.limiteDiarioUsd !== undefined);
+        this.limite.set(p.limiteDiarioUsd ?? null);
+        this.dobleAutorizacion.set(p.dobleAutorizacion);
+        this.umbral.set(p.umbralDobleAutUsd ?? null);
+        this.cargadoOperaciones.set(true);
+      },
+      error: fallo,
+    });
+    this.cuenta.visualizacion().subscribe({
+      next: (p) => {
+        this.tipoVista.set(p.tipoVista);
+        this.orden.set(p.orden);
+        this.ocultarMenorPeso.set(p.ocultarMenorPeso);
+        this.umbralPeso.set(p.umbralPesoPct ?? null);
+        this.cargadoVisualizacion.set(true);
+      },
+      error: fallo,
+    });
+  }
+
+  protected alternarCanal(evento: EventoNotificable, canal: CanalNotificacion): void {
+    this.matriz.update((m) => {
+      if (!m) {
+        return m;
+      }
+      const actuales = m[evento];
+      return {
+        ...m,
+        [evento]: actuales.includes(canal)
+          ? actuales.filter((c) => c !== canal)
+          : [...actuales, canal],
+      };
+    });
+  }
+
+  protected guardarNotificaciones(): void {
+    const m = this.matriz();
+    if (!m) {
+      return;
+    }
+    this.guardar(
+      this.cuenta.guardarNotificaciones(
+        EVENTOS_NOTIFICACION.map((e) => ({ evento: e.codigo, canales: m[e.codigo] })),
+      ),
+      (p) => {
+        this.personalizadas.set(!!p.personalizadas);
+        this.matriz.set(this.aMatriz(p.notificaciones));
+      },
+      'Guardamos tus notificaciones.',
+    );
+  }
+
+  protected guardarOperaciones(): void {
+    this.guardar(
+      this.cuenta.guardarOperaciones({
+        tipoOrdenDefecto: this.tipoOrden(),
+        limiteDiarioUsd: this.conLimite() ? numero(this.limite()) : null,
+        dobleAutorizacion: this.dobleAutorizacion(),
+        umbralDobleAutUsd: this.dobleAutorizacion() ? numero(this.umbral()) : null,
+      }),
+      () => undefined,
+      'Guardamos tus preferencias de operación.',
+    );
+  }
+
+  protected guardarVisualizacion(): void {
+    this.guardar(
+      this.cuenta.guardarVisualizacion({
+        tipoVista: this.tipoVista(),
+        orden: this.orden(),
+        ocultarMenorPeso: this.ocultarMenorPeso(),
+        umbralPesoPct: this.ocultarMenorPeso() ? numero(this.umbralPeso()) : null,
+      }),
+      () => undefined,
+      'Guardamos cómo ver tu portafolio.',
+    );
+  }
+
+  private guardar<T>(
+    peticion: Observable<T>,
+    alGuardar: (respuesta: T) => void,
+    mensaje: string,
+  ): void {
+    this.guardando.set(true);
+    this.aviso.set(null);
+    this.error.set(null);
+    peticion.subscribe({
+      next: (respuesta) => {
+        this.guardando.set(false);
+        alGuardar(respuesta);
+        this.aviso.set(mensaje);
+      },
+      error: (e: unknown) => {
+        this.guardando.set(false);
+        const problema = errorDeAutenticacion(e);
+        const campos = Object.values(problema.campos);
+        this.error.set(campos.length > 0 ? campos.join(' · ') : problema.mensaje);
+      },
+    });
+  }
+
+  private aMatriz(lista: { evento: EventoNotificable; canales: CanalNotificacion[] }[]): Matriz {
+    const m = Object.fromEntries(
+      EVENTOS_NOTIFICACION.map((e) => [e.codigo, []]),
+    ) as unknown as Matriz;
+    for (const item of lista) {
+      if (item.evento in m) {
+        m[item.evento] = [...item.canales];
+      }
+    }
+    return m;
+  }
+}

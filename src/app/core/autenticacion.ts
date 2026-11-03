@@ -1,8 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { Injectable, OnDestroy, inject, signal } from '@angular/core';
+import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 import { CanalCodigo } from './canales';
 import { Usuario } from './modelos';
+import { TokenAcceso } from './renovacion';
 import { Sesion } from './sesion';
 
 /** Catálogos de ms01 (contratos.md): viajan como su código. */
@@ -86,12 +87,6 @@ export interface DesafioPendiente extends DesafioMfa {
   venceEn: number;
 }
 
-interface TokenAcceso {
-  accessToken: string;
-  tokenType: string;
-  expiraEn: number;
-}
-
 /** Error de ms01 (RFC 9457) traducido para mostrar en pantalla. */
 export interface ErrorAutenticacion {
   estado: number;
@@ -99,17 +94,24 @@ export interface ErrorAutenticacion {
   /** Errores por campo del 400 de validación. */
   campos: Record<string, string>;
   intentosRestantes?: number;
+  /** Segundos de espera de un 429 (`reintentarEn` o la cabecera Retry-After). */
+  reintentarEn?: number;
 }
+
+/** Canal entre pestañas: al cerrar sesión en una, las demás también salen. */
+const CANAL_SESION = 'acciones-ud-sesion';
 
 /**
  * Registro, inicio de sesión en dos pasos (contraseña → código MFA) y cierre de
  * sesión contra ms01 a través de inf01 (UI-PUB-02, UI-PUB-05, UI-PUB-06).
  */
 @Injectable({ providedIn: 'root' })
-export class Autenticacion {
+export class Autenticacion implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly sesion = inject(Sesion);
   private readonly pendiente = signal<DesafioPendiente | null>(null);
+  private readonly canal =
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CANAL_SESION);
 
   private readonly verificacionPendiente = signal<VerificacionPendiente | null>(null);
 
@@ -198,8 +200,13 @@ export class Autenticacion {
     if (!desafio) {
       throw new Error('No hay un inicio de sesión en curso');
     }
+    // withCredentials: la respuesta trae la cookie ud_refresh (Set-Cookie).
     return this.http
-      .post<TokenAcceso>('/api/auth/mfa/verificar', { correo: desafio.correo, codigo })
+      .post<TokenAcceso>(
+        '/api/auth/mfa/verificar',
+        { correo: desafio.correo, codigo },
+        { withCredentials: true },
+      )
       .pipe(
         map((respuesta) => {
           const usuario = this.sesion.iniciarConToken(respuesta.accessToken);
@@ -214,9 +221,82 @@ export class Autenticacion {
     this.pendiente.set(null);
   }
 
-  // TODO(ms01): POST /api/auth/logout cuando exista, para revocar el jti.
-  cerrarSesion(): void {
+  /**
+   * POST /api/auth/mfa/reenviar: código nuevo para el login en curso (60 s entre
+   * envíos). El código anterior deja de valer y el reloj vuelve a empezar.
+   */
+  reenviarCodigoMfa(): Observable<void> {
+    const desafio = this.pendiente();
+    if (!desafio) {
+      throw new Error('No hay un inicio de sesión en curso');
+    }
+    return this.http.post<unknown>('/api/auth/mfa/reenviar', { correo: desafio.correo }).pipe(
+      map(() => {
+        this.pendiente.set({ ...desafio, venceEn: Date.now() + desafio.expiraEn * 1000 });
+        return undefined;
+      }),
+    );
+  }
+
+  /**
+   * POST /api/auth/logout: revoca el access token (jti) y el refresh de la cookie.
+   * La sesión local se cierra aunque ms01 no responda; las demás pestañas también.
+   */
+  cerrarSesion(): Observable<void> {
+    const conToken = this.sesion.autorizacion() !== null;
+    const local = () => {
+      this.sesion.cerrar();
+      this.canal?.postMessage('cerrada');
+    };
+    if (!conToken) {
+      local();
+      return of(undefined);
+    }
+    return this.http.post<unknown>('/api/auth/logout', null, { withCredentials: true }).pipe(
+      map(() => undefined),
+      catchError(() => of(undefined)),
+      finalize(local),
+    );
+  }
+
+  /** La sesión se cerró en otra pestaña (logout o cambio de contraseña). */
+  alCerrarEnOtraPestana(accion: () => void): void {
+    if (this.canal) {
+      this.canal.onmessage = (evento: MessageEvent) => {
+        if (evento.data === 'cerrada' && this.sesion.activa()) {
+          this.sesion.cerrar();
+          accion();
+        }
+      };
+    }
+  }
+
+  /** Avisa a las demás pestañas que esta sesión terminó (cambio de contraseña). */
+  avisarCierre(): void {
     this.sesion.cerrar();
+    this.canal?.postMessage('cerrada');
+  }
+
+  /** POST /api/auth/contrasena/recuperar: 202 exista o no el correo (UI-PUB-07). */
+  recuperarContrasena(correo: string): Observable<void> {
+    return this.http
+      .post<unknown>('/api/auth/contrasena/recuperar', { correo: correo.trim().toLowerCase() })
+      .pipe(map(() => undefined));
+  }
+
+  /** POST /api/auth/contrasena/restablecer: cambia la contraseña y cierra todas las sesiones. */
+  restablecerContrasena(correo: string, codigo: string, contrasenaNueva: string): Observable<void> {
+    return this.http
+      .post<unknown>('/api/auth/contrasena/restablecer', {
+        correo: correo.trim().toLowerCase(),
+        codigo,
+        contrasenaNueva,
+      })
+      .pipe(map(() => undefined));
+  }
+
+  ngOnDestroy(): void {
+    this.canal?.close();
   }
 }
 
@@ -238,6 +318,13 @@ export function errorDeAutenticacion(error: unknown): ErrorAutenticacion {
   }
   const cuerpo = (typeof error.error === 'object' && error.error) || {};
   const detalle = typeof cuerpo.detail === 'string' ? cuerpo.detail : undefined;
+  const cabecera = Number(error.headers?.get('Retry-After'));
+  const reintentarEn =
+    typeof cuerpo.reintentarEn === 'number'
+      ? cuerpo.reintentarEn
+      : Number.isFinite(cabecera) && cabecera > 0
+        ? cabecera
+        : undefined;
   return {
     estado: error.status,
     // 429 lo responde Nginx (límite por IP) sin cuerpo de ms01.
@@ -249,5 +336,16 @@ export function errorDeAutenticacion(error: unknown): ErrorAutenticacion {
     campos: typeof cuerpo.errores === 'object' && cuerpo.errores ? cuerpo.errores : {},
     intentosRestantes:
       typeof cuerpo.intentosRestantes === 'number' ? cuerpo.intentosRestantes : undefined,
+    reintentarEn,
   };
+}
+
+/** "45 s", "2 min", "15 min": espera de un 429 para mostrar. */
+export function duracionEspera(segundos: number): string {
+  return segundos < 60 ? `${segundos} s` : `${Math.ceil(segundos / 60)} min`;
+}
+
+/** La contraseña que acepta ms01: 10–72 caracteres, con letras y números. */
+export function contrasenaValida(valor: string): boolean {
+  return /^(?=.*[A-Za-z])(?=.*\d).{10,72}$/.test(valor);
 }
