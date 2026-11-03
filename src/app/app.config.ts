@@ -15,8 +15,10 @@ import {
   withInMemoryScrolling,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { Autenticacion } from './core/autenticacion';
 import { autorizacion } from './core/autorizacion';
 import { erroresHttp } from './core/errores-http';
+import { Renovacion } from './core/renovacion';
 import { Sesion } from './core/sesion';
 
 // Números con punto de miles y coma decimal, como en los mockups (USD 12.480,50).
@@ -27,12 +29,21 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     { provide: LOCALE_ID, useValue: 'es-CO' },
     provideHttpClient(withInterceptors([autorizacion, erroresHttp])),
-    // Al vencer el token se va a UI-SIS-03 conservando la ruta.
+    // El token se renueva antes de vencer con la cookie ud_refresh; si no se puede,
+    // UI-SIS-03 conservando la ruta. Al cargar, la sesión vuelve si la cookie sigue
+    // vigente (antes de la primera navegación, para que las guardas la vean).
     provideAppInitializer(() => {
       const router = inject(Router);
-      inject(Sesion).cuandoVenza(() =>
+      const sesion = inject(Sesion);
+      const renovacion = inject(Renovacion);
+      sesion.renovarCon(() => renovacion.intentar());
+      sesion.cuandoVenza(() =>
         router.navigate(['/sesion-expirada'], { queryParams: { destino: router.url } }),
       );
+      inject(Autenticacion).alCerrarEnOtraPestana(() =>
+        router.navigate(['/login'], { queryParams: { aviso: 'salida' } }),
+      );
+      return renovacion.restaurar().then(() => undefined);
     }),
     // El data y los parámetros de la ruta llegan como inputs de las pantallas.
     provideRouter(

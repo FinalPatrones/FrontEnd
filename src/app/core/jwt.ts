@@ -8,6 +8,8 @@ export interface ClaimsMs01 {
   nombre?: string;
   roles?: string[];
   estado?: string;
+  /** Proyección de la suscripción de ms11 (SuscripcionActivada/Cancelada). */
+  premium?: boolean;
 }
 
 /** Roles de ms01 → roles del frontend (divisiones del inventario de pantallas). */
@@ -57,7 +59,6 @@ export function usuarioDesdeClaims(claims: ClaimsMs01): Usuario {
     nombre: claims.nombre?.trim() || 'Usuario',
     rol,
     estado: claims.estado,
-    // Premium llega con ms11 (SuscripcionActivada); por ahora nadie lo es.
-    premium: false,
+    premium: claims.premium === true,
   };
 }

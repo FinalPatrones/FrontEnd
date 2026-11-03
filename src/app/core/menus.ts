@@ -14,8 +14,8 @@ export interface MenuRol {
 }
 
 // Menú principal de cada rol (inventario de pantallas, §1). Solo incluye opciones
-// con pantalla en el inventario: "Mandatos", "Investigaciones", "Trazabilidad" y
-// "Perfil" de los roles internos aún no tienen una ruta propia.
+// con pantalla en el inventario: "Mandatos", "Investigaciones" y "Trazabilidad" aún
+// no tienen una ruta propia. "Mi cuenta" de los roles internos es UI-INV-25 con sus datos.
 export const MENUS: Record<Rol, MenuRol> = {
   inversionista: {
     nombre: 'Inversionista',
@@ -40,6 +40,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'Por revisar', ruta: '/asesor/revision' },
       { texto: 'Propuestas', ruta: '/asesor/propuestas' },
       { texto: 'Comisiones', ruta: '/asesor/comisiones' },
+      { texto: 'Mi cuenta', ruta: '/asesor/perfil' },
     ],
     movil: ['/asesor/clientes', '/asesor/revision', '/asesor/propuestas', '/asesor/comisiones'],
   },
@@ -55,6 +56,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'Alarmas', ruta: '/admin/alarmas' },
       { texto: 'Integraciones', ruta: '/admin/integraciones' },
       { texto: 'Reglas de anomalía', ruta: '/admin/reglas-anomalia' },
+      { texto: 'Mi cuenta', ruta: '/admin/perfil' },
     ],
     movil: ['/admin/inicio', '/admin/usuarios', '/admin/mercados', '/admin/alarmas'],
   },
@@ -65,6 +67,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'Búsqueda', ruta: '/cumplimiento/busqueda' },
       { texto: 'Reportes', ruta: '/cumplimiento/reportes' },
       { texto: 'Notificaciones', ruta: '/cumplimiento/notificaciones' },
+      { texto: 'Mi cuenta', ruta: '/cumplimiento/perfil' },
     ],
     movil: ['/cumplimiento/alertas', '/cumplimiento/busqueda', '/cumplimiento/reportes'],
   },
@@ -73,6 +76,7 @@ export const MENUS: Record<Rol, MenuRol> = {
     opciones: [
       { texto: 'Dashboard', ruta: '/junta/dashboard' },
       { texto: 'Reportes', ruta: '/junta/reportes' },
+      { texto: 'Mi cuenta', ruta: '/junta/perfil' },
     ],
     movil: ['/junta/dashboard', '/junta/reportes'],
   },

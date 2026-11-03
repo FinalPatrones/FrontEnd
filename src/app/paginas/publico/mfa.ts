@@ -2,14 +2,18 @@ import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
-import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
+import { Autenticacion, duracionEspera, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
 import { rutaTrasIniciar } from '../../core/sesion';
+
+/** Espera mínima de ms01 entre envíos del código (HU-10 CA3). */
+const ESPERA_REENVIO_MS = 60_000;
 
 /**
  * UI-PUB-06 · Segundo factor (paso 2 de 2): código de 6 dígitos contra
  * POST /api/auth/mfa/verificar. Muestra a dónde se envió (enmascarado), el tiempo
- * restante y los intentos que quedan. El código no se guarda en ningún lado.
+ * restante, los intentos que quedan y permite pedir otro código pasados 60 s
+ * (POST /api/auth/mfa/reenviar). El código no se guarda en ningún lado.
  */
 @Component({
   selector: 'aud-mfa',
@@ -39,6 +43,9 @@ import { rutaTrasIniciar } from '../../core/sesion';
             sandbox de WhatsApp de Acciones UD.
           </p>
         }
+      }
+      @if (aviso()) {
+        <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
       }
       @if (error()) {
         <div class="aviso aviso--error" role="alert">{{ error() }}</div>
@@ -72,13 +79,27 @@ import { rutaTrasIniciar } from '../../core/sesion';
         </form>
         <p class="texto-suave">
           ¿No te llegó?
-          <a routerLink="/login" [queryParams]="{ destino: destino() }">Vuelve a iniciar sesión</a>
-          para recibir uno nuevo.
+          @if (esperaReenvio() > 0) {
+            Podrás pedir otro en {{ esperaReenvio() }} s.
+          } @else {
+            <button class="enlace" type="button" (click)="reenviar()" [disabled]="reenviando()">
+              {{ reenviando() ? 'Enviando…' : 'Enviar un código nuevo' }}
+            </button>
+          }
         </p>
       }
     </section>
   `,
   styles: `
+    .enlace {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--primario);
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
     .logo-centro {
       display: flex;
       justify-content: center;
@@ -102,7 +123,11 @@ export class Mfa implements OnInit, OnDestroy {
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly bloqueado = signal(false);
+  protected readonly reenviando = signal(false);
+  protected readonly aviso = signal<string | null>(null);
   private readonly ahora = signal(Date.now());
+  /** Desde cuándo se puede pedir otro código (ms01 exige 60 s entre envíos). */
+  private readonly reenvioPermitidoEn = signal(Date.now() + ESPERA_REENVIO_MS);
   private intervalo: ReturnType<typeof setInterval> | undefined;
 
   protected readonly codigoValido = computed(() => /^\d{6}$/.test(this.codigo()));
@@ -115,6 +140,9 @@ export class Mfa implements OnInit, OnDestroy {
   protected readonly restante = computed(() =>
     Math.max(0, Math.ceil(((this.autenticacion.desafio()?.venceEn ?? 0) - this.ahora()) / 1000)),
   );
+  protected readonly esperaReenvio = computed(() =>
+    Math.max(0, Math.ceil((this.reenvioPermitidoEn() - this.ahora()) / 1000)),
+  );
   protected readonly reloj = computed(() => {
     const s = this.restante();
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -126,6 +154,8 @@ export class Mfa implements OnInit, OnDestroy {
       this.router.navigate(['/login'], { queryParams: { destino: this.destino() } });
       return;
     }
+    const d = this.autenticacion.desafio()!;
+    this.reenvioPermitidoEn.set(d.venceEn - d.expiraEn * 1000 + ESPERA_REENVIO_MS);
     this.intervalo = setInterval(() => this.ahora.set(Date.now()), 1000);
   }
 
@@ -133,9 +163,35 @@ export class Mfa implements OnInit, OnDestroy {
     clearInterval(this.intervalo);
   }
 
+  protected reenviar(): void {
+    this.reenviando.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.autenticacion.reenviarCodigoMfa().subscribe({
+      next: () => {
+        this.reenviando.set(false);
+        this.reenvioPermitidoEn.set(Date.now() + ESPERA_REENVIO_MS);
+        this.aviso.set('Te enviamos un código nuevo; el anterior ya no sirve.');
+      },
+      error: (e: unknown) => {
+        this.reenviando.set(false);
+        const problema = errorDeAutenticacion(e);
+        if (problema.estado === 429 && problema.reintentarEn) {
+          this.reenvioPermitidoEn.set(Date.now() + problema.reintentarEn * 1000);
+          this.error.set(
+            `Espera ${duracionEspera(problema.reintentarEn)} antes de pedir otro código.`,
+          );
+        } else {
+          this.error.set(problema.mensaje);
+        }
+      },
+    });
+  }
+
   protected verificar(): void {
     this.enviando.set(true);
     this.error.set(null);
+    this.aviso.set(null);
     this.autenticacion.verificarCodigo(this.codigo()).subscribe({
       next: (usuario) => {
         this.enviando.set(false);

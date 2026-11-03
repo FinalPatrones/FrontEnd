@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,7 +10,11 @@ describe('Rutas', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding())],
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
   });
 
@@ -36,6 +42,35 @@ describe('Rutas', () => {
     expect(TestBed.inject(Router).url).toBe('/admin/usuarios');
     expect(harness.routeNativeElement?.textContent).toContain('Usuarios internos y roles');
     expect(harness.routeNativeElement?.textContent).toContain('Nuevo usuario interno');
+  });
+
+  it('da a los roles internos su "Mi cuenta" y avisa si la cuenta está restringida', async () => {
+    TestBed.inject(Sesion).iniciar({
+      nombre: 'Ana',
+      rol: 'oficial',
+      premium: false,
+      estado: 'OPERACIONES_RESTRINGIDAS',
+    });
+    const harness = await RouterTestingHarness.create('/cumplimiento/perfil');
+    expect(harness.routeNativeElement?.textContent).toContain('Mi cuenta');
+    expect(harness.routeNativeElement?.textContent).toContain('Cambiar contraseña');
+    expect(harness.fixture.nativeElement.textContent).toContain('operaciones restringidas');
+  });
+
+  it('las pantallas de ms01 del inversionista ya no están en construcción', async () => {
+    TestBed.inject(Sesion).iniciar({ nombre: 'Ana', rol: 'inversionista', premium: false });
+    const harness = await RouterTestingHarness.create();
+    for (const ruta of ['/app/perfil', '/app/perfil/preferencias', '/app/perfil/seguridad']) {
+      await harness.navigateByUrl(ruta);
+      expect(harness.routeNativeElement?.textContent).not.toContain('Pantalla pendiente');
+    }
+  });
+
+  it('UI-PUB-07 y UI-PUB-04 tienen pantalla', async () => {
+    const harness = await RouterTestingHarness.create('/recuperar?correo=ana@x.co');
+    expect(harness.routeNativeElement?.textContent).toContain('Recuperar contraseña');
+    await harness.navigateByUrl('/registro/estado');
+    expect(harness.routeNativeElement?.textContent).toContain('Inicia sesión para ver');
   });
 
   it('responde 404 a una ruta inexistente', async () => {

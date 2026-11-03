@@ -127,6 +127,49 @@ describe('Páginas de autenticación', () => {
       });
     });
 
+    it('con la cuenta inactiva lo dice y no lleva a verificar', async () => {
+      const fixture = TestBed.createComponent(Login);
+      await fixture.whenStable();
+      await escribir(fixture, 'correo', 'ana@x.co');
+      await escribir(fixture, 'contrasena', 'Secreta12345');
+      await enviar(fixture);
+      backend
+        .expectOne('/api/auth/login')
+        .flush(
+          { detail: 'La cuenta está inactiva; comuníquese con un administrador' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Tu cuenta está inactiva');
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('con el login bloqueado dice cuánto esperar', async () => {
+      const fixture = TestBed.createComponent(Login);
+      await fixture.whenStable();
+      await escribir(fixture, 'correo', 'ana@x.co');
+      await escribir(fixture, 'contrasena', 'mala');
+      await enviar(fixture);
+      backend
+        .expectOne('/api/auth/login')
+        .flush(
+          { detail: 'Bloqueado', reintentarEn: 840 },
+          { status: 429, statusText: 'Too Many Requests' },
+        );
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('en 14 min');
+    });
+
+    it('muestra el aviso al volver de cerrar sesión o cambiar la contraseña', async () => {
+      const fixture = TestBed.createComponent(Login);
+      fixture.componentRef.setInput('aviso', 'contrasena');
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Cambiaste tu contraseña');
+      fixture.componentRef.setInput('aviso', 'desconocido');
+      await fixture.whenStable();
+      expect(texto(fixture)).not.toContain('Cambiaste');
+    });
+
     it('avisa que la cuenta se creó al venir del registro', async () => {
       const fixture = TestBed.createComponent(Login);
       fixture.componentRef.setInput('registrado', '1');
@@ -166,6 +209,47 @@ describe('Páginas de autenticación', () => {
 
       expect(texto(fixture)).toContain('por correo a an***@x.co');
       expect(texto(fixture)).not.toContain('sandbox');
+    });
+
+    it('pide esperar 60 s antes de reenviar y luego reenvía el código', async () => {
+      const fixture = await conDesafio();
+      expect(texto(fixture)).toMatch(/Podrás pedir otro en \d+ s/);
+
+      const ahora = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(ahora + 61_000);
+      (fixture.componentInstance as unknown as { ahora: { set(v: number): void } }).ahora.set(
+        ahora + 61_000,
+      );
+      await fixture.whenStable();
+      const boton = [...fixture.nativeElement.querySelectorAll('button')].find((b: Element) =>
+        b.textContent?.includes('Enviar un código nuevo'),
+      ) as HTMLButtonElement;
+      boton.click();
+      const peticion = backend.expectOne('/api/auth/mfa/reenviar');
+      expect(peticion.request.body).toEqual({ correo: 'ana@x.co' });
+      peticion.flush(null, { status: 202, statusText: 'Accepted' });
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Te enviamos un código nuevo');
+      expect(texto(fixture)).toMatch(/Podrás pedir otro en/);
+      vi.restoreAllMocks();
+    });
+
+    it('si ms01 pide esperar más, lo respeta', async () => {
+      const fixture = await conDesafio();
+      const ahora = Date.now();
+      (fixture.componentInstance as unknown as { ahora: { set(v: number): void } }).ahora.set(
+        ahora + 61_000,
+      );
+      await fixture.whenStable();
+      const boton = [...fixture.nativeElement.querySelectorAll('button')].find((b: Element) =>
+        b.textContent?.includes('Enviar un código nuevo'),
+      ) as HTMLButtonElement;
+      boton.click();
+      backend
+        .expectOne('/api/auth/mfa/reenviar')
+        .flush({ reintentarEn: 30 }, { status: 429, statusText: 'Too Many Requests' });
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Espera 30 s');
     });
 
     it('muestra el canal, el destino enmascarado y el tiempo', async () => {
@@ -476,7 +560,7 @@ describe('Páginas de autenticación', () => {
       await fixture.whenStable();
 
       expect(router.navigate).toHaveBeenCalledWith(['/login'], {
-        queryParams: { registrado: '1' },
+        queryParams: { registrado: '1', destino: '/registro/estado' },
       });
     });
 

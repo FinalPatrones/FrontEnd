@@ -175,7 +175,10 @@ export class VerificarRegistro implements OnInit, OnDestroy {
     this.autenticacion.verificarRegistro(this.codigo()).subscribe({
       next: () => {
         this.enviando.set(false);
-        this.router.navigate(['/login'], { queryParams: { registrado: '1' } });
+        // Tras iniciar sesión se ve el estado de la cuenta en el custodio (UI-PUB-04).
+        this.router.navigate(['/login'], {
+          queryParams: { registrado: '1', destino: '/registro/estado' },
+        });
       },
       error: (e: unknown) => {
         this.enviando.set(false);

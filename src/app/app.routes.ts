@@ -8,6 +8,15 @@ import { Rol } from './core/modelos';
 
 const enConstruccion = () => import('./paginas/en-construccion').then((m) => m.EnConstruccion);
 const sistema = () => import('./paginas/sistema/pagina-sistema').then((m) => m.PaginaSistema);
+const seguridad = () => import('./paginas/cuenta/seguridad').then((m) => m.Seguridad);
+
+/** "Mi cuenta" de los roles internos: datos, contraseña y sesión (UI-INV-25 con datos). */
+const miCuenta: Route = {
+  path: 'perfil',
+  title: 'Mi cuenta · Acciones UD',
+  loadComponent: seguridad,
+  data: { conDatos: true },
+};
 
 function pantalla(
   path: string,
@@ -59,7 +68,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./paginas/publico/verificar-registro').then((m) => m.VerificarRegistro),
       },
-      pantalla('registro/estado', 'UI-PUB-04', 'Estado de la cuenta en custodio', 'S3'),
+      {
+        path: 'registro/estado',
+        title: 'Estado de la cuenta en custodio · Acciones UD',
+        loadComponent: () => import('./paginas/publico/estado-cuenta').then((m) => m.EstadoCuenta),
+      },
       {
         path: 'login',
         title: 'Iniciar sesión · Acciones UD',
@@ -70,8 +83,11 @@ export const routes: Routes = [
         title: 'Verificación · Acciones UD',
         loadComponent: () => import('./paginas/publico/mfa').then((m) => m.Mfa),
       },
-      pantalla('recuperar', 'UI-PUB-07', 'Recuperar contraseña', 'S7'),
-      pantalla('recuperar/:token', 'UI-PUB-07', 'Nueva contraseña', 'S7'),
+      {
+        path: 'recuperar',
+        title: 'Recuperar contraseña · Acciones UD',
+        loadComponent: () => import('./paginas/publico/recuperar').then((m) => m.Recuperar),
+      },
     ],
   },
 
@@ -111,10 +127,23 @@ export const routes: Routes = [
     pantalla('alertas', 'UI-INV-19', 'Alertas de precio', 'S6'),
     pantalla('notificaciones', 'UI-INV-20', 'Centro de notificaciones'),
     pantalla('reportes', 'UI-INV-21', 'Reportes', 'S6'),
-    pantalla('perfil', 'UI-INV-22', 'Perfil'),
-    pantalla('perfil/preferencias', 'UI-INV-23', 'Preferencias', 'S5'),
+    {
+      path: 'perfil',
+      title: 'Perfil · Acciones UD',
+      loadComponent: () => import('./paginas/inversionista/perfil').then((m) => m.Perfil),
+    },
+    {
+      path: 'perfil/preferencias',
+      title: 'Preferencias · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/inversionista/preferencias').then((m) => m.Preferencias),
+    },
     pantalla('perfil/inversion', 'UI-INV-24', 'Perfil de inversión'),
-    pantalla('perfil/seguridad', 'UI-INV-25', 'Seguridad y sesión', 'S7'),
+    {
+      path: 'perfil/seguridad',
+      title: 'Seguridad y sesión · Acciones UD',
+      loadComponent: seguridad,
+    },
     pantalla('perfil/suscripcion', 'UI-INV-17', 'Gestionar suscripción'),
     pantalla('comisionista', 'UI-INV-26', 'Mi comisionista', 'S7'),
     pantalla('comisionista/propuestas', 'UI-INV-27', 'Propuestas recibidas'),
@@ -129,6 +158,7 @@ export const routes: Routes = [
     pantalla('propuestas', 'UI-COM-04', 'Propuestas'),
     pantalla('propuestas/nueva', 'UI-COM-04', 'Nueva propuesta'),
     pantalla('comisiones', 'UI-COM-06', 'Mis comisiones y reportes'),
+    miCuenta,
   ]),
 
   // 5. Administrador
@@ -145,7 +175,13 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/administrador/usuarios').then((m) => m.UsuariosAdministrador),
     },
-    pantalla('usuarios/nuevo', 'UI-ADM-02', 'Nuevo usuario interno', 'S3'),
+    {
+      path: 'usuarios/nuevo',
+      title: 'Nuevo usuario interno · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/administrador/nuevo-usuario').then((m) => m.NuevoUsuario),
+      data: { pagina: true },
+    },
     { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
     pantalla('mercados/:codigo', 'UI-ADM-03', 'Configuración de mercados', 'S6'),
     pantalla('comisiones', 'UI-ADM-04', 'Parámetros de comisión'),
@@ -154,6 +190,7 @@ export const routes: Routes = [
     pantalla('alarmas', 'UI-ADM-07', 'Alarmas técnicas'),
     pantalla('integraciones', 'UI-ADM-08', 'Integraciones y salud'),
     pantalla('reglas-anomalia', 'UI-ADM-09', 'Reglas de anomalía', 'S6'),
+    miCuenta,
   ]),
 
   // 6. Oficial de cumplimiento
@@ -164,12 +201,14 @@ export const routes: Routes = [
     pantalla('ordenes/:id', 'UI-OFC-04', 'Trazabilidad de una orden', 'S6'),
     pantalla('reportes', 'UI-OFC-05', 'Reportes de auditoría'),
     pantalla('notificaciones', 'UI-OFC-06', 'Panel de notificaciones'),
+    miCuenta,
   ]),
 
   // 7. Junta directiva
   division('junta', 'junta', [
     pantalla('dashboard', 'UI-JUN-01', 'Dashboard ejecutivo', 'S6'),
     pantalla('reportes', 'UI-JUN-02', 'Exportaciones'),
+    miCuenta,
   ]),
 
   // 8. Sistema

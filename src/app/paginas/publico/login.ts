@@ -1,11 +1,17 @@
-import { Component, inject, input, isDevMode, signal } from '@angular/core';
+import { Component, computed, inject, input, isDevMode, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
-import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
+import { Autenticacion, duracionEspera, errorDeAutenticacion } from '../../core/autenticacion';
 import { MENUS } from '../../core/menus';
 import { Rol } from '../../core/modelos';
 import { Sesion, rutaTrasIniciar } from '../../core/sesion';
+
+const AVISOS: Record<string, string> = {
+  salida: 'Cerraste sesión.',
+  contrasena: 'Cambiaste tu contraseña. Inicia sesión de nuevo en todos tus dispositivos.',
+  restablecida: 'Tu contraseña quedó restablecida. Ya puedes iniciar sesión.',
+};
 
 /**
  * UI-PUB-05 · Inicio de sesión (paso 1 de 2): correo y contraseña contra
@@ -29,6 +35,8 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
         <div class="aviso aviso--exito" role="status">
           Tu cuenta quedó verificada. Ahora inicia sesión.
         </div>
+      } @else if (textoAviso()) {
+        <div class="aviso aviso--exito" role="status">{{ textoAviso() }}</div>
       }
       @if (error()) {
         <div class="aviso aviso--error" role="alert">{{ error() }}</div>
@@ -52,6 +60,11 @@ import { Sesion, rutaTrasIniciar } from '../../core/sesion';
           {{ enviando() ? 'Verificando…' : 'Continuar' }}
         </button>
       </form>
+      <p class="texto-suave">
+        <a routerLink="/recuperar" [queryParams]="{ correo: correo() || null }"
+          >¿Olvidaste tu contraseña?</a
+        >
+      </p>
       <p class="texto-suave">¿No tienes cuenta? <a routerLink="/registro">Crear cuenta</a></p>
 
       @if (demo) {
@@ -111,6 +124,8 @@ export class Login {
   readonly destino = input<string>();
   /** `?registrado=1` al venir de UI-PUB-03 con la cuenta ya verificada. */
   readonly registrado = input<string>();
+  /** `?aviso=` al volver de cerrar sesión, cambiar o restablecer la contraseña. */
+  readonly aviso = input<string>();
 
   private readonly autenticacion = inject(Autenticacion);
   private readonly sesion = inject(Sesion);
@@ -120,6 +135,7 @@ export class Login {
   protected readonly contrasena = signal('');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly textoAviso = computed(() => AVISOS[this.aviso() ?? ''] ?? null);
 
   /** Entrar con cualquier rol sin backend: solo con `ng serve`, nunca en el build de producción. */
   protected readonly demo = isDevMode();
@@ -140,6 +156,19 @@ export class Login {
       error: (e: unknown) => {
         this.enviando.set(false);
         const problema = errorDeAutenticacion(e);
+        if (problema.estado === 403 && /inactiva/i.test(problema.mensaje)) {
+          // INACTIVO (HU-07 CA3): la contraseña era correcta, pero no puede entrar.
+          this.error.set('Tu cuenta está inactiva. Comunícate con un administrador.');
+          return;
+        }
+        if (problema.estado === 429) {
+          this.error.set(
+            problema.reintentarEn
+              ? `Demasiados intentos fallidos. Podrás intentarlo de nuevo en ${duracionEspera(problema.reintentarEn)}.`
+              : problema.mensaje,
+          );
+          return;
+        }
         if (problema.estado === 403) {
           // Contraseña correcta, pero falta verificar el teléfono (UI-PUB-03).
           this.contrasena.set('');
