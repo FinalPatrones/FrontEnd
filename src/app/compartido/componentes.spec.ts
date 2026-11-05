@@ -50,10 +50,14 @@ describe('CotizacionEnVivo (CMP-07)', () => {
     empresa: 'Apple Inc.',
     precio: 175.42,
     cierreAnterior: 173.25,
+    variacionPct: 1.25,
     bid: 175.4,
     ask: 175.44,
+    spread: 0.04,
     volumen: 52_300_000,
     actualizado: new Date('2026-10-20T14:42:00Z'),
+    obtenido: new Date('2026-10-20T14:42:05Z'),
+    fuente: 'alpaca-iex',
     desactualizada: false,
   };
 
@@ -65,14 +69,45 @@ describe('CotizacionEnVivo (CMP-07)', () => {
     expect(texto).toContain('USD 175,42');
     expect(texto).toContain('+1,25 %');
     expect(texto).toContain('Spread 0,04');
+    expect(texto).toContain('Último trade 10:42 ET');
     expect(texto).not.toContain('el proveedor no responde');
   });
 
-  it('avisa la hora del dato cuando el proveedor no responde', async () => {
+  it('marca en negativo una baja', async () => {
     const fixture = TestBed.createComponent(CotizacionEnVivo);
-    fixture.componentRef.setInput('cotizacion', { ...base, desactualizada: true });
+    fixture.componentRef.setInput('cotizacion', { ...base, variacionPct: -0.61 });
     await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('Dato de las 10:42 ET');
+    const pastilla = fixture.nativeElement.querySelector('.pastilla') as HTMLElement;
+    expect(pastilla.textContent).toContain('-0,61 %');
+    expect(pastilla.classList).toContain('pastilla--negativo');
+  });
+
+  it('sin ofertas ni cierre anterior muestra guiones y oculta la variación', async () => {
+    const fixture = TestBed.createComponent(CotizacionEnVivo);
+    fixture.componentRef.setInput('cotizacion', {
+      ...base,
+      bid: null,
+      ask: null,
+      spread: null,
+      cierreAnterior: null,
+      variacionPct: null,
+    });
+    await fixture.whenStable();
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Bid — · Ask — ·');
+    expect(texto).toContain('Spread —');
+    expect(fixture.nativeElement.querySelector('.pastilla')).toBeNull();
+  });
+
+  it('avisa la hora en que se obtuvo el dato cuando el proveedor no responde', async () => {
+    const fixture = TestBed.createComponent(CotizacionEnVivo);
+    fixture.componentRef.setInput('cotizacion', {
+      ...base,
+      obtenido: new Date('2026-10-20T14:50:00Z'),
+      desactualizada: true,
+    });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Dato de las 10:50 ET');
   });
 
   it('destella al subir el precio', async () => {

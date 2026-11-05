@@ -4,7 +4,10 @@ import { Cotizacion } from '../core/modelos';
 import { horaEn } from '../core/reloj';
 import { Dinero } from './dinero';
 
-/** CMP-07: precio con parpadeo de subida o bajada, bid/ask/spread y aviso de dato viejo. */
+/**
+ * CMP-07: precio con parpadeo de subida o bajada, variación del día, bid/ask/spread
+ * ("—" si el proveedor no tiene oferta, frecuente fuera de horario en IEX) y aviso de dato viejo.
+ */
 @Component({
   selector: 'aud-cotizacion-en-vivo',
   imports: [Dinero, DecimalPipe],
@@ -15,21 +18,24 @@ import { Dinero } from './dinero';
         <strong>{{ c.ticker }}</strong>
         <div class="texto-suave">{{ c.empresa }}</div>
       </div>
-      <span
-        class="pastilla"
-        [class.pastilla--positivo]="variacion() >= 0"
-        [class.pastilla--negativo]="variacion() < 0"
-      >
-        {{ variacion() >= 0 ? '+' : '' }}{{ variacion() | number: '1.2-2' }} %
-      </span>
+      @if (c.variacionPct !== null) {
+        <span
+          class="pastilla"
+          [class.pastilla--positivo]="c.variacionPct >= 0"
+          [class.pastilla--negativo]="c.variacionPct < 0"
+        >
+          {{ c.variacionPct >= 0 ? '+' : '' }}{{ c.variacionPct | number: '1.2-2' }} %
+        </span>
+      }
     </div>
     <div class="precio" [class]="'destello-' + destello()" aria-live="polite">
       {{ c.precio | dinero }}
     </div>
     <div class="puntas texto-suave">
-      Bid {{ c.bid | number: '1.2-2' }} · Ask {{ c.ask | number: '1.2-2' }} · Spread
-      {{ c.ask - c.bid | number: '1.2-2' }}
+      Bid {{ (c.bid | number: '1.2-2') ?? '—' }} · Ask {{ (c.ask | number: '1.2-2') ?? '—' }} ·
+      Spread {{ (c.spread | number: '1.2-2') ?? '—' }}
     </div>
+    <div class="puntas texto-suave">Último trade {{ horaTrade() }} ET</div>
     @if (c.desactualizada) {
       <div class="aviso">
         Dato de las {{ horaDato() }} ET: el proveedor no responde, reintentando.
@@ -71,12 +77,13 @@ import { Dinero } from './dinero';
 export class CotizacionEnVivo {
   readonly cotizacion = input.required<Cotizacion>();
 
-  protected readonly variacion = computed(() => {
-    const { precio, cierreAnterior } = this.cotizacion();
-    return ((precio - cierreAnterior) / cierreAnterior) * 100;
-  });
-  protected readonly horaDato = computed(() =>
+  /** Hora del último trade (con el mercado cerrado, la del cierre). */
+  protected readonly horaTrade = computed(() =>
     horaEn(this.cotizacion().actualizado, 'America/New_York'),
+  );
+  /** Cuándo ms03 obtuvo el dato del proveedor: su antigüedad real. */
+  protected readonly horaDato = computed(() =>
+    horaEn(this.cotizacion().obtenido, 'America/New_York'),
   );
   protected readonly destello = signal<'sube' | 'baja' | 'quieto'>('quieto');
 
