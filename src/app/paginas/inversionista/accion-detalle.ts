@@ -1,3 +1,49 @@
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+
+type Rango = '1D' | '1S' | '1M' | '6M' | '1A';
+
+interface Vela {
+  etiqueta: string;
+  apertura: number;
+  maximo: number;
+  minimo: number;
+  cierre: number;
+  volumen: number;
+}
+
+interface Grafica {
+  velas: any[];
+  lineas: any[];
+  etiquetas: any[];
+  maximo: number;
+  minimo: number;
+  apertura: number;
+}
+
+const CONFIG_RANGOS: Record<Rango, { cantidad: number; inicio: number; volatilidad: number }> = {
+  '1D': { cantidad: 78, inicio: 1, volatilidad: 0.008 },
+  '1S': { cantidad: 35, inicio: 0.98, volatilidad: 0.012 },
+  '1M': { cantidad: 30, inicio: 0.95, volatilidad: 0.018 },
+  '6M': { cantidad: 26, inicio: 0.90, volatilidad: 0.025 },
+  '1A': { cantidad: 52, inicio: 0.85, volatilidad: 0.035 },
+};
+
+function generadorSemilla(seedStr: string) {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash << 5) - hash + seedStr.charCodeAt(i);
+    hash |= 0;
+  }
+  let x = Math.sin(Math.abs(hash)) * 10000;
+  return function () {
+    x = Math.sin(x++) * 10000;
+    return x - Math.floor(x);
+  };
+}
+
 function etiquetasRango(rango: Rango, cantidad: number): string[] {
   const hoy = new Date();
   const formato = new Intl.DateTimeFormat('es-ES', {
@@ -16,13 +62,13 @@ function generarVelas(
   ticker: string,
   rango: Rango,
   precioActual: number,
-  cierreAnterior: number | null, // Permitimos null si viene así desde la interfaz
+  cierreAnterior: number | null,
 ): Vela[] {
   const config = CONFIG_RANGOS[rango];
   const azar = generadorSemilla(`${ticker}:${rango}`);
   const cantidad = config.cantidad;
   
-  // Solución al error de cierreAnterior posiblemente null (Línea 719)
+  // Validación de seguridad para evitar errores cuando cierreAnterior sea null
   const cierreAnteriorSeguro = cierreAnterior ?? precioActual;
   const inicio = rango === '1D' ? cierreAnteriorSeguro : precioActual * config.inicio;
   
@@ -113,4 +159,14 @@ function construirGrafica(velas: Vela[]): Grafica {
     minimo,
     apertura: velas[0].apertura,
   };
+}
+
+@Component({
+  selector: 'aud-accion-detalle',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './accion-detalle.component.html' // Ajusta según tu ruta de HTML si usas archivo externo
+})
+export class AccionDetalleComponent {
+  // Lógica principal de tu componente
 }
