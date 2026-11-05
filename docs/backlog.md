@@ -13,6 +13,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [x] 26-oct · Sesión con token en memoria, interceptor de autorización y vencimiento a UI-SIS-03.
 - [x] 26-oct · ESLint + Prettier, `Makefile`, `calidad.yml` y prueba de navegador (`make e2e`).
 - [x] 04-nov · Dashboard (UI-INV-01) con cotizaciones reales de ms03 cada 15 s, catálogo de ms02 e intereses de ms01; respaldo ante 503 (HU-20 CA3). Apunte `2026-11-04-cotizaciones-ms03.md`.
+- [x] 05-nov · UI-INV-03: el detalle usa el histórico real de ms03 (`GET /api/historico/{ticker}?rango=1D|1S|1M|3M|1A`) con un gráfico de línea (CMP-08, `compartido/grafico-historico.ts`) en lugar de velas simuladas: área degradada, verde o roja según el periodo, línea de promedio, puntos de mínimo y máximo, último precio, franja de volumen, cruz con tooltip (cursor y flechas) y tabla con los datos. La página sigue su ticker (antes solo tenía precio si se llegaba desde el dashboard), el aviso de proveedor caído solo sale con el dato desactualizado y rango 6M → 3M.
+- [x] 05-nov · UI-INV-03 sin datos inventados: empresa, mercado y sector salen del catálogo de ms02; posición, órdenes activas y capitalización se muestran con una raya (—) hasta que ms04/ms06 y ms03 las entreguen.
 
 ## Pendiente
 
@@ -30,4 +32,4 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Llevar `make e2e` a CI (necesita levantar ms01, ms08, bases e inf01 en el runner).
 - [ ] Cotizaciones por /ws (ms13, `ticks.{ticker}`) cuando exista; hoy se consultan a ms03 cada 15 s.
 - [ ] Registro y perfil: tomar los sectores de ms02 en lugar de `catalogos-registro.ts` (FINANZAS frente a FINANCIERO; INDUSTRIA, COMUNICACIONES e INMOBILIARIO no tienen acciones).
-- [ ] UI-INV-03 (detalle de la acción) con `GET /api/cotizaciones/{ticker}` y `/api/acciones/{ticker}/indicadores`.
+- [ ] UI-INV-03: llenar posición y órdenes activas (ms06, ms04) y la capitalización (ms03, `null` este sprint), hoy con raya.

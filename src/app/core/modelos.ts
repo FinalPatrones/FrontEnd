@@ -64,6 +64,39 @@ export interface Accion {
   habilitada: boolean;
 }
 
+/** Rangos del histórico que ofrece ms03 (GET /api/historico/{ticker}?rango=). */
+export type RangoHistorico = '1D' | '1S' | '1M' | '3M' | '1A';
+
+/** Barra OHLCV del histórico. */
+export interface BarraHistorica {
+  hora: Date;
+  apertura: number;
+  maximo: number;
+  minimo: number;
+  cierre: number;
+  volumen: number;
+}
+
+/** Histórico de una acción con las estadísticas que calcula ms03. */
+export interface Historico {
+  ticker: string;
+  rango: RangoHistorico;
+  intervalo: string;
+  barras: BarraHistorica[];
+  /** Media de los precios de cierre del rango. */
+  promedio: number;
+  /** Precio más bajo y más alto negociados en el rango, con su hora. */
+  minimo: number;
+  minimoEn: Date;
+  maximo: number;
+  maximoEn: Date;
+  variacion: number;
+  variacionPct: number;
+  fuente: string;
+  actualizado: Date;
+  desactualizado: boolean;
+}
+
 export type EstadoMercado = 'abierto' | 'cerrado';
 
 export interface Mercado {
