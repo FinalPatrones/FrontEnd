@@ -218,7 +218,9 @@ const ORDENES_DEMO: OrdenActiva[] = [
           </div>
           <div class="metrica">
             <span class="etiqueta">Spread</span>
-            <strong>{{ spread() !== null ? (spread() | number: '1.2-2') : 'No disponible' }}</strong>
+            <strong>{{
+              spread() !== null ? (spread() | number: '1.2-2') : 'No disponible'
+            }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Volumen</span>
@@ -324,11 +326,15 @@ const ORDENES_DEMO: OrdenActiva[] = [
               </div>
               <div>
                 <span class="etiqueta">Cierre anterior</span>
-                <strong>{{ c.cierreAnterior !== null ? (c.cierreAnterior | dinero) : 'No disponible' }}</strong>
+                <strong>{{
+                  c.cierreAnterior !== null ? (c.cierreAnterior | dinero) : 'No disponible'
+                }}</strong>
               </div>
             </div>
           } @else {
-            <p class="texto-suave">No hay datos suficientes para construir la gráfica de este periodo.</p>
+            <p class="texto-suave">
+              No hay datos suficientes para construir la gráfica de este periodo.
+            </p>
           }
         </section>
 
