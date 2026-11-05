@@ -52,3 +52,17 @@ export interface Mercado {
   cierre: string;
   estado: EstadoMercado;
 }
+
+/**
+ * Acción habilitada en un mercado (catálogo estático de ms02, HU-16 CA2). El
+ * precio, el volumen y la capitalización NO vienen aquí: los sirve ms03 y la
+ * pantalla los combina por ticker.
+ */
+export interface AccionMercado {
+  ticker: string;
+  empresa: string;
+  /** Código del sector tal como lo entrega ms02, p. ej. TECNOLOGIA. */
+  sector: string;
+  /** Nombre legible del sector para la interfaz, p. ej. "Tecnología". */
+  sectorNombre: string;
+}
