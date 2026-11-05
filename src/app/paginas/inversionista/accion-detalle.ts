@@ -1,152 +1,46 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
-import { InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
+import { GraficoHistorico } from '../../compartido/grafico-historico';
+import { CatalogoAcciones } from '../../core/catalogo-acciones';
+import { nombreSector } from '../../core/catalogo-mercados';
 import { Cotizaciones } from '../../core/cotizaciones';
-import { EstadoOrden } from '../../core/modelos';
+import {
+  HistoricoPrecios,
+  NOMBRES_RANGO,
+  RANGOS_HISTORICO,
+  fechaLarga,
+} from '../../core/historico';
+import { Accion, Historico, RangoHistorico } from '../../core/modelos';
 import { horaEn } from '../../core/reloj';
 
-type Rango = '1D' | '1S' | '1M' | '6M' | '1A';
+/** Estado del histórico que entrega ms03. */
+type EstadoHistorico =
+  | { tipo: 'cargando' }
+  | { tipo: 'listo'; historico: Historico }
+  | { tipo: 'vacio' }
+  | { tipo: 'sin-proveedor' }
+  | { tipo: 'error' };
 
-interface FichaActivo {
-  empresa: string;
-  mercado: string;
-  sector: string;
-  capitalizacion: number;
-}
-
-interface Vela {
-  etiqueta: string;
-  apertura: number;
-  maximo: number;
-  minimo: number;
-  cierre: number;
-  volumen: number;
-}
-
-interface VelaGrafica {
-  indice: number;
-  x: number;
-  ancho: number;
-  mechaAlta: number;
-  mechaBaja: number;
-  cuerpoY: number;
-  cuerpoAlto: number;
-  volumenY: number;
-  volumenAlto: number;
-  sube: boolean;
-}
-
-interface Grafica {
-  velas: VelaGrafica[];
-  lineas: { y: number; valor: number }[];
-  etiquetas: { x: number; texto: string }[];
-  maximo: number;
-  minimo: number;
-  apertura: number;
-}
-
-interface OrdenActiva {
-  tipo: string;
-  detalle: string;
-  estado: EstadoOrden;
-}
-
-const RANGOS: Rango[] = ['1D', '1S', '1M', '6M', '1A'];
-
-const NOMBRES_RANGO: Record<Rango, string> = {
-  '1D': 'Último día',
-  '1S': 'Última semana',
-  '1M': 'Último mes',
-  '6M': 'Últimos 6 meses',
-  '1A': 'Último año',
-};
-
-const CONFIG_RANGOS: Record<Rango, { cantidad: number; volatilidad: number; inicio: number }> = {
-  '1D': { cantidad: 26, volatilidad: 0.0025, inicio: 1 },
-  '1S': { cantidad: 35, volatilidad: 0.004, inicio: 0.96 },
-  '1M': { cantidad: 22, volatilidad: 0.008, inicio: 0.92 },
-  '6M': { cantidad: 26, volatilidad: 0.015, inicio: 0.82 },
-  '1A': { cantidad: 52, volatilidad: 0.02, inicio: 0.7 },
-};
-
-const FICHAS: Record<string, FichaActivo> = {
-  AAPL: {
-    empresa: 'Apple Inc.',
-    mercado: 'NASDAQ',
-    sector: 'Tecnología',
-    capitalizacion: 2.71e12,
-  },
-  MSFT: {
-    empresa: 'Microsoft Corporation',
-    mercado: 'NASDAQ',
-    sector: 'Tecnología',
-    capitalizacion: 2.81e12,
-  },
-  NVDA: {
-    empresa: 'NVIDIA Corporation',
-    mercado: 'NASDAQ',
-    sector: 'Tecnología',
-    capitalizacion: 2.16e12,
-  },
-  GOOGL: {
-    empresa: 'Alphabet Inc.',
-    mercado: 'NASDAQ',
-    sector: 'Tecnología',
-    capitalizacion: 2.05e12,
-  },
-  JPM: {
-    empresa: 'JPMorgan Chase & Co.',
-    mercado: 'NYSE',
-    sector: 'Finanzas',
-    capitalizacion: 571e9,
-  },
-  BAC: {
-    empresa: 'Bank of America Corp.',
-    mercado: 'NYSE',
-    sector: 'Finanzas',
-    capitalizacion: 306e9,
-  },
-  GS: {
-    empresa: 'Goldman Sachs Group Inc.',
-    mercado: 'NYSE',
-    sector: 'Finanzas',
-    capitalizacion: 155e9,
-  },
-  V: {
-    empresa: 'Visa Inc.',
-    mercado: 'NYSE',
-    sector: 'Finanzas',
-    capitalizacion: 571e9,
-  },
-};
-
-const POSICION_DEMO = {
-  cantidad: 26,
-  precioPromedio: 182.3,
-  valorActual: 4335.5,
-  ganancia: 328,
-  gananciaPorcentaje: 8.03,
-};
-
-const ORDENES_DEMO: OrdenActiva[] = [
-  { tipo: 'Compra Limit', detalle: '10 @ USD 170,00', estado: 'PENDIENTE' },
-  { tipo: 'Stop Loss', detalle: '25 @ USD 160,00', estado: 'ENVIADA' },
-];
+/** Lo que aún no entrega ningún servicio se muestra con una raya, sin inventar valores. */
+const SIN_DATO = '—';
 
 @Component({
   selector: 'aud-accion-detalle',
-  imports: [DecimalPipe, Dinero, FocoLuz, InsigniaEstadoOrden, Revelar, RouterLink],
+  imports: [DecimalPipe, Dinero, FocoLuz, GraficoHistorico, Revelar, RouterLink],
   template: `
     @if (cotizacion(); as c) {
       <div class="encabezado" audRevelar>
         <div class="activo">
           <span class="simbolo">{{ c.ticker }}</span>
           <div>
-            <h1>{{ c.empresa }}</h1>
-            <p class="texto-suave">{{ ficha().mercado }} · {{ ficha().sector }}</p>
+            <h1>{{ c.empresa || accion()?.empresa || c.ticker }}</h1>
+            <p class="texto-suave">{{ mercado() }} · {{ sector() }}</p>
           </div>
         </div>
         <div class="acciones">
@@ -175,9 +69,9 @@ const ORDENES_DEMO: OrdenActiva[] = [
         </div>
       </div>
 
-      @if (avisoVisible()) {
+      @if (c.desactualizada && avisoVisible()) {
         <div class="aviso aviso--sistema" role="status" audRevelar>
-          <span>Dato de las {{ horaDato() }} ET: el proveedor no responde, reiniciando.</span>
+          <span>Dato de las {{ horaDato() }} ET: el proveedor no responde, reintentando.</span>
           <button
             class="cerrar"
             type="button"
@@ -191,8 +85,12 @@ const ORDENES_DEMO: OrdenActiva[] = [
 
       <section class="tarjeta resumen-activo" audRevelar audFocoLuz>
         <div class="precio-principal">
-          <span class="etiqueta">Precio actual</span>
+          <span class="etiqueta">Precio actual de mercado</span>
           <div class="precio">{{ c.precio | dinero }}</div>
+          <p class="nota-precio texto-suave">
+            Lo que compradores y vendedores acuerdan ahora, no un valor intrínseco de la empresa.
+            Con el mercado cerrado es el del último cierre. Fuente: IEX (Alpaca).
+          </p>
           @if (variacion() !== null && variacionPct() !== null) {
             <div
               class="variacion"
@@ -204,23 +102,21 @@ const ORDENES_DEMO: OrdenActiva[] = [
               }}{{ variacionPct()! | number: '1.2-2' }} %) hoy
             </div>
           } @else {
-            <div class="variacion texto-suave">Variación no disponible</div>
+            <div class="variacion texto-suave">{{ sinDato }} hoy</div>
           }
         </div>
         <div class="metricas-mercado">
           <div class="metrica">
             <span class="etiqueta">Bid</span>
-            <strong>{{ c.bid !== null ? (c.bid | dinero) : 'No disponible' }}</strong>
+            <strong>{{ c.bid | dinero }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Ask</span>
-            <strong>{{ c.ask !== null ? (c.ask | dinero) : 'No disponible' }}</strong>
+            <strong>{{ c.ask | dinero }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Spread</span>
-            <strong>{{
-              spread() !== null ? (spread() | number: '1.2-2') : 'No disponible'
-            }}</strong>
+            <strong>{{ spread() !== null ? (spread() | number: '1.2-2') : sinDato }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Volumen</span>
@@ -228,7 +124,7 @@ const ORDENES_DEMO: OrdenActiva[] = [
           </div>
           <div class="metrica">
             <span class="etiqueta">Capitalización</span>
-            <strong>{{ formatearCapitalizacion(ficha().capitalizacion) }}</strong>
+            <strong [attr.title]="'ms03 aún no entrega la capitalización'">{{ sinDato }}</strong>
           </div>
         </div>
       </section>
@@ -238,7 +134,20 @@ const ORDENES_DEMO: OrdenActiva[] = [
           <div class="cabecera-panel">
             <div>
               <h2>Histórico de precios</h2>
-              <p class="texto-suave">{{ nombreRango() }}</p>
+              <p class="texto-suave">
+                {{ nombreRango() }} · precios de IEX (Alpaca)
+                @if (historico(); as h) {
+                  ·
+                  <span
+                    class="variacion-periodo"
+                    [class.positivo]="h.variacion >= 0"
+                    [class.negativo]="h.variacion < 0"
+                  >
+                    {{ h.variacion >= 0 ? '+' : '' }}{{ h.variacionPct | number: '1.2-2' }} % en el
+                    periodo
+                  </span>
+                }
+              </p>
             </div>
             <div class="rangos" role="group" aria-label="Temporalidad">
               @for (r of rangos; track r) {
@@ -247,6 +156,7 @@ const ORDENES_DEMO: OrdenActiva[] = [
                   type="button"
                   [class.activo]="rango() === r"
                   [attr.aria-pressed]="rango() === r"
+                  [attr.title]="nombres[r]"
                   (click)="rango.set(r)"
                 >
                   {{ r }}
@@ -255,86 +165,55 @@ const ORDENES_DEMO: OrdenActiva[] = [
             </div>
           </div>
 
-          @if (grafica(); as g) {
-            <div class="lienzo">
-              <svg
-                class="grafico"
-                viewBox="0 0 900 380"
-                role="img"
-                [attr.aria-label]="'Gráfica de velas de ' + c.ticker"
-              >
-                @for (linea of g.lineas; track linea.valor) {
-                  <line
-                    class="linea-guia"
-                    x1="64"
-                    x2="884"
-                    [attr.y1]="linea.y"
-                    [attr.y2]="linea.y"
-                  />
-                  <text class="etiqueta-eje" x="4" [attr.y]="linea.y + 4">
-                    {{ linea.valor | number: '1.2-2' }}
-                  </text>
-                }
-                <text class="etiqueta-volumen" x="64" y="298">Volumen</text>
-                @for (v of g.velas; track v.indice) {
-                  <g [class.vela--sube]="v.sube" [class.vela--baja]="!v.sube">
-                    <line
-                      class="mecha"
-                      [attr.x1]="v.x"
-                      [attr.x2]="v.x"
-                      [attr.y1]="v.mechaAlta"
-                      [attr.y2]="v.mechaBaja"
-                    />
-                    <rect
-                      class="cuerpo"
-                      [attr.x]="v.x - v.ancho / 2"
-                      [attr.y]="v.cuerpoY"
-                      [attr.width]="v.ancho"
-                      [attr.height]="v.cuerpoAlto"
-                      rx="1"
-                    />
-                    <rect
-                      class="volumen"
-                      [attr.x]="v.x - v.ancho / 2"
-                      [attr.y]="v.volumenY"
-                      [attr.width]="v.ancho"
-                      [attr.height]="v.volumenAlto"
-                      rx="1"
-                    />
-                  </g>
-                }
-                @for (e of g.etiquetas; track $index) {
-                  <text class="etiqueta-eje" [attr.x]="e.x" y="376" text-anchor="middle">
-                    {{ e.texto }}
-                  </text>
-                }
-              </svg>
-            </div>
+          @if (historico(); as h) {
+            @if (h.desactualizado) {
+              <div class="aviso" role="status">
+                Histórico guardado a las {{ horaHistorico(h) }} ET: el proveedor no responde.
+              </div>
+            }
+          }
+          @if (historico(); as h) {
+            <aud-grafico-historico class="lienzo" [historico]="h" />
 
             <div class="resumen-periodo">
               <div>
-                <span class="etiqueta">Máximo del periodo</span>
-                <strong>{{ g.maximo | dinero }}</strong>
+                <span class="etiqueta">Promedio del periodo</span>
+                <strong>{{ h.promedio | dinero }}</strong>
+                <span class="texto-suave detalle-dato">de los precios de cierre</span>
               </div>
               <div>
                 <span class="etiqueta">Mínimo del periodo</span>
-                <strong>{{ g.minimo | dinero }}</strong>
+                <strong>{{ h.minimo | dinero }}</strong>
+                <span class="texto-suave detalle-dato">{{ fecha(h.minimoEn) }}</span>
               </div>
               <div>
-                <span class="etiqueta">Apertura</span>
-                <strong>{{ g.apertura | dinero }}</strong>
+                <span class="etiqueta">Máximo del periodo</span>
+                <strong>{{ h.maximo | dinero }}</strong>
+                <span class="texto-suave detalle-dato">{{ fecha(h.maximoEn) }}</span>
               </div>
               <div>
                 <span class="etiqueta">Cierre anterior</span>
-                <strong>{{
-                  c.cierreAnterior !== null ? (c.cierreAnterior | dinero) : 'No disponible'
-                }}</strong>
+                <strong>{{ c.cierreAnterior | dinero }}</strong>
               </div>
             </div>
           } @else {
-            <p class="texto-suave">
-              No hay datos suficientes para construir la gráfica de este periodo.
-            </p>
+            @switch (estadoHistorico().tipo) {
+              @case ('cargando') {
+                <p class="texto-suave">Cargando histórico…</p>
+              }
+              @case ('sin-proveedor') {
+                <div class="aviso">
+                  El proveedor de datos no responde y aún no hay un histórico guardado. Intenta de
+                  nuevo en unos segundos.
+                </div>
+              }
+              @case ('error') {
+                <div class="aviso aviso--error">No pudimos cargar el histórico.</div>
+              }
+              @default {
+                <p class="texto-suave">No hay histórico de {{ c.ticker }} para este periodo.</p>
+              }
+            }
           }
         </section>
 
@@ -342,25 +221,20 @@ const ORDENES_DEMO: OrdenActiva[] = [
           <section class="tarjeta panel-posicion" audRevelar audFocoLuz>
             <div class="cabecera-panel">
               <h2>Mi posición</h2>
-              <span class="pastilla pastilla--positivo">{{ posicion.cantidad }} acciones</span>
+              <span class="pastilla">{{ sinDato }} acciones</span>
             </div>
             <dl class="lista-datos">
               <div>
                 <dt>Precio promedio</dt>
-                <dd>{{ posicion.precioPromedio | dinero }}</dd>
+                <dd>{{ sinDato }}</dd>
               </div>
               <div>
                 <dt>Valor actual</dt>
-                <dd>{{ posicion.valorActual | dinero }}</dd>
+                <dd>{{ sinDato }}</dd>
               </div>
               <div>
                 <dt>Ganancia / pérdida</dt>
-                <dd class="positivo">
-                  +{{ posicion.ganancia | dinero }} (+{{
-                    posicion.gananciaPorcentaje | number: '1.2-2'
-                  }}
-                  %)
-                </dd>
+                <dd>{{ sinDato }}</dd>
               </div>
             </dl>
             <a
@@ -377,15 +251,7 @@ const ORDENES_DEMO: OrdenActiva[] = [
               <a class="enlace" routerLink="/app/ordenes">Ver todas</a>
             </div>
             <div class="lista-ordenes">
-              @for (o of ordenes; track o.tipo) {
-                <div class="orden">
-                  <div class="orden-datos">
-                    <strong>{{ o.tipo }}</strong>
-                    <span class="texto-suave">{{ o.detalle }}</span>
-                  </div>
-                  <aud-insignia-estado-orden [estado]="o.estado" />
-                </div>
-              }
+              <div class="orden texto-suave">{{ sinDato }}</div>
             </div>
           </section>
         </aside>
@@ -554,43 +420,18 @@ const ORDENES_DEMO: OrdenActiva[] = [
       color: var(--color-mint);
     }
     .lienzo {
-      margin: 16px 0 8px;
+      margin: 16px 0 12px;
     }
-    .grafico {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
+    .nota-precio {
+      max-width: 34ch;
+      margin: 6px 0 0;
+      font-size: 0.75rem;
     }
-    .linea-guia {
-      stroke: rgb(125 155 147 / 18%);
-      stroke-width: 1;
+    .detalle-dato {
+      font-size: 0.75rem;
     }
-    .etiqueta-eje {
-      fill: var(--texto-suave);
-      font-size: 11px;
-    }
-    .etiqueta-volumen {
-      fill: var(--texto-suave);
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .mecha {
-      stroke: currentColor;
-      stroke-width: 1.4;
-    }
-    .cuerpo {
-      fill: currentColor;
-    }
-    .volumen {
-      fill: currentColor;
-      opacity: 0.28;
-    }
-    .vela--sube {
-      color: var(--positivo);
-    }
-    .vela--baja {
-      color: var(--negativo);
+    .variacion-periodo {
+      font-weight: 700;
     }
     .resumen-periodo {
       display: grid;
@@ -701,31 +542,61 @@ const ORDENES_DEMO: OrdenActiva[] = [
     }
   `,
 })
-export class AccionDetalle {
+export class AccionDetalle implements OnInit {
   readonly ticker = input.required<string>();
 
   private readonly cotizaciones = inject(Cotizaciones);
+  private readonly precios = inject(HistoricoPrecios);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly catalogo = inject(CatalogoAcciones);
 
-  protected readonly rangos = RANGOS;
-  protected readonly rango = signal<Rango>('1D');
+  protected readonly rangos = RANGOS_HISTORICO;
+  protected readonly nombres = NOMBRES_RANGO;
+  protected readonly rango = signal<RangoHistorico>('1M');
   protected readonly enWatchlist = signal(false);
   protected readonly avisoVisible = signal(true);
-  protected readonly posicion = POSICION_DEMO;
-  protected readonly ordenes = ORDENES_DEMO;
+  protected readonly sinDato = SIN_DATO;
 
-  protected readonly cotizacion = computed(() => this.cotizaciones.de(this.ticker())());
-  protected readonly ficha = computed<FichaActivo>(() => {
-    const ticker = this.ticker().toUpperCase();
-    return (
-      FICHAS[ticker] ?? {
-        empresa: this.cotizacion()?.empresa ?? ticker,
-        mercado: 'NASDAQ',
-        sector: 'Tecnología',
-        capitalizacion: 0,
-      }
-    );
+  private readonly simbolo = computed(() => this.ticker().trim().toUpperCase());
+  protected readonly cotizacion = computed(() => this.cotizaciones.de(this.simbolo())());
+  /** Ficha de la acción en el catálogo de ms02 (empresa, mercado y sector). */
+  private readonly catalogoAcciones = toSignal(
+    this.catalogo.todas().pipe(catchError(() => of<readonly Accion[]>([]))),
+    { initialValue: [] as readonly Accion[] },
+  );
+  protected readonly accion = computed(() =>
+    this.catalogoAcciones().find((a) => a.ticker.toUpperCase() === this.simbolo()),
+  );
+  protected readonly mercado = computed(() => this.accion()?.codigoMercado || SIN_DATO);
+  protected readonly sector = computed(() => {
+    const codigo = this.accion()?.sector;
+    return codigo ? nombreSector(codigo) : SIN_DATO;
   });
   protected readonly nombreRango = computed(() => NOMBRES_RANGO[this.rango()]);
+
+  /** Histórico real de ms03 (GET /api/historico/{ticker}?rango=), uno por rango elegido. */
+  protected readonly estadoHistorico = toSignal(
+    combineLatest([toObservable(this.simbolo), toObservable(this.rango)]).pipe(
+      switchMap(([ticker, rango]) =>
+        this.precios.de(ticker, rango).pipe(
+          map((historico): EstadoHistorico => ({ tipo: 'listo', historico })),
+          catchError((error: unknown) => of(estadoDeError(error))),
+          startWith<EstadoHistorico>({ tipo: 'cargando' }),
+        ),
+      ),
+    ),
+    { initialValue: { tipo: 'cargando' } as EstadoHistorico },
+  );
+
+  protected readonly historico = computed(() => {
+    const e = this.estadoHistorico();
+    return e.tipo === 'listo' ? e.historico : null;
+  });
+
+  ngOnInit(): void {
+    // Sin esto la página solo vería el precio si se llegó desde el dashboard.
+    this.cotizaciones.seguir([this.simbolo()], this.destroyRef);
+  }
   protected readonly variacion = computed<number | null>(() => {
     const c = this.cotizacion();
 
@@ -757,17 +628,15 @@ export class AccionDetalle {
   });
   protected readonly horaDato = computed(() => {
     const c = this.cotizacion();
-    return c ? horaEn(c.actualizado, 'America/New_York') : '10:42';
+    return c ? horaEn(c.obtenido, 'America/New_York') : '';
   });
-  protected readonly grafica = computed<Grafica | null>(() => {
-    const c = this.cotizacion();
-    if (!c || c.cierreAnterior === null) {
-      return null;
-    }
+  protected fecha(valor: Date): string {
+    return fechaLarga(valor, this.rango());
+  }
 
-    const velas = generarVelas(c.ticker, this.rango(), c.precio, c.cierreAnterior);
-    return construirGrafica(velas);
-  });
+  protected horaHistorico(h: Historico): string {
+    return horaEn(h.actualizado, 'America/New_York');
+  }
 
   protected alternarWatchlist(): void {
     this.enWatchlist.update((valor) => !valor);
@@ -785,160 +654,16 @@ export class AccionDetalle {
     }
     return String(valor);
   }
+}
 
-  protected formatearCapitalizacion(valor: number): string {
-    if (valor >= 1e12) {
-      return `USD ${(valor / 1e12).toFixed(2).replace('.', ',')} bill.`;
+function estadoDeError(error: unknown): EstadoHistorico {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 404) {
+      return { tipo: 'vacio' };
     }
-    if (valor >= 1e9) {
-      return `USD ${(valor / 1e9).toFixed(2).replace('.', ',')} mil mill.`;
+    if (error.status === 503) {
+      return { tipo: 'sin-proveedor' };
     }
-    return `USD ${(valor / 1e6).toFixed(2).replace('.', ',')} mill.`;
   }
-}
-
-function generadorSemilla(semilla: string): () => number {
-  let hash = 2166136261;
-  for (let i = 0; i < semilla.length; i++) {
-    hash = Math.imul(hash ^ semilla.charCodeAt(i), 16777619);
-  }
-  return () => {
-    hash += 0x6d2b79f5;
-    let t = hash;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function etiquetasRango(rango: Rango, cantidad: number): string[] {
-  const hoy = new Date();
-  if (rango === '1D') {
-    const inicio = 9 * 60 + 30;
-    const fin = 16 * 60;
-    return Array.from({ length: cantidad }, (_, i) => {
-      const minutos = Math.round(inicio + ((fin - inicio) * i) / Math.max(1, cantidad - 1));
-      const hora = Math.floor(minutos / 60)
-        .toString()
-        .padStart(2, '0');
-      const minuto = (minutos % 60).toString().padStart(2, '0');
-      return `${hora}:${minuto}`;
-    });
-  }
-  if (rango === '1S') {
-    const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
-    return Array.from({ length: cantidad }, (_, i) => {
-      const indice = Math.min(dias.length - 1, Math.floor(i / Math.ceil(cantidad / dias.length)));
-      return dias[indice];
-    });
-  }
-  const formato =
-    rango === '1M'
-      ? new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short' })
-      : new Intl.DateTimeFormat('es-CO', { month: 'short' });
-  return Array.from({ length: cantidad }, (_, i) => {
-    const fecha = new Date(hoy);
-    const diasAtras = rango === '1M' ? cantidad - 1 - i : (cantidad - 1 - i) * 7;
-    fecha.setDate(hoy.getDate() - diasAtras);
-    return formato.format(fecha);
-  });
-}
-
-function generarVelas(
-  ticker: string,
-  rango: Rango,
-  precioActual: number,
-  cierreAnterior: number,
-): Vela[] {
-  const config = CONFIG_RANGOS[rango];
-  const azar = generadorSemilla(`${ticker}:${rango}`);
-  const cantidad = config.cantidad;
-  const inicio = rango === '1D' ? cierreAnterior : precioActual * config.inicio;
-  const etiquetas = etiquetasRango(rango, cantidad);
-  const volumenBase = 52_300_000 / cantidad;
-  const velas: Vela[] = [];
-  let cierrePrevio = inicio;
-
-  for (let i = 0; i < cantidad; i++) {
-    const progreso = (i + 1) / cantidad;
-    const objetivo = inicio + (precioActual - inicio) * progreso;
-    const ruido =
-      (azar() - 0.5) * 2 * config.volatilidad * precioActual * Math.sin(Math.PI * progreso);
-    const cierre = i === cantidad - 1 ? precioActual : Math.max(0.01, objetivo + ruido);
-    const apertura = i === 0 ? inicio : cierrePrevio;
-    const mecha = precioActual * config.volatilidad * (0.3 + azar() * 0.9);
-    const maximo = Math.max(apertura, cierre) + mecha;
-    const minimo = Math.max(0.01, Math.min(apertura, cierre) - mecha);
-    const volumen = Math.round(volumenBase * (0.45 + azar() * 1.3));
-
-    velas.push({
-      etiqueta: etiquetas[i] ?? '',
-      apertura,
-      maximo,
-      minimo,
-      cierre,
-      volumen,
-    });
-    cierrePrevio = cierre;
-  }
-
-  return velas;
-}
-
-function construirGrafica(velas: Vela[]): Grafica {
-  const izquierda = 64;
-  const derecha = 884;
-  const arriba = 24;
-  const altoPrecio = 240;
-  const volumenTop = 304;
-  const altoVolumen = 52;
-
-  const maximo = Math.max(...velas.map((v) => v.maximo));
-  const minimo = Math.min(...velas.map((v) => v.minimo));
-  const rango = Math.max(maximo - minimo, 0.01);
-  const maxVolumen = Math.max(...velas.map((v) => v.volumen), 1);
-  const paso = (derecha - izquierda) / velas.length;
-  const ancho = Math.max(2, paso * 0.56);
-
-  const yPrecio = (valor: number) => arriba + ((maximo - valor) / rango) * altoPrecio;
-  const lineas = Array.from({ length: 5 }, (_, i) => {
-    const valor = maximo - (rango * i) / 4;
-    return { y: yPrecio(valor), valor };
-  });
-
-  const velasGrafica = velas.map((v, i) => {
-    const x = izquierda + (i + 0.5) * paso;
-    const yApertura = yPrecio(v.apertura);
-    const yCierre = yPrecio(v.cierre);
-    const alto = Math.max(1, Math.abs(yCierre - yApertura));
-    const altoVol = Math.max(1, (v.volumen / maxVolumen) * altoVolumen);
-
-    return {
-      indice: i,
-      x,
-      ancho,
-      mechaAlta: yPrecio(v.maximo),
-      mechaBaja: yPrecio(v.minimo),
-      cuerpoY: Math.min(yApertura, yCierre),
-      cuerpoAlto: alto,
-      volumenY: volumenTop + altoVolumen - altoVol,
-      volumenAlto: altoVol,
-      sube: v.cierre >= v.apertura,
-    };
-  });
-
-  const indices = [0, Math.floor((velas.length - 1) / 2), velas.length - 1];
-  const etiquetas = indices.map((i) => ({
-    x: izquierda + (i + 0.5) * paso,
-    texto: velas[i].etiqueta,
-  }));
-
-  return {
-    velas: velasGrafica,
-    lineas,
-    etiquetas,
-    maximo,
-    minimo,
-    apertura: velas[0].apertura,
-  };
+  return { tipo: 'error' };
 }
