@@ -81,6 +81,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "providersFile": "src/app/pruebas/proveedores.ts",
             "coverageInclude": [
               "src/app/**/*.ts"
             ],

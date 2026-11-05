@@ -1,4 +1,5 @@
-import { DecimalPipe } from '@angular/common';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Numero } from './formato';
 import { Component, computed, effect, input, signal } from '@angular/core';
 import { Cotizacion } from '../core/modelos';
 import { horaEn } from '../core/reloj';
@@ -10,7 +11,7 @@ import { Dinero } from './dinero';
  */
 @Component({
   selector: 'aud-cotizacion-en-vivo',
-  imports: [Dinero, DecimalPipe],
+  imports: [TranslocoPipe, Dinero, Numero],
   template: `
     @let c = cotizacion();
     <div class="encabezado">
@@ -24,7 +25,7 @@ import { Dinero } from './dinero';
           [class.pastilla--positivo]="c.variacionPct >= 0"
           [class.pastilla--negativo]="c.variacionPct < 0"
         >
-          {{ c.variacionPct >= 0 ? '+' : '' }}{{ c.variacionPct | number: '1.2-2' }} %
+          {{ c.variacionPct >= 0 ? '+' : '' }}{{ c.variacionPct | numero: '1.2-2' }} %
         </span>
       }
     </div>
@@ -32,13 +33,16 @@ import { Dinero } from './dinero';
       {{ c.precio | dinero }}
     </div>
     <div class="puntas texto-suave">
-      Bid {{ (c.bid | number: '1.2-2') ?? '—' }} · Ask {{ (c.ask | number: '1.2-2') ?? '—' }} ·
-      Spread {{ (c.spread | number: '1.2-2') ?? '—' }}
+      {{ 'cotizacion.bid' | transloco }} {{ (c.bid | numero: '1.2-2') ?? '—' }} ·
+      {{ 'cotizacion.ask' | transloco }} {{ (c.ask | numero: '1.2-2') ?? '—' }} ·
+      {{ 'cotizacion.spread' | transloco }} {{ (c.spread | numero: '1.2-2') ?? '—' }}
     </div>
-    <div class="puntas texto-suave">Último trade {{ horaTrade() }} ET</div>
+    <div class="puntas texto-suave">
+      {{ 'cotizacion.ultimoTrade' | transloco: { hora: horaTrade() } }}
+    </div>
     @if (c.desactualizada) {
       <div class="aviso">
-        Dato de las {{ horaDato() }} ET: el proveedor no responde, reintentando.
+        {{ 'cotizacion.desactualizada' | transloco: { hora: horaDato() } }}
       </div>
     }
   `,

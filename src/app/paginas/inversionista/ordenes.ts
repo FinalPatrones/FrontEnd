@@ -1,4 +1,5 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
@@ -37,7 +38,7 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
     tipo: 'Limit',
     cantidad: 10,
     precio: 170,
-    estado: 'Pendiente - encolada',
+    estado: 'ordenes.estados.pendienteEncolada',
     tono: 'aviso',
     fecha: '17/10 10:41',
     fechaIso: '2026-10-17T10:41',
@@ -51,7 +52,7 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
     tipo: 'Stop Loss',
     cantidad: 25,
     precio: 160,
-    estado: 'Enviada',
+    estado: 'ordenes.estados.enviada',
     tono: 'info',
     fecha: '16/10 15:02',
     fechaIso: '2026-10-16T15:02',
@@ -65,7 +66,7 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
     tipo: 'Market',
     cantidad: 5,
     precio: null,
-    estado: 'En ejecución',
+    estado: 'ordenes.estados.enEjecucion',
     tono: 'info',
     fecha: '17/10 10:40',
     fechaIso: '2026-10-17T10:40',
@@ -79,7 +80,7 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
     tipo: 'Limit',
     cantidad: 20,
     precio: 115,
-    estado: 'En revisión',
+    estado: 'ordenes.estados.enRevision',
     tono: 'aviso',
     fecha: '15/10 11:20',
     fechaIso: '2026-10-15T11:20',
@@ -93,7 +94,7 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
     tipo: 'Limit',
     cantidad: 8,
     precio: 205,
-    estado: 'Pend. comisionista',
+    estado: 'ordenes.estados.pendComisionista',
     tono: 'info',
     fecha: '17/10 09:55',
     fechaIso: '2026-10-17T09:55',
@@ -107,7 +108,7 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
     tipo: 'Market',
     cantidad: 4,
     precio: null,
-    estado: 'Detenida',
+    estado: 'ordenes.estados.detenida',
     tono: 'aviso',
     fecha: '14/10 13:12',
     fechaIso: '2026-10-14T13:12',
@@ -116,24 +117,24 @@ const ORDENES_ACTIVAS: OrdenFila[] = [
 ];
 
 const FILTROS_INICIALES: Filtros = {
-  estado: 'Todos',
-  activo: 'Todos',
+  estado: 'ordenes.todos',
+  activo: 'ordenes.todos',
   desde: '2026-10-01',
   hasta: '2026-10-17',
 };
 
 @Component({
   selector: 'aud-ordenes',
-  imports: [Dinero, FormsModule, Revelar],
+  imports: [TranslocoPipe, Dinero, FormsModule, Revelar],
   template: `
     <div class="encabezado" audRevelar>
       <div>
-        <h1>Mis órdenes</h1>
-        <p class="texto-suave">Órdenes activas e historial</p>
+        <h1>{{ 'ordenes.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'ordenes.subtitulo' | transloco }}</p>
       </div>
     </div>
 
-    <div class="pestanas" role="tablist" aria-label="Vista de órdenes" audRevelar>
+    <div class="pestanas" role="tablist" [attr.aria-label]="'ordenes.vista' | transloco" audRevelar>
       <button
         class="pestana"
         type="button"
@@ -142,7 +143,7 @@ const FILTROS_INICIALES: Filtros = {
         [attr.aria-selected]="pestana() === 'activas'"
         (click)="pestana.set('activas')"
       >
-        Activas ({{ ordenes().length }})
+        {{ 'ordenes.activas' | transloco: { n: ordenes().length } }}
       </button>
       <button
         class="pestana"
@@ -152,55 +153,57 @@ const FILTROS_INICIALES: Filtros = {
         [attr.aria-selected]="pestana() === 'historial'"
         (click)="pestana.set('historial')"
       >
-        Historial
+        {{ 'ordenes.historial' | transloco }}
       </button>
     </div>
 
     @if (pestana() === 'activas') {
       <section class="tarjeta filtros" audRevelar>
         <label class="campo">
-          <span class="etiqueta">Estado</span>
+          <span class="etiqueta">{{ 'ordenes.estado' | transloco }}</span>
           <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
             @for (e of estados; track e) {
-              <option [value]="e">{{ e }}</option>
+              <option [value]="e">{{ e | transloco }}</option>
             }
           </select>
         </label>
         <label class="campo">
-          <span class="etiqueta">Activo</span>
+          <span class="etiqueta">{{ 'ordenes.activo' | transloco }}</span>
           <select [ngModel]="activoFiltro()" (ngModelChange)="activoFiltro.set($event)">
             @for (a of activos; track a) {
-              <option [value]="a">{{ a }}</option>
+              <option [value]="a">{{ a | transloco }}</option>
             }
           </select>
         </label>
         <label class="campo">
-          <span class="etiqueta">Desde</span>
+          <span class="etiqueta">{{ 'ordenes.desde' | transloco }}</span>
           <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
         </label>
         <label class="campo">
-          <span class="etiqueta">Hasta</span>
+          <span class="etiqueta">{{ 'ordenes.hasta' | transloco }}</span>
           <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
         </label>
-        <button class="boton boton--primario" type="button" (click)="aplicar()">Aplicar</button>
+        <button class="boton boton--primario" type="button" (click)="aplicar()">
+          {{ 'ordenes.aplicar' | transloco }}
+        </button>
       </section>
 
       @if (mensaje()) {
-        <div class="aviso aviso--exito" role="status" audRevelar>{{ mensaje() }}</div>
+        <div class="aviso aviso--exito" role="status" audRevelar>{{ mensaje() | transloco }}</div>
       }
 
       <div class="tabla-contenedor" audRevelar>
         <table class="tabla tabla-ordenes">
           <thead>
             <tr>
-              <th>Activo</th>
-              <th>Lado</th>
-              <th>Tipo</th>
-              <th class="num">Cantidad</th>
-              <th class="num">Precio</th>
-              <th>Estado</th>
-              <th>Fecha</th>
-              <th class="acciones-col">Acciones</th>
+              <th>{{ 'ordenes.activo' | transloco }}</th>
+              <th>{{ 'ordenes.lado' | transloco }}</th>
+              <th>{{ 'ordenes.tipo' | transloco }}</th>
+              <th class="num">{{ 'ordenes.cantidad' | transloco }}</th>
+              <th class="num">{{ 'ordenes.precio' | transloco }}</th>
+              <th>{{ 'ordenes.estado' | transloco }}</th>
+              <th>{{ 'ordenes.fecha' | transloco }}</th>
+              <th class="acciones-col">{{ 'ordenes.acciones' | transloco }}</th>
             </tr>
           </thead>
           <tbody>
@@ -217,20 +220,22 @@ const FILTROS_INICIALES: Filtros = {
                     [class.positivo]="orden.lado === 'Compra'"
                     [class.negativo]="orden.lado === 'Venta'"
                   >
-                    {{ orden.lado }}
+                    {{ 'ordenes.lados.' + orden.lado | transloco }}
                   </span>
                 </td>
                 <td>{{ orden.tipo }}</td>
                 <td class="num">{{ orden.cantidad }}</td>
                 <td class="num">{{ orden.precio | dinero }}</td>
                 <td>
-                  <span class="pastilla" [class]="claseEstado(orden.tono)">{{ orden.estado }}</span>
+                  <span class="pastilla" [class]="claseEstado(orden.tono)">{{
+                    orden.estado | transloco
+                  }}</span>
                 </td>
                 <td class="texto-suave">{{ orden.fecha }}</td>
                 <td class="acciones-col">
                   @if (orden.cancelable) {
                     <button class="boton-cancelar" type="button" (click)="cancelar(orden)">
-                      Cancelar
+                      {{ 'ordenes.cancelar' | transloco }}
                     </button>
                   } @else {
                     <span class="texto-suave">—</span>
@@ -240,7 +245,7 @@ const FILTROS_INICIALES: Filtros = {
             } @empty {
               <tr>
                 <td class="sin-resultados" colspan="8">
-                  No hay órdenes con los filtros seleccionados.
+                  {{ 'ordenes.sinResultados' | transloco }}
                 </td>
               </tr>
             }
@@ -250,17 +255,22 @@ const FILTROS_INICIALES: Filtros = {
 
       <footer class="paginacion" audRevelar>
         <span class="texto-suave">
-          Mostrando {{ ordenesFiltradas().length }} de {{ ordenes().length }}
+          {{
+            'ordenes.mostrando'
+              | transloco: { n: ordenesFiltradas().length, total: ordenes().length }
+          }}
         </span>
         <div class="controles">
-          <button class="boton" type="button" disabled>Anterior</button>
-          <button class="boton" type="button" disabled>Siguiente</button>
+          <button class="boton" type="button" disabled>{{ 'ordenes.anterior' | transloco }}</button>
+          <button class="boton" type="button" disabled>
+            {{ 'ordenes.siguiente' | transloco }}
+          </button>
         </div>
       </footer>
     } @else {
       <section class="tarjeta estado-vacio" audRevelar>
-        <h2>Sin órdenes en el historial</h2>
-        <p class="texto-suave">Las órdenes ejecutadas, canceladas o rechazadas aparecerán aquí.</p>
+        <h2>{{ 'ordenes.sinHistorial' | transloco }}</h2>
+        <p class="texto-suave">{{ 'ordenes.historialAyuda' | transloco }}</p>
       </section>
     }
   `,
@@ -413,6 +423,7 @@ const FILTROS_INICIALES: Filtros = {
   `,
 })
 export class Ordenes {
+  private readonly transloco = inject(TranslocoService);
   protected readonly pestana = signal<Pestana>('activas');
   protected readonly ordenes = signal(ORDENES_ACTIVAS);
   protected readonly estado = signal(FILTROS_INICIALES.estado);
@@ -423,21 +434,21 @@ export class Ordenes {
   protected readonly mensaje = signal('');
 
   protected readonly estados = [
-    'Todos',
+    'ordenes.todos',
     ...Array.from(new Set(ORDENES_ACTIVAS.map((o) => o.estado))),
   ];
   protected readonly activos = [
-    'Todos',
+    'ordenes.todos',
     ...Array.from(new Set(ORDENES_ACTIVAS.map((o) => o.ticker))),
   ];
 
   protected readonly ordenesFiltradas = computed(() => {
     const filtros = this.aplicados();
     return this.ordenes().filter((orden) => {
-      if (filtros.estado !== 'Todos' && orden.estado !== filtros.estado) {
+      if (filtros.estado !== 'ordenes.todos' && orden.estado !== filtros.estado) {
         return false;
       }
-      if (filtros.activo !== 'Todos' && orden.ticker !== filtros.activo) {
+      if (filtros.activo !== 'ordenes.todos' && orden.ticker !== filtros.activo) {
         return false;
       }
       const dia = orden.fechaIso.slice(0, 10);
@@ -457,7 +468,7 @@ export class Ordenes {
 
   protected cancelar(orden: OrdenFila): void {
     this.ordenes.update((lista) => lista.filter((o) => o.id !== orden.id));
-    this.mensaje.set(`Orden ${orden.ticker} cancelada.`);
+    this.mensaje.set(this.transloco.translate('ordenes.cancelada', { ticker: orden.ticker }));
   }
 
   protected claseEstado(tono: Tono): string {

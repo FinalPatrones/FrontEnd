@@ -17,18 +17,20 @@
 
 <section class="hero">
   <div class="hero-texto" audRevelar>
-    <span class="pastilla">Plataforma de inversión bursátil</span>
+    <span class="pastilla">{{ 'landing.etiqueta' | transloco }}</span>
     <h1 class="hero-title">
-      Invierte en <span class="text-metal">NYSE</span> y <span class="text-metal">NASDAQ</span>
-      con precisión.
+      {{ 'landing.tituloA' | transloco }} <span class="text-metal">NYSE</span>
+      {{ 'landing.tituloY' | transloco }} <span class="text-metal">NASDAQ</span>
+      {{ 'landing.tituloB' | transloco }}
     </h1>
-    <p class="texto-suave hero-parrafo">
-      Compra y vende acciones en tiempo real, sigue tu portafolio y recibe alertas. Comisión única
-      del 2 % visible antes de confirmar cada orden.
-    </p>
+    <p class="texto-suave hero-parrafo">{{ 'landing.parrafo' | transloco }}</p>
     <div class="hero-acciones">
-      <a class="boton boton--primario boton--grande" [routerLink]="rutas.registro">Crear cuenta</a>
-      <a class="boton boton--grande" [routerLink]="rutas.login">Iniciar sesión</a>
+      <a class="boton boton--primario boton--grande" [routerLink]="rutas.registro">{{
+        'comun.crearCuenta' | transloco
+      }}</a>
+      <a class="boton boton--grande" [routerLink]="rutas.login">{{
+        'comun.iniciarSesion' | transloco
+      }}</a>
     </div>
   </div>
 
@@ -47,24 +49,24 @@
     </div>
     <div class="ficha ficha--b vidrio">
       <span class="punto" [class.punto--vivo]="abierto()"></span>
-      {{ abierto() ? 'Mercado en vivo' : 'Mercado cerrado' }}
+      {{ (abierto() ? 'landing.mercadoVivo' : 'landing.mercadoCerrado') | transloco }}
     </div>
   </div>
 </section>
 
 <section class="seccion" id="mercados" audRevelar>
-  <h2>Mercados disponibles</h2>
+  <h2>{{ 'landing.mercadosDisponibles' | transloco }}</h2>
   <div class="rejilla-tarjetas">
     @for (m of mercados.lista(); track m.codigo) {
       <article class="tarjeta-v vidrio" audFocoLuz>
         <div>
           <h3>{{ m.codigo }}</h3>
-          <small class="texto-suave">{{ m.nombre }} · ET</small>
+          <small class="texto-suave">{{ m.nombre | transloco }} · ET</small>
         </div>
         <span class="horario">{{ m.apertura }} – {{ m.cierre }}</span>
         <span class="estado" [class.estado--abierto]="m.estado === 'abierto'">
           <span class="punto" [class.punto--vivo]="m.estado === 'abierto'"></span>
-          {{ m.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+          {{ (m.estado === 'abierto' ? 'comun.abierto' : 'comun.cerrado') | transloco }}
         </span>
       </article>
     }
@@ -72,22 +74,22 @@
 </section>
 
 <section class="seccion" id="como-funciona">
-  <h2 audRevelar>Cómo funciona</h2>
+  <h2 audRevelar>{{ 'landing.comoFunciona' | transloco }}</h2>
   <div class="rejilla-tarjetas">
-    @for (p of pasos; track p.titulo; let i = $index) {
+    @for (p of pasos; track p; let i = $index) {
       <article class="tarjeta-v vidrio" audFocoLuz audRevelar [style.--retraso]="i * 90 + 'ms'">
         <span class="numero">{{ i + 1 }}</span>
-        <h3>{{ p.titulo }}</h3>
-        <p class="texto-suave">{{ p.texto }}</p>
+        <h3>{{ 'landing.pasos.' + p + '.titulo' | transloco }}</h3>
+        <p class="texto-suave">{{ 'landing.pasos.' + p + '.texto' | transloco }}</p>
       </article>
     }
   </div>
 </section>
 
 <section class="seccion" id="planes">
-  <h2 audRevelar>Planes</h2>
+  <h2 audRevelar>{{ 'landing.planes' | transloco }}</h2>
   <div class="rejilla-tarjetas">
-    @for (plan of planes; track plan.nombre; let i = $index) {
+    @for (plan of planes; track plan.clave; let i = $index) {
       <article
         class="tarjeta-v vidrio"
         [class.destacado]="plan.destacado"
@@ -96,18 +98,18 @@
         [style.--retraso]="i * 90 + 'ms'"
       >
         @if (plan.destacado) {
-          <span class="insignia">Popular</span>
+          <span class="insignia">{{ 'landing.popular' | transloco }}</span>
         }
-        <h3>{{ plan.nombre }}</h3>
+        <h3>{{ 'landing.plan.' + plan.clave + '.nombre' | transloco }}</h3>
         <p class="precio">{{ plan.precio | dinero }}</p>
-        <small class="texto-suave">{{ plan.nota }}</small>
+        <small class="texto-suave">{{ 'landing.plan.' + plan.clave + '.nota' | transloco }}</small>
         <ul>
-          @for (b of plan.beneficios; track b) {
-            <li>{{ b }}</li>
+          @for (b of beneficios; track b) {
+            <li>{{ 'landing.plan.' + plan.clave + '.' + b | transloco }}</li>
           }
         </ul>
         <a class="boton" [class.boton--primario]="plan.destacado" [routerLink]="rutas.registro">
-          {{ plan.accion }}
+          {{ 'landing.plan.' + plan.clave + '.accion' | transloco }}
         </a>
       </article>
     }

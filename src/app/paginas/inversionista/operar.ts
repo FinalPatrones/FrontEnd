@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
@@ -25,25 +26,26 @@ const ACTIVOS: ActivoOperable[] = [
   { ticker: 'V', empresa: 'Visa Inc.' },
 ];
 
-const VALIDACIONES = [
-  'Saldo insuficiente: te faltan USD 214,30.',
-  'No puedes vender más acciones de las disponibles (25).',
-  'Las ventas en corto no están permitidas.',
-  'Tu cuenta tiene operaciones restringidas.',
-];
+/** Claves de operar.validaciones.<clave>. */
+const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
 
 @Component({
   selector: 'aud-operar',
-  imports: [ConfirmarOrden, CotizacionEnVivo, Dinero, FocoLuz, FormsModule, Revelar],
+  imports: [TranslocoPipe, ConfirmarOrden, CotizacionEnVivo, Dinero, FocoLuz, FormsModule, Revelar],
   template: `
     <div class="encabezado" audRevelar>
       <div>
-        <h1>Operar</h1>
-        <p class="texto-suave">Crea una orden de compra o venta</p>
+        <h1>{{ 'operar.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'operar.subtitulo' | transloco }}</p>
       </div>
     </div>
 
-    <div class="selector-sentido" role="tablist" aria-label="Sentido de la operación" audRevelar>
+    <div
+      class="selector-sentido"
+      role="tablist"
+      [attr.aria-label]="'operar.sentidoAria' | transloco"
+      audRevelar
+    >
       <button
         class="sentido"
         type="button"
@@ -52,7 +54,7 @@ const VALIDACIONES = [
         [attr.aria-selected]="sentido() === 'compra'"
         (click)="sentido.set('compra')"
       >
-        Comprar
+        {{ 'operar.comprar' | transloco }}
       </button>
       <button
         class="sentido"
@@ -62,7 +64,7 @@ const VALIDACIONES = [
         [attr.aria-selected]="sentido() === 'venta'"
         (click)="sentido.set('venta')"
       >
-        Vender
+        {{ 'operar.vender' | transloco }}
       </button>
     </div>
 
@@ -70,16 +72,16 @@ const VALIDACIONES = [
       <section class="tarjeta panel-formulario" audRevelar audFocoLuz>
         <div class="cabecera-panel">
           <div>
-            <span class="etiqueta">Orden de {{ sentido() }}</span>
-            <h2>Configura tu orden</h2>
+            <span class="etiqueta">{{ 'operar.ordenDe.' + sentido() | transloco }}</span>
+            <h2>{{ 'operar.configura' | transloco }}</h2>
           </div>
           <span class="pastilla" [class.pastilla--positivo]="sentido() === 'compra'">
-            {{ sentido() === 'compra' ? 'Compra' : 'Venta' }}
+            {{ (sentido() === 'compra' ? 'confirmar.compra' : 'confirmar.venta') | transloco }}
           </span>
         </div>
 
         <div class="campo">
-          <label for="activo">Activo</label>
+          <label for="activo">{{ 'operar.activo' | transloco }}</label>
           <select
             id="activo"
             name="activo"
@@ -93,8 +95,8 @@ const VALIDACIONES = [
         </div>
 
         <div class="campo">
-          <span class="etiqueta">Tipo de orden</span>
-          <div class="tipos" role="group" aria-label="Tipo de orden">
+          <span class="etiqueta">{{ 'operar.tipoOrden' | transloco }}</span>
+          <div class="tipos" role="group" [attr.aria-label]="'operar.tipoOrdenAria' | transloco">
             <button
               class="tipo"
               type="button"
@@ -118,7 +120,7 @@ const VALIDACIONES = [
 
         <div class="fila-campos">
           <div class="campo">
-            <label for="cantidad">Cantidad</label>
+            <label for="cantidad">{{ 'operar.cantidad' | transloco }}</label>
             <input
               id="cantidad"
               name="cantidad"
@@ -130,7 +132,7 @@ const VALIDACIONES = [
             />
           </div>
           <div class="campo">
-            <label for="precio">Precio límite (USD)</label>
+            <label for="precio">{{ 'operar.precioLimite' | transloco }}</label>
             <input
               id="precio"
               name="precio"
@@ -146,26 +148,27 @@ const VALIDACIONES = [
 
         <div class="resumen-financiero">
           <div>
-            <span class="etiqueta">Saldo disponible</span>
+            <span class="etiqueta">{{ 'operar.saldo' | transloco }}</span>
             <strong>{{ saldoDisponible | dinero }}</strong>
           </div>
           <div>
-            <span class="etiqueta">Costo estimado</span>
+            <span class="etiqueta">{{ 'operar.costo' | transloco }}</span>
             <strong>{{ costoEstimado() | dinero }}</strong>
           </div>
         </div>
 
         <p class="nota texto-suave">
-          El tipo predeterminado viene de tus preferencias. Las comisiones se calculan en el
-          servidor.
+          {{ 'operar.nota' | transloco }}
         </p>
 
         <button class="boton boton--primario boton--ancho" type="button" (click)="revisar()">
-          Revisar orden
+          {{ 'operar.revisar' | transloco }}
         </button>
 
         @if (mensajeConfirmacion()) {
-          <div class="aviso aviso--exito" role="status">{{ mensajeConfirmacion() }}</div>
+          <div class="aviso aviso--exito" role="status">
+            {{ mensajeConfirmacion() | transloco }}
+          </div>
         }
       </section>
 
@@ -178,7 +181,7 @@ const VALIDACIONES = [
                 class="tendencia"
                 viewBox="0 0 320 110"
                 role="img"
-                [attr.aria-label]="'Tendencia de ' + c.ticker"
+                [attr.aria-label]="'operar.tendencia' | transloco: { ticker: c.ticker }"
               >
                 <polygon class="area-tendencia" [attr.points]="t.area" />
                 <polyline
@@ -189,37 +192,39 @@ const VALIDACIONES = [
               </svg>
             }
           } @else {
-            <p class="texto-suave">Sin cotización disponible para este activo.</p>
+            <p class="texto-suave">{{ 'operar.sinCotizacion' | transloco }}</p>
           }
         </section>
 
         <section class="tarjeta panel-venta" audRevelar>
           <div class="cabecera-panel">
-            <h2>Si vendes</h2>
-            <span class="pastilla pastilla--info">{{ disponibles }} acciones</span>
+            <h2>{{ 'operar.siVendes' | transloco }}</h2>
+            <span class="pastilla pastilla--info">{{
+              'operar.nAcciones' | transloco: { n: disponibles }
+            }}</span>
           </div>
           <dl class="lista-datos">
             <div>
-              <dt>Acciones disponibles</dt>
+              <dt>{{ 'operar.disponibles' | transloco }}</dt>
               <dd>{{ disponibles }}</dd>
             </div>
             <div>
-              <dt>Máximo vendible</dt>
+              <dt>{{ 'operar.maximo' | transloco }}</dt>
               <dd>{{ maximoVendible }}</dd>
             </div>
           </dl>
           <button class="boton boton--ancho" type="button" (click)="venderTodo()">
-            Vender todo
+            {{ 'operar.venderTodo' | transloco }}
           </button>
         </section>
 
         <section class="tarjeta panel-validaciones" audRevelar>
-          <h2>Validaciones y restricciones</h2>
+          <h2>{{ 'operar.validacionesTitulo' | transloco }}</h2>
           <ul class="lista-validaciones">
             @for (v of validaciones; track v) {
               <li>
                 <span class="icono-aviso" aria-hidden="true">!</span>
-                <span>{{ v }}</span>
+                <span>{{ 'operar.validaciones.' + v | transloco }}</span>
               </li>
             }
           </ul>
@@ -496,6 +501,7 @@ export class Operar {
   readonly lado = input('compra');
 
   private readonly cotizaciones = inject(Cotizaciones);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly activos = ACTIVOS;
   protected readonly validaciones = VALIDACIONES;
@@ -556,10 +562,12 @@ export class Operar {
   }
 
   protected confirmarOrden(): void {
-    const verbo = this.sentido() === 'compra' ? 'compra' : 'venta';
     this.confirmacionVisible.set(false);
     this.mensajeConfirmacion.set(
-      `Orden de ${verbo} de ${this.cantidad()} ${this.activo()} confirmada y encolada hasta la apertura.`,
+      this.transloco.translate(`operar.confirmada.${this.sentido()}`, {
+        cantidad: this.cantidad(),
+        ticker: this.activo(),
+      }),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Dinero } from '../../compartido/dinero';
@@ -7,7 +8,7 @@ type TipoOrden = 'market' | 'limit';
 
 @Component({
   selector: 'aud-confirmar-orden',
-  imports: [Dinero, FormsModule],
+  imports: [TranslocoPipe, Dinero, FormsModule],
   template: `
     <div class="fondo-modal">
       <section
@@ -18,56 +19,60 @@ type TipoOrden = 'market' | 'limit';
       >
         <header class="cabecera-modal">
           <div>
-            <h2 id="titulo-confirmar-orden">Confirma tu orden</h2>
-            <p class="texto-suave">Revisa el desglose calculado por el servidor antes de enviar.</p>
+            <h2 id="titulo-confirmar-orden">{{ 'confirmar.titulo' | transloco }}</h2>
+            <p class="texto-suave">{{ 'confirmar.revisa' | transloco }}</p>
           </div>
-          <button class="cerrar" type="button" aria-label="Cerrar" (click)="cerrar.emit()">
+          <button
+            class="cerrar"
+            type="button"
+            [attr.aria-label]="'confirmar.cerrar' | transloco"
+            (click)="cerrar.emit()"
+          >
             ×
           </button>
         </header>
 
         <dl class="detalle">
           <div>
-            <dt>Activo</dt>
+            <dt>{{ 'confirmar.activo' | transloco }}</dt>
             <dd>{{ activo() }} · {{ empresa() }}</dd>
           </div>
           <div>
-            <dt>Operación</dt>
-            <dd>{{ operacion() }}</dd>
+            <dt>{{ 'confirmar.operacion' | transloco }}</dt>
+            <dd>{{ operacion().sentido | transloco }} - {{ operacion().tipo }}</dd>
           </div>
           <div>
-            <dt>Cantidad</dt>
+            <dt>{{ 'confirmar.cantidad' | transloco }}</dt>
             <dd>{{ cantidad() }}</dd>
           </div>
           <div>
-            <dt>Precio estimado</dt>
+            <dt>{{ 'confirmar.precioEstimado' | transloco }}</dt>
             <dd>{{ precio() | dinero }}</dd>
           </div>
           <div>
-            <dt>Subtotal</dt>
+            <dt>{{ 'confirmar.subtotal' | transloco }}</dt>
             <dd>{{ subtotal() | dinero }}</dd>
           </div>
           <div>
-            <dt>Comisión (2 %)</dt>
+            <dt>{{ 'confirmar.comision' | transloco }}</dt>
             <dd>{{ comision() | dinero }}</dd>
           </div>
           <div class="total">
-            <dt>Total a debitar</dt>
+            <dt>{{ 'confirmar.total' | transloco }}</dt>
             <dd>{{ total() | dinero }}</dd>
           </div>
         </dl>
 
         <div class="reparto">
-          <span class="etiqueta">Con comisionista: reparto de la comisión</span>
+          <span class="etiqueta">{{ 'confirmar.reparto' | transloco }}</span>
           <p>
-            60 % Acciones UD ({{ comisionUd() | dinero }}) · 40 % comisionista ({{
-              comisionComisionista() | dinero
-            }})
+            {{ 'confirmar.parteUd' | transloco }} ({{ comisionUd() | dinero }}) ·
+            {{ 'confirmar.parteComisionista' | transloco }} ({{ comisionComisionista() | dinero }})
           </p>
         </div>
 
         <div class="aviso aviso-mercado" role="status">
-          {{ mercado() }} está cerrado. Próxima apertura: lunes 8:30 ET.
+          {{ 'confirmar.cerrado' | transloco: { mercado: mercado() } }}
         </div>
 
         <label class="confirmacion" for="confirmar-encolada">
@@ -77,23 +82,24 @@ type TipoOrden = 'market' | 'limit';
             [ngModel]="confirmado()"
             (ngModelChange)="confirmado.set($event)"
           />
-          <span>Confirmo encolar esta orden hasta la apertura.</span>
+          <span>{{ 'confirmar.confirmoEncolar' | transloco }}</span>
         </label>
 
         <p class="nota texto-suave">
-          Otros casos: precio movido más de la tolerancia (reconfirmar), orden grande (OTP con
-          CMI-03), orden con comisionista (queda pendiente de revisión).
+          {{ 'confirmar.otrosCasos' | transloco }}
         </p>
 
         <footer class="acciones-modal">
-          <button class="boton" type="button" (click)="cerrar.emit()">Volver</button>
+          <button class="boton" type="button" (click)="cerrar.emit()">
+            {{ 'confirmar.volver' | transloco }}
+          </button>
           <button
             class="boton boton--primario"
             type="button"
             [disabled]="!confirmado()"
             (click)="confirmar.emit()"
           >
-            Confirmar orden
+            {{ 'confirmar.confirmarOrden' | transloco }}
           </button>
         </footer>
       </section>
@@ -251,12 +257,11 @@ export class ConfirmarOrden {
   readonly confirmar = output<void>();
 
   protected readonly confirmado = signal(false);
-  protected readonly operacion = computed(
-    () =>
-      `${this.sentido() === 'compra' ? 'Compra' : 'Venta'} - ${
-        this.tipoOrden() === 'market' ? 'Market' : 'Limit'
-      }`,
-  );
+  /** Sentido como clave de traducción; Market y Limit son nombres propios. */
+  protected readonly operacion = computed(() => ({
+    sentido: this.sentido() === 'compra' ? 'confirmar.compra' : 'confirmar.venta',
+    tipo: this.tipoOrden() === 'market' ? 'Market' : 'Limit',
+  }));
   protected readonly subtotal = computed(() => this.cantidad() * this.precio());
   protected readonly comision = computed(() => this.subtotal() * 0.02);
   protected readonly total = computed(() => this.subtotal() + this.comision());

@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Fecha, Lista } from '../../compartido/formato';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CambioContrasena } from '../../compartido/cambio-contrasena';
@@ -16,67 +17,67 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
  */
 @Component({
   selector: 'aud-seguridad',
-  imports: [CambioContrasena, DatePipe, PestanasPerfil, Revelar],
+  imports: [TranslocoPipe, CambioContrasena, Fecha, Lista, PestanasPerfil, Revelar],
   template: `
-    <span class="etiqueta">{{ conDatos() ? 'Mi cuenta' : 'UI-INV-25' }}</span>
-    <h1>{{ conDatos() ? 'Mi cuenta' : 'Seguridad y sesión' }}</h1>
+    <span class="etiqueta">{{
+      conDatos() ? ('seguridad.miCuenta' | transloco) : 'UI-INV-25'
+    }}</span>
+    <h1>{{ (conDatos() ? 'seguridad.miCuenta' : 'seguridad.titulo') | transloco }}</h1>
     @if (!conDatos()) {
       <aud-pestanas-perfil />
     }
 
     @if (conDatos()) {
       <section class="tarjeta" audRevelar>
-        <h2>Datos</h2>
+        <h2>{{ 'seguridad.datos' | transloco }}</h2>
         @if (error()) {
-          <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+          <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
         } @else if (usuario(); as u) {
           <dl class="datos">
-            <dt>Nombre</dt>
+            <dt>{{ 'seguridad.nombre' | transloco }}</dt>
             <dd>{{ u.nombre }} {{ u.apellido }}</dd>
-            <dt>Correo</dt>
+            <dt>{{ 'seguridad.correo' | transloco }}</dt>
             <dd>{{ u.correo }}</dd>
-            <dt>Teléfono</dt>
+            <dt>{{ 'seguridad.telefono' | transloco }}</dt>
             <dd>{{ u.telefono }}</dd>
-            <dt>Roles</dt>
-            <dd>{{ roles() }}</dd>
-            <dt>Estado</dt>
-            <dd>{{ estado() }}</dd>
-            <dt>Desde</dt>
-            <dd>{{ u.creadoEn | date: 'longDate' }}</dd>
+            <dt>{{ 'seguridad.roles' | transloco }}</dt>
+            <dd>{{ roles() | lista }}</dd>
+            <dt>{{ 'seguridad.estado' | transloco }}</dt>
+            <dd>{{ estado() | transloco }}</dd>
+            <dt>{{ 'seguridad.desde' | transloco }}</dt>
+            <dd>{{ u.creadoEn | fecha: 'longDate' }}</dd>
           </dl>
-          <p class="texto-suave">Para corregir tus datos, comunícate con un administrador.</p>
+          <p class="texto-suave">{{ 'seguridad.corregir' | transloco }}</p>
         } @else {
-          <p class="texto-suave" role="status">Cargando…</p>
+          <p class="texto-suave" role="status">{{ 'seguridad.cargando' | transloco }}</p>
         }
       </section>
     }
 
     <section class="tarjeta" audRevelar>
-      <h2>Contraseña</h2>
+      <h2>{{ 'seguridad.contrasena' | transloco }}</h2>
       <aud-cambio-contrasena />
     </section>
 
     <section class="tarjeta" audRevelar>
-      <h2>Segundo factor</h2>
+      <h2>{{ 'seguridad.segundoFactor' | transloco }}</h2>
       <p>
-        Cada inicio de sesión pide un código que te enviamos por
-        <strong>{{ canalMfa }}</strong
+        {{ 'seguridad.cadaInicio' | transloco }}
+        <strong>{{ canalMfa | transloco }}</strong
         >.
       </p>
       <p class="texto-suave">
-        Elegir otro canal (SMS o WhatsApp) llegará cuando el proveedor de mensajes salga del modo de
-        prueba.
+        {{ 'seguridad.otroCanal' | transloco }}
       </p>
     </section>
 
     <section class="tarjeta" audRevelar>
-      <h2>Sesión</h2>
+      <h2>{{ 'seguridad.sesion' | transloco }}</h2>
       <p class="texto-suave">
-        Cierra la sesión en este navegador. Si crees que alguien más entró a tu cuenta, cambia la
-        contraseña: eso cierra todas las sesiones.
+        {{ 'seguridad.cierraSesion' | transloco }}
       </p>
       <button class="boton" type="button" (click)="salir()" [disabled]="saliendo()">
-        {{ saliendo() ? 'Cerrando…' : 'Cerrar sesión' }}
+        {{ (saliendo() ? 'seguridad.cerrando' : 'seguridad.cerrar') | transloco }}
       </button>
     </section>
   `,
@@ -115,8 +116,9 @@ export class Seguridad implements OnInit {
   protected readonly saliendo = signal(false);
   protected readonly canalMfa = NOMBRE_CANAL[CANAL_POR_DEFECTO];
 
+  /** Claves de traducción de los roles. */
   protected readonly roles = computed(() =>
-    (this.usuario()?.roles ?? []).map((r) => NOMBRES_ROL[r] ?? r).join(', '),
+    (this.usuario()?.roles ?? []).map((r) => NOMBRES_ROL[r] ?? r),
   );
   protected readonly estado = computed(() => nombreDe(ESTADOS_USUARIO, this.usuario()?.estado));
 

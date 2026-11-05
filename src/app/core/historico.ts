@@ -6,12 +6,13 @@ import { Historico, RangoHistorico } from './modelos';
 /** Rangos que ofrece ms03, en el orden del selector, con su nombre para mostrar. */
 export const RANGOS_HISTORICO: readonly RangoHistorico[] = ['1D', '1S', '1M', '3M', '1A'];
 
+/** Clave de traducción del nombre de cada rango (i18n → rango.r<rango>). */
 export const NOMBRES_RANGO: Record<RangoHistorico, string> = {
-  '1D': 'Última sesión',
-  '1S': 'Última semana',
-  '1M': 'Último mes',
-  '3M': 'Últimos 3 meses',
-  '1A': 'Último año',
+  '1D': 'rango.r1D',
+  '1S': 'rango.r1S',
+  '1M': 'rango.r1M',
+  '3M': 'rango.r3M',
+  '1A': 'rango.r1A',
 };
 
 const ZONA_MERCADO = 'America/New_York';
@@ -83,23 +84,23 @@ export function aHistorico(h: HistoricoApi): Historico {
 }
 
 /** Fecha corta para el eje del gráfico, en hora de Nueva York. */
-export function fechaEje(fecha: Date, rango: RangoHistorico): string {
+export function fechaEje(fecha: Date, rango: RangoHistorico, locale = 'es-CO'): string {
   const opciones: Intl.DateTimeFormatOptions =
     rango === '1D'
       ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
       : rango === '1A'
         ? { month: 'short', year: '2-digit' }
         : { day: 'numeric', month: 'short' };
-  return new Intl.DateTimeFormat('es-CO', { timeZone: ZONA_MERCADO, ...opciones }).format(fecha);
+  return new Intl.DateTimeFormat(locale, { timeZone: ZONA_MERCADO, ...opciones }).format(fecha);
 }
 
 /** Fecha completa (con hora ET en los rangos intradía). */
-export function fechaLarga(fecha: Date, rango: RangoHistorico): string {
+export function fechaLarga(fecha: Date, rango: RangoHistorico, locale = 'es-CO'): string {
   const intradia = rango === '1D' || rango === '1S';
   const opciones: Intl.DateTimeFormatOptions = intradia
     ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
     : { day: 'numeric', month: 'short', year: 'numeric' };
-  const texto = new Intl.DateTimeFormat('es-CO', { timeZone: ZONA_MERCADO, ...opciones }).format(
+  const texto = new Intl.DateTimeFormat(locale, { timeZone: ZONA_MERCADO, ...opciones }).format(
     fecha,
   );
   return intradia ? `${texto} ET` : texto;

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { filter } from 'rxjs';
 import { BarraSuperior } from '../compartido/barra-superior';
 import { Fondo } from '../compartido/fondo';
@@ -10,7 +11,7 @@ import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'aud-layout-rol',
-  imports: [BarraSuperior, Fondo, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [BarraSuperior, Fondo, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   template: `
     <aud-fondo />
     <aside [class.abierto]="menuAbierto()">
@@ -18,18 +19,18 @@ import { Sesion } from '../core/sesion';
         <img
           class="logo-img"
           src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
-          alt="Logo Acciones UD"
+          [alt]="'comun.logo' | transloco"
         />
       </a>
       <div class="rol texto-suave">
-        {{ menu().nombre }}
+        {{ 'roles.' + rol() | transloco }}
         @if (premium()) {
-          · Premium
+          · {{ 'rol.premium' | transloco }}
         }
       </div>
       <nav>
         @for (o of menu().opciones; track o.ruta) {
-          <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto }}</a>
+          <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto | transloco }}</a>
         }
       </nav>
     </aside>
@@ -40,15 +41,15 @@ import { Sesion } from '../core/sesion';
       <aud-barra-superior (abrirMenu)="menuAbierto.set(true)" />
       @if (restringida()) {
         <div class="aviso aviso--error restringida" role="status">
-          Tu cuenta tiene operaciones restringidas: puedes consultar, pero no operar.
-          <a routerLink="/cuenta-restringida">Más información</a>
+          {{ 'rol.restringida' | transloco }}
+          <a routerLink="/cuenta-restringida">{{ 'rol.masInformacion' | transloco }}</a>
         </div>
       }
       <main><router-outlet /></main>
     </div>
-    <nav class="inferior" aria-label="Navegación principal">
+    <nav class="inferior" [attr.aria-label]="'rol.navPrincipal' | transloco">
       @for (o of movil(); track o.ruta) {
-        <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto }}</a>
+        <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto | transloco }}</a>
       }
     </nav>
   `,

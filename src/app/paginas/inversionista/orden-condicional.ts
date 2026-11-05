@@ -1,6 +1,7 @@
-import { DecimalPipe } from '@angular/common';
+import { Numero } from '../../compartido/formato';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Cotizaciones } from '../../core/cotizaciones';
@@ -18,12 +19,12 @@ interface NivelesGrafica {
 
 @Component({
   selector: 'aud-orden-condicional',
-  imports: [DecimalPipe, Dinero, FocoLuz, FormsModule, Revelar],
+  imports: [TranslocoPipe, Numero, Dinero, FocoLuz, FormsModule, Revelar],
   template: `
     <div class="encabezado" audRevelar>
       <div>
-        <h1>Orden condicional</h1>
-        <p class="texto-suave">Protege tu posición en {{ activo() }}</p>
+        <h1>{{ 'condicional.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'condicional.protege' | transloco: { ticker: activo() } }}</p>
       </div>
     </div>
 
@@ -32,15 +33,18 @@ interface NivelesGrafica {
         <div class="posicion-activo">
           <span class="simbolo">{{ activo() }}</span>
           <div class="posicion-datos">
-            <strong>{{ activo() }} - {{ disponibles }} disponibles</strong>
-            <span class="texto-suave">Precio actual</span>
+            <strong
+              >{{ activo() }} -
+              {{ 'condicional.disponibles' | transloco: { n: disponibles } }}</strong
+            >
+            <span class="texto-suave">{{ 'condicional.precioActual' | transloco }}</span>
           </div>
           <div class="precio">{{ precioActual() | dinero }}</div>
         </div>
 
         <div class="campo">
-          <span class="etiqueta">Tipo de orden condicional</span>
-          <div class="tipos" role="group" aria-label="Tipo de orden condicional">
+          <span class="etiqueta">{{ 'condicional.tipo' | transloco }}</span>
+          <div class="tipos" role="group" [attr.aria-label]="'condicional.tipoAria' | transloco">
             <button
               class="tipo"
               type="button"
@@ -63,7 +67,7 @@ interface NivelesGrafica {
         </div>
 
         <div class="campo">
-          <label for="precioActivacion">Precio de activación (USD)</label>
+          <label for="precioActivacion">{{ 'condicional.precioActivacion' | transloco }}</label>
           <input
             id="precioActivacion"
             name="precioActivacion"
@@ -74,13 +78,15 @@ interface NivelesGrafica {
             (ngModelChange)="precioActivacion.set(+$event)"
           />
           <span class="ayuda" [class.ayuda--error]="!rangoValido()">
-            Rango válido: por {{ tipo() === 'stop-loss' ? 'debajo' : 'encima' }} de USD
-            {{ precioActual() | number: '1.2-2' }}
+            {{
+              (tipo() === 'stop-loss' ? 'condicional.rangoDebajo' : 'condicional.rangoEncima')
+                | transloco: { precio: precioActual() | numero: '1.2-2' }
+            }}
           </span>
         </div>
 
         <div class="campo">
-          <label for="cantidad">Cantidad</label>
+          <label for="cantidad">{{ 'condicional.cantidad' | transloco }}</label>
           <input
             id="cantidad"
             name="cantidad"
@@ -94,15 +100,15 @@ interface NivelesGrafica {
 
         <div class="desglose">
           <div>
-            <span class="etiqueta">Subtotal</span>
+            <span class="etiqueta">{{ 'condicional.subtotal' | transloco }}</span>
             <strong>{{ subtotal() | dinero }}</strong>
           </div>
           <div>
-            <span class="etiqueta">Comisión (2 %)</span>
+            <span class="etiqueta">{{ 'condicional.comision' | transloco }}</span>
             <strong>{{ comision() | dinero }}</strong>
           </div>
           <div class="neto">
-            <span class="etiqueta">Neto a acreditar</span>
+            <span class="etiqueta">{{ 'condicional.neto' | transloco }}</span>
             <strong>{{ neto() | dinero }}</strong>
           </div>
         </div>
@@ -113,19 +119,19 @@ interface NivelesGrafica {
           [disabled]="!rangoValido() || cantidad() < 1"
           (click)="revisar()"
         >
-          Revisar orden
+          {{ 'condicional.revisar' | transloco }}
         </button>
 
         @if (mensajeRevision()) {
-          <div class="aviso aviso--exito" role="status">{{ mensajeRevision() }}</div>
+          <div class="aviso aviso--exito" role="status">{{ mensajeRevision() | transloco }}</div>
         }
       </section>
 
       <aside class="panel-lateral">
         <section class="tarjeta panel-niveles" audRevelar audFocoLuz>
-          <h2>Niveles sobre el precio</h2>
+          <h2>{{ 'condicional.niveles' | transloco }}</h2>
           <p class="texto-suave">
-            Límites configurados sobre el comportamiento histórico de {{ activo() }}.
+            {{ 'condicional.limites' | transloco: { ticker: activo() } }}
           </p>
 
           @if (niveles(); as n) {
@@ -133,7 +139,7 @@ interface NivelesGrafica {
               class="grafico-niveles"
               viewBox="0 0 360 200"
               role="img"
-              [attr.aria-label]="'Niveles de precio de ' + activo()"
+              [attr.aria-label]="'condicional.nivelesAria' | transloco: { ticker: activo() }"
             >
               @for (linea of n.lineas; track linea.valor) {
                 <line class="linea-guia" x1="0" x2="360" [attr.y1]="linea.y" [attr.y2]="linea.y" />
@@ -172,8 +178,8 @@ interface NivelesGrafica {
               <dd>{{ takeProfit() | dinero }}</dd>
             </div>
             <div>
-              <dt>Envío</dt>
-              <dd>Orden nativa a Alpaca (DT-04)</dd>
+              <dt>{{ 'condicional.envio' | transloco }}</dt>
+              <dd>{{ 'condicional.nativa' | transloco }}</dd>
             </div>
           </dl>
         </section>
@@ -404,6 +410,7 @@ export class OrdenCondicional {
   readonly ticker = input('AAPL');
 
   private readonly cotizaciones = inject(Cotizaciones);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly disponibles = 25;
   protected readonly tipo = signal<TipoCondicional>('stop-loss');
@@ -447,7 +454,12 @@ export class OrdenCondicional {
 
   protected revisar(): void {
     this.mensajeRevision.set(
-      `Orden ${this.tipo() === 'stop-loss' ? 'Stop Loss' : 'Take Profit'} de ${this.cantidad()} ${this.activo()} a ${this.precioActivacion().toFixed(2)} USD lista para revisar.`,
+      this.transloco.translate('condicional.lista', {
+        tipo: this.tipo() === 'stop-loss' ? 'Stop Loss' : 'Take Profit',
+        cantidad: this.cantidad(),
+        ticker: this.activo(),
+        precio: this.precioActivacion().toFixed(2),
+      }),
     );
   }
 }

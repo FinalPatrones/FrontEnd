@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -30,7 +31,8 @@ const DOCUMENTO = /^[A-Za-z0-9-]{4,20}$/;
 const CODIGO_POSTAL = /^[A-Za-z0-9 -]{3,12}$/;
 const EDAD_MINIMA = 18;
 
-const PASOS = ['Tu cuenta', 'Identidad y dirección', 'Perfil financiero', 'Acuerdo'] as const;
+/** Claves de registro.pasos.<paso>. */
+const PASOS = ['cuenta', 'identidad', 'perfil', 'acuerdo'] as const;
 
 /**
  * Paso de cada campo. Las llaves son las rutas que devuelve ms01 en el 400
@@ -75,7 +77,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
  */
 @Component({
   selector: 'aud-registro',
-  imports: [FormsModule, RouterLink, Revelar],
+  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar],
   template: `
     <div class="logo-centro">
       <img
@@ -85,23 +87,23 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
       />
     </div>
     <section class="tarjeta formulario formulario--ancho" audRevelar>
-      <h1>Crear cuenta</h1>
-      <ol class="pasos" aria-label="Pasos del registro">
+      <h1>{{ 'registro.titulo' | transloco }}</h1>
+      <ol class="pasos" [attr.aria-label]="'registro.pasosAria' | transloco">
         @for (p of pasos; track p; let i = $index) {
           <li [class.actual]="i === paso()" [class.hecho]="i < paso()">
-            <span class="numero">{{ i + 1 }}</span> {{ p }}
+            <span class="numero">{{ i + 1 }}</span> {{ 'registro.pasos.' + p | transloco }}
           </li>
         }
       </ol>
       @if (error()) {
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
       <form (ngSubmit)="avanzar()" novalidate>
         @switch (paso()) {
           @case (0) {
             <div class="fila">
               <label>
-                <span class="etiqueta">Nombre</span>
+                <span class="etiqueta">{{ 'registro.nombre' | transloco }}</span>
                 <input
                   name="nombre"
                   [(ngModel)]="nombre"
@@ -110,11 +112,11 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                   [class.invalido]="mostrar('nombre')"
                 />
                 @if (mostrar('nombre')) {
-                  <span class="error-campo">{{ mensaje('nombre') }}</span>
+                  <span class="error-campo">{{ mensaje('nombre') | transloco }}</span>
                 }
               </label>
               <label>
-                <span class="etiqueta">Apellido</span>
+                <span class="etiqueta">{{ 'registro.apellido' | transloco }}</span>
                 <input
                   name="apellido"
                   [(ngModel)]="apellido"
@@ -123,12 +125,12 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                   [class.invalido]="mostrar('apellido')"
                 />
                 @if (mostrar('apellido')) {
-                  <span class="error-campo">{{ mensaje('apellido') }}</span>
+                  <span class="error-campo">{{ mensaje('apellido') | transloco }}</span>
                 }
               </label>
             </div>
             <label>
-              <span class="etiqueta">Correo</span>
+              <span class="etiqueta">{{ 'registro.correo' | transloco }}</span>
               <input
                 name="correo"
                 type="email"
@@ -138,11 +140,11 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 [class.invalido]="mostrar('correo')"
               />
               @if (mostrar('correo')) {
-                <span class="error-campo">{{ mensaje('correo') }}</span>
+                <span class="error-campo">{{ mensaje('correo') | transloco }}</span>
               }
             </label>
             <label>
-              <span class="etiqueta">Celular (con indicativo)</span>
+              <span class="etiqueta">{{ 'registro.celular' | transloco }}</span>
               <input
                 name="telefono"
                 type="tel"
@@ -151,15 +153,13 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 autocomplete="tel"
                 [class.invalido]="mostrar('telefono')"
               />
-              <span class="texto-suave"
-                >Aquí te enviaremos el código para verificar la cuenta y para iniciar sesión.</span
-              >
+              <span class="texto-suave">{{ 'registro.celularAyuda' | transloco }}</span>
               @if (mostrar('telefono')) {
-                <span class="error-campo">{{ mensaje('telefono') }}</span>
+                <span class="error-campo">{{ mensaje('telefono') | transloco }}</span>
               }
             </label>
             <label>
-              <span class="etiqueta">Contraseña</span>
+              <span class="etiqueta">{{ 'registro.contrasena' | transloco }}</span>
               <input
                 name="contrasena"
                 type="password"
@@ -167,13 +167,13 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 autocomplete="new-password"
                 [class.invalido]="mostrar('contrasena')"
               />
-              <span class="texto-suave">Mínimo 10 caracteres, con letras y números.</span>
+              <span class="texto-suave">{{ 'registro.contrasenaAyuda' | transloco }}</span>
               @if (mostrar('contrasena')) {
-                <span class="error-campo">{{ mensaje('contrasena') }}</span>
+                <span class="error-campo">{{ mensaje('contrasena') | transloco }}</span>
               }
             </label>
             <label>
-              <span class="etiqueta">Confirmar contraseña</span>
+              <span class="etiqueta">{{ 'registro.confirmar' | transloco }}</span>
               <input
                 name="confirmacion"
                 type="password"
@@ -182,25 +182,25 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 [class.invalido]="mostrar('confirmacion')"
               />
               @if (mostrar('confirmacion')) {
-                <span class="error-campo">{{ mensaje('confirmacion') }}</span>
+                <span class="error-campo">{{ mensaje('confirmacion') | transloco }}</span>
               }
             </label>
           }
           @case (1) {
             <p class="texto-suave">
-              El bróker los exige por ley para abrir tu cuenta. No se muestran a otros usuarios.
+              {{ 'registro.identidadAyuda' | transloco }}
             </p>
             <div class="fila">
               <label>
-                <span class="etiqueta">Tipo de documento</span>
+                <span class="etiqueta">{{ 'registro.tipoDocumento' | transloco }}</span>
                 <select name="tipoDocumento" [(ngModel)]="tipoDocumento">
                   @for (t of tiposDocumento; track t.codigo) {
-                    <option [value]="t.codigo">{{ t.nombre }}</option>
+                    <option [value]="t.codigo">{{ t.nombre | transloco }}</option>
                   }
                 </select>
               </label>
               <label>
-                <span class="etiqueta">Número de documento</span>
+                <span class="etiqueta">{{ 'registro.numeroDocumento' | transloco }}</span>
                 <input
                   name="numeroDocumento"
                   [(ngModel)]="numeroDocumento"
@@ -209,12 +209,14 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                   [class.invalido]="mostrar('identificacion.numeroDocumento')"
                 />
                 @if (mostrar('identificacion.numeroDocumento')) {
-                  <span class="error-campo">{{ mensaje('identificacion.numeroDocumento') }}</span>
+                  <span class="error-campo">{{
+                    mensaje('identificacion.numeroDocumento') | transloco
+                  }}</span>
                 }
               </label>
             </div>
             <label>
-              <span class="etiqueta">Fecha de nacimiento</span>
+              <span class="etiqueta">{{ 'registro.fechaNacimiento' | transloco }}</span>
               <input
                 name="fechaNacimiento"
                 type="date"
@@ -223,52 +225,54 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 [class.invalido]="mostrar('identificacion.fechaNacimiento')"
               />
               @if (mostrar('identificacion.fechaNacimiento')) {
-                <span class="error-campo">{{ mensaje('identificacion.fechaNacimiento') }}</span>
+                <span class="error-campo">{{
+                  mensaje('identificacion.fechaNacimiento') | transloco
+                }}</span>
               }
             </label>
             <div class="fila fila--tres">
               <label>
-                <span class="etiqueta">País de ciudadanía</span>
+                <span class="etiqueta">{{ 'registro.paisCiudadania' | transloco }}</span>
                 <select name="paisCiudadania" [(ngModel)]="paisCiudadania">
                   @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre }}</option>
+                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
                   }
                 </select>
               </label>
               <label>
-                <span class="etiqueta">País de nacimiento</span>
+                <span class="etiqueta">{{ 'registro.paisNacimiento' | transloco }}</span>
                 <select name="paisNacimiento" [(ngModel)]="paisNacimiento">
                   @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre }}</option>
+                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
                   }
                 </select>
               </label>
               <label>
-                <span class="etiqueta">Residencia fiscal</span>
+                <span class="etiqueta">{{ 'registro.residenciaFiscal' | transloco }}</span>
                 <select name="paisResidenciaFiscal" [(ngModel)]="paisResidenciaFiscal">
                   @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre }}</option>
+                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
                   }
                 </select>
               </label>
             </div>
             <label>
-              <span class="etiqueta">Dirección</span>
+              <span class="etiqueta">{{ 'registro.direccion' | transloco }}</span>
               <input
                 name="linea"
                 [(ngModel)]="linea"
                 maxlength="120"
                 autocomplete="street-address"
-                placeholder="Calle 40 # 8-50, apto 301"
+                [placeholder]="'registro.direccionEjemplo' | transloco"
                 [class.invalido]="mostrar('direccion.linea')"
               />
               @if (mostrar('direccion.linea')) {
-                <span class="error-campo">{{ mensaje('direccion.linea') }}</span>
+                <span class="error-campo">{{ mensaje('direccion.linea') | transloco }}</span>
               }
             </label>
             <div class="fila">
               <label>
-                <span class="etiqueta">Ciudad</span>
+                <span class="etiqueta">{{ 'registro.ciudad' | transloco }}</span>
                 <input
                   name="ciudad"
                   [(ngModel)]="ciudad"
@@ -277,11 +281,11 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                   [class.invalido]="mostrar('direccion.ciudad')"
                 />
                 @if (mostrar('direccion.ciudad')) {
-                  <span class="error-campo">{{ mensaje('direccion.ciudad') }}</span>
+                  <span class="error-campo">{{ mensaje('direccion.ciudad') | transloco }}</span>
                 }
               </label>
               <label>
-                <span class="etiqueta">Departamento o estado</span>
+                <span class="etiqueta">{{ 'registro.departamento' | transloco }}</span>
                 <input
                   name="departamento"
                   [(ngModel)]="departamento"
@@ -290,13 +294,15 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                   [class.invalido]="mostrar('direccion.departamento')"
                 />
                 @if (mostrar('direccion.departamento')) {
-                  <span class="error-campo">{{ mensaje('direccion.departamento') }}</span>
+                  <span class="error-campo">{{
+                    mensaje('direccion.departamento') | transloco
+                  }}</span>
                 }
               </label>
             </div>
             <div class="fila">
               <label>
-                <span class="etiqueta">Código postal</span>
+                <span class="etiqueta">{{ 'registro.codigoPostal' | transloco }}</span>
                 <input
                   name="codigoPostal"
                   [(ngModel)]="codigoPostal"
@@ -305,14 +311,16 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                   [class.invalido]="mostrar('direccion.codigoPostal')"
                 />
                 @if (mostrar('direccion.codigoPostal')) {
-                  <span class="error-campo">{{ mensaje('direccion.codigoPostal') }}</span>
+                  <span class="error-campo">{{
+                    mensaje('direccion.codigoPostal') | transloco
+                  }}</span>
                 }
               </label>
               <label>
-                <span class="etiqueta">País de residencia</span>
+                <span class="etiqueta">{{ 'registro.paisResidencia' | transloco }}</span>
                 <select name="pais" [(ngModel)]="pais">
                   @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre }}</option>
+                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
                   }
                 </select>
               </label>
@@ -320,7 +328,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
           }
           @case (2) {
             <fieldset>
-              <legend class="etiqueta">¿De dónde viene el dinero que vas a invertir?</legend>
+              <legend class="etiqueta">{{ 'registro.origenFondos' | transloco }}</legend>
               @for (o of origenes; track o.codigo) {
                 <label class="casilla">
                   <input
@@ -329,19 +337,19 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                     [checked]="origenFondos().includes(o.codigo)"
                     (change)="alternar(origenFondos, o.codigo)"
                   />
-                  {{ o.nombre }}
+                  {{ o.nombre | transloco }}
                 </label>
               }
               @if (mostrar('origenFondos')) {
-                <span class="error-campo">{{ mensaje('origenFondos') }}</span>
+                <span class="error-campo">{{ mensaje('origenFondos') | transloco }}</span>
               }
             </fieldset>
             <fieldset>
-              <legend class="etiqueta">Declaraciones que pide el bróker</legend>
+              <legend class="etiqueta">{{ 'registro.declaraciones' | transloco }}</legend>
               @for (d of declaraciones; track d.clave) {
                 <div class="declaracion">
-                  <span>{{ d.pregunta }}</span>
-                  <span class="texto-suave">{{ d.ayuda }}</span>
+                  <span>{{ d.pregunta | transloco }}</span>
+                  <span class="texto-suave">{{ d.ayuda | transloco }}</span>
                   <div class="opciones">
                     <label class="casilla">
                       <input
@@ -350,7 +358,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                         [checked]="respuestas()[d.clave] === true"
                         (change)="responder(d.clave, true)"
                       />
-                      Sí
+                      {{ 'registro.si' | transloco }}
                     </label>
                     <label class="casilla">
                       <input
@@ -359,26 +367,28 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                         [checked]="respuestas()[d.clave] === false"
                         (change)="responder(d.clave, false)"
                       />
-                      No
+                      {{ 'registro.no' | transloco }}
                     </label>
                   </div>
                   @if (mostrar('declaraciones.' + d.clave)) {
-                    <span class="error-campo">{{ mensaje('declaraciones.' + d.clave) }}</span>
+                    <span class="error-campo">{{
+                      mensaje('declaraciones.' + d.clave) | transloco
+                    }}</span>
                   }
                 </div>
               }
             </fieldset>
             <label>
-              <span class="etiqueta">Experiencia en bolsa</span>
+              <span class="etiqueta">{{ 'registro.experiencia' | transloco }}</span>
               <select name="nivelExperiencia" [(ngModel)]="nivelExperiencia">
                 @for (n of niveles; track n.codigo) {
-                  <option [value]="n.codigo">{{ n.nombre }}</option>
+                  <option [value]="n.codigo">{{ n.nombre | transloco }}</option>
                 }
               </select>
             </label>
             <fieldset>
-              <legend class="etiqueta">Sectores que te interesan</legend>
-              <span class="texto-suave">Con ellos armamos tu tablero de inicio.</span>
+              <legend class="etiqueta">{{ 'registro.sectores' | transloco }}</legend>
+              <span class="texto-suave">{{ 'registro.sectoresAyuda' | transloco }}</span>
               <div class="opciones opciones--rejilla">
                 @for (s of sectores; track s.codigo) {
                   <label class="casilla">
@@ -388,16 +398,16 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                       [checked]="interesesSector().includes(s.codigo)"
                       (change)="alternar(interesesSector, s.codigo)"
                     />
-                    {{ s.nombre }}
+                    {{ s.nombre | transloco }}
                   </label>
                 }
               </div>
               @if (mostrar('perfil.interesesSector')) {
-                <span class="error-campo">{{ mensaje('perfil.interesesSector') }}</span>
+                <span class="error-campo">{{ mensaje('perfil.interesesSector') | transloco }}</span>
               }
             </fieldset>
             <fieldset>
-              <legend class="etiqueta">Mercados (opcional)</legend>
+              <legend class="etiqueta">{{ 'registro.mercados' | transloco }}</legend>
               <div class="opciones">
                 @for (m of mercados; track m.codigo) {
                   <label class="casilla">
@@ -407,7 +417,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                       [checked]="interesesMercado().includes(m.codigo)"
                       (change)="alternar(interesesMercado, m.codigo)"
                     />
-                    {{ m.nombre }}
+                    {{ m.nombre | transloco }}
                   </label>
                 }
               </div>
@@ -415,37 +425,40 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
           }
           @case (3) {
             <p>
-              Tu cuenta de inversión la abre nuestro bróker, Alpaca Securities. Para crearla debes
-              aceptar su
-              <a [href]="urlAcuerdo" target="_blank" rel="noopener">acuerdo de cliente</a>. La fecha
-              y la dirección IP de tu aceptación quedan registradas.
+              {{ 'registro.acuerdoA' | transloco }}
+              <a [href]="urlAcuerdo" target="_blank" rel="noopener">{{
+                'registro.acuerdoEnlace' | transloco
+              }}</a
+              >{{ 'registro.acuerdoB' | transloco }}
             </p>
             <label class="casilla">
               <input name="aceptaAcuerdoCliente" type="checkbox" [(ngModel)]="aceptaAcuerdo" />
-              Leí y acepto el acuerdo de cliente del bróker y el tratamiento de mis datos
-              personales.
+              {{ 'registro.acepto' | transloco }}
             </label>
             @if (mostrar('aceptaAcuerdoCliente')) {
-              <span class="error-campo">{{ mensaje('aceptaAcuerdoCliente') }}</span>
+              <span class="error-campo">{{ mensaje('aceptaAcuerdoCliente') | transloco }}</span>
             }
           }
         }
         <div class="acciones">
           @if (paso() > 0) {
             <button class="boton" type="button" (click)="volver()" [disabled]="enviando()">
-              Atrás
+              {{ 'registro.atras' | transloco }}
             </button>
           }
           <button class="boton boton--primario" type="submit" [disabled]="enviando()">
             @if (paso() < ultimo) {
-              Continuar
+              {{ 'registro.continuar' | transloco }}
             } @else {
-              {{ enviando() ? 'Creando cuenta…' : 'Crear cuenta' }}
+              {{ (enviando() ? 'registro.creando' : 'registro.titulo') | transloco }}
             }
           </button>
         </div>
       </form>
-      <p class="texto-suave">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+      <p class="texto-suave">
+        {{ 'registro.yaTienes' | transloco }}
+        <a routerLink="/login">{{ 'registro.iniciaSesion' | transloco }}</a>
+      </p>
     </section>
   `,
   styles: [
@@ -525,39 +538,32 @@ export class Registro {
   /** Validación local, con los mismos criterios que ms01. */
   private readonly errores = computed<Record<string, string>>(() => {
     const e: Record<string, string> = {};
-    if (!this.nombre().trim()) e['nombre'] = 'Escribe tu nombre.';
-    if (!this.apellido().trim()) e['apellido'] = 'Escribe tu apellido.';
-    if (!esCorreo(this.correo().trim())) e['correo'] = 'Escribe un correo válido.';
-    if (!TELEFONO_E164.test(this.telefono().trim()))
-      e['telefono'] = 'Usa el formato internacional, por ejemplo +573001234567.';
-    if (!CONTRASENA.test(this.contrasena()))
-      e['contrasena'] = 'Debe tener entre 10 y 72 caracteres, con letras y números.';
-    if (this.confirmacion() !== this.contrasena())
-      e['confirmacion'] = 'Las contraseñas no coinciden.';
+    if (!this.nombre().trim()) e['nombre'] = 'registro.err.nombre';
+    if (!this.apellido().trim()) e['apellido'] = 'registro.err.apellido';
+    if (!esCorreo(this.correo().trim())) e['correo'] = 'registro.err.correo';
+    if (!TELEFONO_E164.test(this.telefono().trim())) e['telefono'] = 'registro.err.telefono';
+    if (!CONTRASENA.test(this.contrasena())) e['contrasena'] = 'registro.err.contrasena';
+    if (this.confirmacion() !== this.contrasena()) e['confirmacion'] = 'registro.err.confirmacion';
 
     if (!DOCUMENTO.test(this.numeroDocumento().trim()))
-      e['identificacion.numeroDocumento'] = 'De 4 a 20 letras o números, sin espacios ni puntos.';
-    if (!this.fechaNacimiento())
-      e['identificacion.fechaNacimiento'] = 'Escribe tu fecha de nacimiento.';
+      e['identificacion.numeroDocumento'] = 'registro.err.documento';
+    if (!this.fechaNacimiento()) e['identificacion.fechaNacimiento'] = 'registro.err.nacimiento';
     else if (!esMayorDeEdad(this.fechaNacimiento()))
-      e['identificacion.fechaNacimiento'] = `Debes tener al menos ${EDAD_MINIMA} años.`;
-    if (!this.linea().trim()) e['direccion.linea'] = 'Escribe tu dirección.';
-    if (!this.ciudad().trim()) e['direccion.ciudad'] = 'Escribe tu ciudad.';
-    if (!this.departamento().trim())
-      e['direccion.departamento'] = 'Escribe tu departamento o estado.';
+      e['identificacion.fechaNacimiento'] = 'registro.err.edad';
+    if (!this.linea().trim()) e['direccion.linea'] = 'registro.err.direccion';
+    if (!this.ciudad().trim()) e['direccion.ciudad'] = 'registro.err.ciudad';
+    if (!this.departamento().trim()) e['direccion.departamento'] = 'registro.err.departamento';
     if (!CODIGO_POSTAL.test(this.codigoPostal().trim()))
-      e['direccion.codigoPostal'] = 'Escribe tu código postal (3 a 12 caracteres).';
+      e['direccion.codigoPostal'] = 'registro.err.codigoPostal';
 
-    if (this.origenFondos().length === 0)
-      e['origenFondos'] = 'Elige al menos un origen de los fondos.';
+    if (this.origenFondos().length === 0) e['origenFondos'] = 'registro.err.origen';
     for (const d of DECLARACIONES) {
-      if (this.respuestas()[d.clave] === null) e['declaraciones.' + d.clave] = 'Responde sí o no.';
+      if (this.respuestas()[d.clave] === null)
+        e['declaraciones.' + d.clave] = 'registro.err.declaracion';
     }
-    if (this.interesesSector().length === 0)
-      e['perfil.interesesSector'] = 'Elige al menos un sector.';
+    if (this.interesesSector().length === 0) e['perfil.interesesSector'] = 'registro.err.sector';
 
-    if (!this.aceptaAcuerdo())
-      e['aceptaAcuerdoCliente'] = 'Debes aceptar el acuerdo de cliente para abrir la cuenta.';
+    if (!this.aceptaAcuerdo()) e['aceptaAcuerdoCliente'] = 'registro.err.acuerdo';
     return e;
   });
 
@@ -674,10 +680,10 @@ export class Registro {
         this.error.set(
           problema.estado === 409
             ? problema.mensaje.includes('documento')
-              ? 'Ya existe una cuenta con ese documento de identidad.'
-              : 'Ya existe una cuenta con ese correo. ¿Quieres iniciar sesión?'
+              ? 'registro.err.documentoExiste'
+              : 'registro.err.correoExiste'
             : problema.estado === 400
-              ? 'Revisa los datos marcados.'
+              ? 'registro.err.revisa'
               : problema.mensaje,
         );
         if (problema.estado === 409) {

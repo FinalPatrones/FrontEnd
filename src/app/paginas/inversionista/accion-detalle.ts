@@ -1,8 +1,10 @@
-import { DecimalPipe } from '@angular/common';
+import { Numero } from '../../compartido/formato';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { Idioma } from '../../core/idioma';
 import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
@@ -32,7 +34,7 @@ const SIN_DATO = '—';
 
 @Component({
   selector: 'aud-accion-detalle',
-  imports: [DecimalPipe, Dinero, FocoLuz, GraficoHistorico, Revelar, RouterLink],
+  imports: [TranslocoPipe, Numero, Dinero, FocoLuz, GraficoHistorico, Revelar, RouterLink],
   template: `
     @if (cotizacion(); as c) {
       <div class="encabezado" audRevelar>
@@ -40,7 +42,7 @@ const SIN_DATO = '—';
           <span class="simbolo">{{ c.ticker }}</span>
           <div>
             <h1>{{ c.empresa || accion()?.empresa || c.ticker }}</h1>
-            <p class="texto-suave">{{ mercado() }} · {{ sector() }}</p>
+            <p class="texto-suave">{{ mercado() }} · {{ sector() | transloco }}</p>
           </div>
         </div>
         <div class="acciones">
@@ -51,31 +53,31 @@ const SIN_DATO = '—';
             [attr.aria-pressed]="enWatchlist()"
             (click)="alternarWatchlist()"
           >
-            {{ enWatchlist() ? '★ En watchlist' : '☆ Watchlist' }}
+            {{ (enWatchlist() ? 'accion.enWatchlist' : 'accion.watchlist') | transloco }}
           </button>
-          <a class="boton" routerLink="/app/alertas">Crear alerta</a>
+          <a class="boton" routerLink="/app/alertas">{{ 'accion.crearAlerta' | transloco }}</a>
           <a
             class="boton boton--vender"
             routerLink="/app/operar"
             [queryParams]="{ ticker: c.ticker, lado: 'venta' }"
-            >Vender</a
+            >{{ 'accion.vender' | transloco }}</a
           >
           <a
             class="boton boton--primario"
             routerLink="/app/operar"
             [queryParams]="{ ticker: c.ticker, lado: 'compra' }"
-            >Comprar</a
+            >{{ 'accion.comprar' | transloco }}</a
           >
         </div>
       </div>
 
       @if (c.desactualizada && avisoVisible()) {
         <div class="aviso aviso--sistema" role="status" audRevelar>
-          <span>Dato de las {{ horaDato() }} ET: el proveedor no responde, reintentando.</span>
+          <span>{{ 'cotizacion.desactualizada' | transloco: { hora: horaDato() } }}</span>
           <button
             class="cerrar"
             type="button"
-            aria-label="Cerrar aviso"
+            [attr.aria-label]="'accion.cerrarAviso' | transloco"
             (click)="avisoVisible.set(false)"
           >
             ×
@@ -85,11 +87,10 @@ const SIN_DATO = '—';
 
       <section class="tarjeta resumen-activo" audRevelar audFocoLuz>
         <div class="precio-principal">
-          <span class="etiqueta">Precio actual de mercado</span>
+          <span class="etiqueta">{{ 'accion.precioActual' | transloco }}</span>
           <div class="precio">{{ c.precio | dinero }}</div>
           <p class="nota-precio texto-suave">
-            Lo que compradores y vendedores acuerdan ahora, no un valor intrínseco de la empresa.
-            Con el mercado cerrado es el del último cierre. Fuente: IEX (Alpaca).
+            {{ 'accion.notaPrecio' | transloco }}
           </p>
           @if (variacion() !== null && variacionPct() !== null) {
             <div
@@ -97,12 +98,12 @@ const SIN_DATO = '—';
               [class.positivo]="variacion()! >= 0"
               [class.negativo]="variacion()! < 0"
             >
-              {{ variacion()! >= 0 ? '+' : '' }}{{ variacion()! | number: '1.2-2' }} ({{
+              {{ variacion()! >= 0 ? '+' : '' }}{{ variacion()! | numero: '1.2-2' }} ({{
                 variacionPct()! >= 0 ? '+' : ''
-              }}{{ variacionPct()! | number: '1.2-2' }} %) hoy
+              }}{{ variacionPct()! | numero: '1.2-2' }} %) {{ 'accion.hoy' | transloco }}
             </div>
           } @else {
-            <div class="variacion texto-suave">{{ sinDato }} hoy</div>
+            <div class="variacion texto-suave">{{ sinDato }} {{ 'accion.hoy' | transloco }}</div>
           }
         </div>
         <div class="metricas-mercado">
@@ -116,15 +117,15 @@ const SIN_DATO = '—';
           </div>
           <div class="metrica">
             <span class="etiqueta">Spread</span>
-            <strong>{{ spread() !== null ? (spread() | number: '1.2-2') : sinDato }}</strong>
+            <strong>{{ spread() !== null ? (spread() | numero: '1.2-2') : sinDato }}</strong>
           </div>
           <div class="metrica">
-            <span class="etiqueta">Volumen</span>
+            <span class="etiqueta">{{ 'accion.volumen' | transloco }}</span>
             <strong>{{ formatearVolumen(c.volumen) }}</strong>
           </div>
           <div class="metrica">
-            <span class="etiqueta">Capitalización</span>
-            <strong [attr.title]="'ms03 aún no entrega la capitalización'">{{ sinDato }}</strong>
+            <span class="etiqueta">{{ 'accion.capitalizacion' | transloco }}</span>
+            <strong [attr.title]="'accion.sinCapitalizacion' | transloco">{{ sinDato }}</strong>
           </div>
         </div>
       </section>
@@ -133,9 +134,9 @@ const SIN_DATO = '—';
         <section class="tarjeta panel-grafica" audRevelar>
           <div class="cabecera-panel">
             <div>
-              <h2>Histórico de precios</h2>
+              <h2>{{ 'accion.historico' | transloco }}</h2>
               <p class="texto-suave">
-                {{ nombreRango() }} · precios de IEX (Alpaca)
+                {{ nombreRango() | transloco }} · {{ 'accion.preciosIex' | transloco }}
                 @if (historico(); as h) {
                   ·
                   <span
@@ -143,20 +144,20 @@ const SIN_DATO = '—';
                     [class.positivo]="h.variacion >= 0"
                     [class.negativo]="h.variacion < 0"
                   >
-                    {{ h.variacion >= 0 ? '+' : '' }}{{ h.variacionPct | number: '1.2-2' }} % en el
-                    periodo
+                    {{ h.variacion >= 0 ? '+' : '' }}{{ h.variacionPct | numero: '1.2-2' }} %
+                    {{ 'accion.enPeriodo' | transloco }}
                   </span>
                 }
               </p>
             </div>
-            <div class="rangos" role="group" aria-label="Temporalidad">
+            <div class="rangos" role="group" [attr.aria-label]="'accion.temporalidad' | transloco">
               @for (r of rangos; track r) {
                 <button
                   class="rango"
                   type="button"
                   [class.activo]="rango() === r"
                   [attr.aria-pressed]="rango() === r"
-                  [attr.title]="nombres[r]"
+                  [attr.title]="nombres[r] | transloco"
                   (click)="rango.set(r)"
                 >
                   {{ r }}
@@ -168,7 +169,7 @@ const SIN_DATO = '—';
           @if (historico(); as h) {
             @if (h.desactualizado) {
               <div class="aviso" role="status">
-                Histórico guardado a las {{ horaHistorico(h) }} ET: el proveedor no responde.
+                {{ 'accion.historicoGuardado' | transloco: { hora: horaHistorico(h) } }}
               </div>
             }
           }
@@ -177,41 +178,42 @@ const SIN_DATO = '—';
 
             <div class="resumen-periodo">
               <div>
-                <span class="etiqueta">Promedio del periodo</span>
+                <span class="etiqueta">{{ 'accion.promedio' | transloco }}</span>
                 <strong>{{ h.promedio | dinero }}</strong>
-                <span class="texto-suave detalle-dato">de los precios de cierre</span>
+                <span class="texto-suave detalle-dato">{{ 'accion.deCierre' | transloco }}</span>
               </div>
               <div>
-                <span class="etiqueta">Mínimo del periodo</span>
+                <span class="etiqueta">{{ 'accion.minimo' | transloco }}</span>
                 <strong>{{ h.minimo | dinero }}</strong>
                 <span class="texto-suave detalle-dato">{{ fecha(h.minimoEn) }}</span>
               </div>
               <div>
-                <span class="etiqueta">Máximo del periodo</span>
+                <span class="etiqueta">{{ 'accion.maximo' | transloco }}</span>
                 <strong>{{ h.maximo | dinero }}</strong>
                 <span class="texto-suave detalle-dato">{{ fecha(h.maximoEn) }}</span>
               </div>
               <div>
-                <span class="etiqueta">Cierre anterior</span>
+                <span class="etiqueta">{{ 'accion.cierreAnterior' | transloco }}</span>
                 <strong>{{ c.cierreAnterior | dinero }}</strong>
               </div>
             </div>
           } @else {
             @switch (estadoHistorico().tipo) {
               @case ('cargando') {
-                <p class="texto-suave">Cargando histórico…</p>
+                <p class="texto-suave">{{ 'accion.cargandoHistorico' | transloco }}</p>
               }
               @case ('sin-proveedor') {
                 <div class="aviso">
-                  El proveedor de datos no responde y aún no hay un histórico guardado. Intenta de
-                  nuevo en unos segundos.
+                  {{ 'accion.sinProveedor' | transloco }}
                 </div>
               }
               @case ('error') {
-                <div class="aviso aviso--error">No pudimos cargar el histórico.</div>
+                <div class="aviso aviso--error">{{ 'accion.errorHistorico' | transloco }}</div>
               }
               @default {
-                <p class="texto-suave">No hay histórico de {{ c.ticker }} para este periodo.</p>
+                <p class="texto-suave">
+                  {{ 'accion.sinHistorico' | transloco: { ticker: c.ticker } }}
+                </p>
               }
             }
           }
@@ -220,20 +222,20 @@ const SIN_DATO = '—';
         <aside class="panel-lateral">
           <section class="tarjeta panel-posicion" audRevelar audFocoLuz>
             <div class="cabecera-panel">
-              <h2>Mi posición</h2>
-              <span class="pastilla">{{ sinDato }} acciones</span>
+              <h2>{{ 'accion.miPosicion' | transloco }}</h2>
+              <span class="pastilla">{{ 'operar.nAcciones' | transloco: { n: sinDato } }}</span>
             </div>
             <dl class="lista-datos">
               <div>
-                <dt>Precio promedio</dt>
+                <dt>{{ 'accion.precioPromedio' | transloco }}</dt>
                 <dd>{{ sinDato }}</dd>
               </div>
               <div>
-                <dt>Valor actual</dt>
+                <dt>{{ 'accion.valorActual' | transloco }}</dt>
                 <dd>{{ sinDato }}</dd>
               </div>
               <div>
-                <dt>Ganancia / pérdida</dt>
+                <dt>{{ 'accion.gananciaPerdida' | transloco }}</dt>
                 <dd>{{ sinDato }}</dd>
               </div>
             </dl>
@@ -241,14 +243,14 @@ const SIN_DATO = '—';
               class="boton boton--ancho"
               routerLink="/app/operar/condicional"
               [queryParams]="{ ticker: c.ticker }"
-              >Configurar Stop Loss / Take Profit</a
+              >{{ 'accion.configurar' | transloco }}</a
             >
           </section>
 
           <section class="tarjeta panel-ordenes" audRevelar>
             <div class="cabecera-panel">
-              <h2>Órdenes activas</h2>
-              <a class="enlace" routerLink="/app/ordenes">Ver todas</a>
+              <h2>{{ 'accion.ordenesActivas' | transloco }}</h2>
+              <a class="enlace" routerLink="/app/ordenes">{{ 'accion.verTodas' | transloco }}</a>
             </div>
             <div class="lista-ordenes">
               <div class="orden texto-suave">{{ sinDato }}</div>
@@ -258,9 +260,9 @@ const SIN_DATO = '—';
       </div>
     } @else {
       <section class="tarjeta estado-vacio" audRevelar>
-        <h1>Acción no disponible</h1>
-        <p class="texto-suave">No encontramos cotizaciones para {{ ticker() }}.</p>
-        <a class="boton" routerLink="/app/mercados">Volver a mercados</a>
+        <h1>{{ 'accion.noDisponible' | transloco }}</h1>
+        <p class="texto-suave">{{ 'accion.sinCotizaciones' | transloco: { ticker: ticker() } }}</p>
+        <a class="boton" routerLink="/app/mercados">{{ 'accion.volverMercados' | transloco }}</a>
       </section>
     }
   `,
@@ -549,6 +551,8 @@ export class AccionDetalle implements OnInit {
   private readonly precios = inject(HistoricoPrecios);
   private readonly destroyRef = inject(DestroyRef);
   private readonly catalogo = inject(CatalogoAcciones);
+  private readonly idioma = inject(Idioma);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly rangos = RANGOS_HISTORICO;
   protected readonly nombres = NOMBRES_RANGO;
@@ -631,7 +635,7 @@ export class AccionDetalle implements OnInit {
     return c ? horaEn(c.obtenido, 'America/New_York') : '';
   });
   protected fecha(valor: Date): string {
-    return fechaLarga(valor, this.rango());
+    return fechaLarga(valor, this.rango(), this.idioma.locale());
   }
 
   protected horaHistorico(h: Historico): string {
@@ -643,14 +647,19 @@ export class AccionDetalle implements OnInit {
   }
 
   protected formatearVolumen(valor: number): string {
+    const uno = (v: number) =>
+      v.toLocaleString(this.idioma.locale(), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
     if (valor >= 1_000_000_000) {
-      return `${(valor / 1_000_000_000).toFixed(1).replace('.', ',')} mil M`;
+      return `${uno(valor / 1_000_000_000)} ${this.transloco.translate('accion.milMillones')}`;
     }
     if (valor >= 1_000_000) {
-      return `${(valor / 1_000_000).toFixed(1).replace('.', ',')} M`;
+      return `${uno(valor / 1_000_000)} M`;
     }
     if (valor >= 1_000) {
-      return `${(valor / 1_000).toFixed(1).replace('.', ',')} K`;
+      return `${uno(valor / 1_000)} K`;
     }
     return String(valor);
   }

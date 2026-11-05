@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -22,9 +23,9 @@ import {
 export type Pestana = 'notificaciones' | 'operaciones' | 'visualizacion';
 
 const PESTANAS: { clave: Pestana; nombre: string }[] = [
-  { clave: 'notificaciones', nombre: 'Notificaciones' },
-  { clave: 'operaciones', nombre: 'Operaciones' },
-  { clave: 'visualizacion', nombre: 'Visualización del portafolio' },
+  { clave: 'notificaciones', nombre: 'preferencias.pestanas.notificaciones' },
+  { clave: 'operaciones', nombre: 'preferencias.pestanas.operaciones' },
+  { clave: 'visualizacion', nombre: 'preferencias.pestanas.visualizacion' },
 ];
 
 type Matriz = Record<EventoNotificable, CanalNotificacion[]>;
@@ -64,10 +65,10 @@ function numero(valor: unknown): number | null {
  */
 @Component({
   selector: 'aud-preferencias',
-  imports: [FormsModule, PestanasPerfil, Revelar, RouterLink],
+  imports: [TranslocoPipe, FormsModule, PestanasPerfil, Revelar, RouterLink],
   template: `
     <span class="etiqueta">UI-INV-23</span>
-    <h1>Preferencias</h1>
+    <h1>{{ 'preferencias.titulo' | transloco }}</h1>
     <aud-pestanas-perfil />
 
     <div class="subpestanas" role="tablist">
@@ -78,47 +79,51 @@ function numero(valor: unknown): number | null {
           [queryParams]="{ pestana: p.clave }"
           [class.activa]="actual() === p.clave"
           [attr.aria-selected]="actual() === p.clave"
-          >{{ p.nombre }}</a
+          >{{ p.nombre | transloco }}</a
         >
       }
     </div>
 
     @if (aviso()) {
-      <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
+      <div class="aviso aviso--exito" role="status">{{ aviso()! | transloco }}</div>
     }
     @if (error()) {
-      <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+      <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
     }
 
     @switch (actual()) {
       @case ('notificaciones') {
         <section class="tarjeta" audRevelar>
-          <h2>¿Qué te avisamos y por dónde?</h2>
+          <h2>{{ 'preferencias.queAvisamos' | transloco }}</h2>
           @if (matriz(); as m) {
             @if (!personalizadas()) {
-              <p class="texto-suave">Aún usas las predeterminadas: todos los avisos por correo.</p>
+              <p class="texto-suave">{{ 'preferencias.predeterminadas' | transloco }}</p>
             }
             <form class="campos" (ngSubmit)="guardarNotificaciones()">
               <div class="tabla-contenedor">
                 <table class="tabla">
                   <thead>
                     <tr>
-                      <th>Evento</th>
+                      <th>{{ 'preferencias.evento' | transloco }}</th>
                       @for (c of canales; track c.codigo) {
-                        <th>{{ c.nombre }}</th>
+                        <th>{{ c.nombre | transloco }}</th>
                       }
                     </tr>
                   </thead>
                   <tbody>
                     @for (e of eventos; track e.codigo) {
                       <tr>
-                        <td>{{ e.nombre }}</td>
+                        <td>{{ e.nombre | transloco }}</td>
                         @for (c of canales; track c.codigo) {
                           <td>
                             <input
                               type="checkbox"
                               [name]="e.codigo + '-' + c.codigo"
-                              [attr.aria-label]="e.nombre + ' por ' + c.nombre"
+                              [attr.aria-label]="
+                                'preferencias.eventoPorCanal'
+                                  | transloco
+                                    : { evento: e.nombre | transloco, canal: c.nombre | transloco }
+                              "
                               [checked]="m[e.codigo].includes(c.codigo)"
                               (change)="alternarCanal(e.codigo, c.codigo)"
                             />
@@ -130,38 +135,40 @@ function numero(valor: unknown): number | null {
                 </table>
               </div>
               <p class="texto-suave">
-                Un evento sin canales no se notifica. Los avisos por SMS y WhatsApp llegan al
-                teléfono de tu cuenta.
+                {{ 'preferencias.sinCanales' | transloco }}
               </p>
               <button class="boton boton--primario" type="submit" [disabled]="guardando()">
-                {{ guardando() ? 'Guardando…' : 'Guardar notificaciones' }}
+                {{
+                  (guardando() ? 'preferencias.guardando' : 'preferencias.guardarNotificaciones')
+                    | transloco
+                }}
               </button>
             </form>
           } @else {
-            <p class="texto-suave" role="status">Cargando…</p>
+            <p class="texto-suave" role="status">{{ 'preferencias.cargando' | transloco }}</p>
           }
         </section>
       }
       @case ('operaciones') {
         <section class="tarjeta" audRevelar>
-          <h2>Cómo operas</h2>
+          <h2>{{ 'preferencias.comoOperas' | transloco }}</h2>
           @if (cargadoOperaciones()) {
             <form class="campos" (ngSubmit)="guardarOperaciones()">
               <label>
-                <span class="etiqueta">Tipo de orden por defecto</span>
+                <span class="etiqueta">{{ 'preferencias.tipoDefecto' | transloco }}</span>
                 <select name="tipoOrdenDefecto" [(ngModel)]="tipoOrden">
                   @for (t of tiposOrden; track t.codigo) {
-                    <option [value]="t.codigo">{{ t.nombre }}</option>
+                    <option [value]="t.codigo">{{ t.nombre | transloco }}</option>
                   }
                 </select>
               </label>
               <label class="casilla">
                 <input type="checkbox" name="conLimite" [(ngModel)]="conLimite" />
-                Limitar el monto de compras por día
+                {{ 'preferencias.limitar' | transloco }}
               </label>
               @if (conLimite()) {
                 <label>
-                  <span class="etiqueta">Límite diario (USD)</span>
+                  <span class="etiqueta">{{ 'preferencias.limiteDiario' | transloco }}</span>
                   <input
                     name="limiteDiarioUsd"
                     type="number"
@@ -172,17 +179,17 @@ function numero(valor: unknown): number | null {
                     [class.invalido]="!limiteValido()"
                   />
                   @if (!limiteValido()) {
-                    <span class="error-campo">Entre 1 y 1.000.000 USD, con hasta 2 decimales.</span>
+                    <span class="error-campo">{{ 'preferencias.errMonto' | transloco }}</span>
                   }
                 </label>
               }
               <label class="casilla">
                 <input type="checkbox" name="dobleAutorizacion" [(ngModel)]="dobleAutorizacion" />
-                Pedir una segunda confirmación en órdenes grandes
+                {{ 'preferencias.segunda' | transloco }}
               </label>
               @if (dobleAutorizacion()) {
                 <label>
-                  <span class="etiqueta">Desde (USD)</span>
+                  <span class="etiqueta">{{ 'preferencias.desde' | transloco }}</span>
                   <input
                     name="umbralDobleAutUsd"
                     type="number"
@@ -193,7 +200,7 @@ function numero(valor: unknown): number | null {
                     [class.invalido]="!!errorUmbral()"
                   />
                   @if (errorUmbral(); as m) {
-                    <span class="error-campo">{{ m }}</span>
+                    <span class="error-campo">{{ m | transloco }}</span>
                   }
                 </label>
               }
@@ -202,21 +209,21 @@ function numero(valor: unknown): number | null {
                 type="submit"
                 [disabled]="guardando() || !operacionesValidas()"
               >
-                {{ guardando() ? 'Guardando…' : 'Guardar' }}
+                {{ (guardando() ? 'preferencias.guardando' : 'preferencias.guardar') | transloco }}
               </button>
             </form>
           } @else {
-            <p class="texto-suave" role="status">Cargando…</p>
+            <p class="texto-suave" role="status">{{ 'preferencias.cargando' | transloco }}</p>
           }
         </section>
       }
       @case ('visualizacion') {
         <section class="tarjeta" audRevelar>
-          <h2>Cómo ver tu portafolio</h2>
+          <h2>{{ 'preferencias.comoVer' | transloco }}</h2>
           @if (cargadoVisualizacion()) {
             <form class="campos" (ngSubmit)="guardarVisualizacion()">
               <fieldset>
-                <legend>Vista</legend>
+                <legend>{{ 'preferencias.vista' | transloco }}</legend>
                 <div class="opciones">
                   @for (v of tiposVista; track v.codigo) {
                     <label class="casilla">
@@ -226,26 +233,26 @@ function numero(valor: unknown): number | null {
                         [value]="v.codigo"
                         [(ngModel)]="tipoVista"
                       />
-                      {{ v.nombre }}
+                      {{ v.nombre | transloco }}
                     </label>
                   }
                 </div>
               </fieldset>
               <label>
-                <span class="etiqueta">Ordenar por</span>
+                <span class="etiqueta">{{ 'preferencias.ordenarPor' | transloco }}</span>
                 <select name="orden" [(ngModel)]="orden">
                   @for (o of ordenes; track o.codigo) {
-                    <option [value]="o.codigo">{{ o.nombre }}</option>
+                    <option [value]="o.codigo">{{ o.nombre | transloco }}</option>
                   }
                 </select>
               </label>
               <label class="casilla">
                 <input type="checkbox" name="ocultarMenorPeso" [(ngModel)]="ocultarMenorPeso" />
-                Ocultar los activos de menor peso
+                {{ 'preferencias.ocultar' | transloco }}
               </label>
               @if (ocultarMenorPeso()) {
                 <label>
-                  <span class="etiqueta">Ocultar los que pesen menos de (%)</span>
+                  <span class="etiqueta">{{ 'preferencias.ocultarMenos' | transloco }}</span>
                   <input
                     name="umbralPesoPct"
                     type="number"
@@ -256,7 +263,7 @@ function numero(valor: unknown): number | null {
                     [class.invalido]="!umbralPesoValido()"
                   />
                   @if (!umbralPesoValido()) {
-                    <span class="error-campo">Entre 0,1 % y 50 %, con hasta 2 decimales.</span>
+                    <span class="error-campo">{{ 'preferencias.errPeso' | transloco }}</span>
                   }
                 </label>
               }
@@ -265,11 +272,11 @@ function numero(valor: unknown): number | null {
                 type="submit"
                 [disabled]="guardando() || !umbralPesoValido()"
               >
-                {{ guardando() ? 'Guardando…' : 'Guardar' }}
+                {{ (guardando() ? 'preferencias.guardando' : 'preferencias.guardar') | transloco }}
               </button>
             </form>
           } @else {
-            <p class="texto-suave" role="status">Cargando…</p>
+            <p class="texto-suave" role="status">{{ 'preferencias.cargando' | transloco }}</p>
           }
         </section>
       }
@@ -358,11 +365,11 @@ export class Preferencias implements OnInit {
     }
     const umbral = numero(this.umbral());
     if (!montoValido(umbral)) {
-      return 'Entre 1 y 1.000.000 USD, con hasta 2 decimales.';
+      return 'preferencias.errMonto';
     }
     const limite = numero(this.limite());
     if (this.conLimite() && limite !== null && umbral! > limite) {
-      return 'No puede superar tu límite diario.';
+      return 'preferencias.errUmbral';
     }
     return null;
   });
@@ -445,7 +452,7 @@ export class Preferencias implements OnInit {
         this.personalizadas.set(!!p.personalizadas);
         this.matriz.set(this.aMatriz(p.notificaciones));
       },
-      'Guardamos tus notificaciones.',
+      'preferencias.okNotificaciones',
     );
   }
 
@@ -458,7 +465,7 @@ export class Preferencias implements OnInit {
         umbralDobleAutUsd: this.dobleAutorizacion() ? numero(this.umbral()) : null,
       }),
       () => undefined,
-      'Guardamos tus preferencias de operación.',
+      'preferencias.okOperaciones',
     );
   }
 
@@ -471,7 +478,7 @@ export class Preferencias implements OnInit {
         umbralPesoPct: this.ocultarMenorPeso() ? numero(this.umbralPeso()) : null,
       }),
       () => undefined,
-      'Guardamos cómo ver tu portafolio.',
+      'preferencias.okVisualizacion',
     );
   }
 

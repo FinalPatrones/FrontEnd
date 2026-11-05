@@ -1,16 +1,18 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 
-const PASOS = ['Pendiente', 'Enviada', 'En ejecución', 'Ejecutada'];
+/** Claves de ordenDetalle.pasos.<paso>. */
+const PASOS = ['pendiente', 'enviada', 'enEjecucion', 'ejecutada'];
 
 const ORDEN_DEMO = {
   id: 'ORD-20481',
   activo: 'AAPL',
   empresa: 'Apple Inc.',
-  operacion: 'Compra Limit',
-  creada: 'hoy 10:41:58 ET',
+  operacion: 'ordenDetalle.demo.operacion',
+  creada: 'ordenDetalle.demo.creada',
   duracion: '1,8 s',
   precioReal: 175.08,
   cantidadEjecutada: 10,
@@ -21,57 +23,64 @@ const ORDEN_DEMO = {
 
 const VARIANTES = [
   {
-    titulo: 'Encolada',
-    descripcion: 'Encolada para la apertura de NYSE el lunes 8:30 ET.',
-    nota: 'Puedes cancelarla en cualquier momento desde Mis órdenes.',
+    titulo: 'ordenDetalle.encolada.titulo',
+    descripcion: 'ordenDetalle.encolada.descripcion',
+    nota: 'ordenDetalle.encolada.nota',
     tono: 'info',
   },
   {
-    titulo: 'Ejecución parcial',
-    descripcion: 'Se ejecutaron 3 de 10 acciones. El resto sigue activo.',
-    nota: 'Precio promedio USD 175,10 · comisión USD 10,51',
+    titulo: 'ordenDetalle.parcial.titulo',
+    descripcion: 'ordenDetalle.parcial.descripcion',
+    nota: 'ordenDetalle.parcial.nota',
     tono: 'aviso',
   },
   {
-    titulo: 'Rechazada',
-    descripcion: 'Rechazada por el broker: precio fuera de la banda.',
-    nota: 'Los fondos reservados ya fueron liberados.',
+    titulo: 'ordenDetalle.rechazada.titulo',
+    descripcion: 'ordenDetalle.rechazada.descripcion',
+    nota: 'ordenDetalle.rechazada.nota',
     tono: 'negativo',
   },
 ];
 
 @Component({
   selector: 'aud-orden-detalle',
-  imports: [Dinero, FocoLuz, Revelar, RouterLink],
+  imports: [TranslocoPipe, Dinero, FocoLuz, Revelar, RouterLink],
   template: `
     <div class="encabezado" audRevelar>
       <div>
-        <span class="etiqueta">Detalle de la orden</span>
-        <h1>Orden {{ orden().id }}</h1>
+        <span class="etiqueta">{{ 'ordenDetalle.etiqueta' | transloco }}</span>
+        <h1>{{ 'ordenDetalle.orden' | transloco: { id: orden().id } }}</h1>
         <p class="texto-suave">
-          {{ orden().activo }} · {{ orden().operacion }} · creada {{ orden().creada }}
+          {{ orden().activo }} · {{ orden().operacion | transloco }} ·
+          {{ 'ordenDetalle.creada' | transloco }} {{ orden().creada | transloco }}
         </p>
       </div>
       <div class="acciones">
-        <a class="boton" routerLink="/app/portafolio">Ver portafolio</a>
-        <a class="boton boton--primario" routerLink="/app/operar">Nueva orden</a>
+        <a class="boton" routerLink="/app/portafolio">{{
+          'ordenDetalle.verPortafolio' | transloco
+        }}</a>
+        <a class="boton boton--primario" routerLink="/app/operar">{{
+          'ordenDetalle.nuevaOrden' | transloco
+        }}</a>
       </div>
     </div>
 
     <section class="tarjeta estado-vivo" audRevelar audFocoLuz>
       <div class="cabecera-panel">
         <div>
-          <h2>Estado en vivo</h2>
-          <p class="texto-suave">Seguimiento de la orden desde su creación hasta su liquidación.</p>
+          <h2>{{ 'ordenDetalle.estadoVivo' | transloco }}</h2>
+          <p class="texto-suave">{{ 'ordenDetalle.seguimiento' | transloco }}</p>
         </div>
-        <span class="pastilla pastilla--positivo">Ejecutada</span>
+        <span class="pastilla pastilla--positivo">{{
+          'ordenDetalle.pasos.ejecutada' | transloco
+        }}</span>
       </div>
 
-      <ol class="linea-tiempo" aria-label="Progreso de la orden">
+      <ol class="linea-tiempo" [attr.aria-label]="'ordenDetalle.progreso' | transloco">
         @for (paso of pasos; track paso; let i = $index) {
           <li class="paso" [class.completado]="true" [attr.aria-current]="i === 3 ? 'step' : null">
             <span class="numero">{{ i + 1 }}</span>
-            <span class="nombre">{{ paso }}</span>
+            <span class="nombre">{{ 'ordenDetalle.pasos.' + paso | transloco }}</span>
           </li>
         }
       </ol>
@@ -79,26 +88,31 @@ const VARIANTES = [
       <div class="resultado">
         <span class="icono-resultado" aria-hidden="true">✓</span>
         <div>
-          <strong>Orden ejecutada en {{ orden().duracion }}.</strong>
-          <p class="texto-suave">La operación se completó y la comisión quedó liquidada.</p>
+          <strong>{{
+            'ordenDetalle.ejecutadaEn' | transloco: { duracion: orden().duracion }
+          }}</strong>
+          <p class="texto-suave">{{ 'ordenDetalle.completada' | transloco }}</p>
         </div>
       </div>
 
       <div class="metricas">
         <div class="metrica">
-          <span class="etiqueta">Precio real</span>
+          <span class="etiqueta">{{ 'ordenDetalle.precioReal' | transloco }}</span>
           <strong>{{ orden().precioReal | dinero }}</strong>
         </div>
         <div class="metrica">
-          <span class="etiqueta">Cantidad ejecutada</span>
-          <strong>{{ orden().cantidadEjecutada }} de {{ orden().cantidadTotal }}</strong>
+          <span class="etiqueta">{{ 'ordenDetalle.cantidadEjecutada' | transloco }}</span>
+          <strong>{{
+            'ordenDetalle.deTotal'
+              | transloco: { n: orden().cantidadEjecutada, total: orden().cantidadTotal }
+          }}</strong>
         </div>
         <div class="metrica">
-          <span class="etiqueta">Comisión liquidada</span>
+          <span class="etiqueta">{{ 'ordenDetalle.comisionLiquidada' | transloco }}</span>
           <strong>{{ orden().comision | dinero }}</strong>
         </div>
         <div class="metrica">
-          <span class="etiqueta">Total debitado</span>
+          <span class="etiqueta">{{ 'ordenDetalle.totalDebitado' | transloco }}</span>
           <strong>{{ orden().total | dinero }}</strong>
         </div>
       </div>
@@ -106,16 +120,16 @@ const VARIANTES = [
 
     <section class="variantes" audRevelar>
       <div class="titulo-variantes">
-        <h2>Variantes y alternativas de ejecución</h2>
-        <p class="texto-suave">Escenarios que puede presentar una orden según el mercado.</p>
+        <h2>{{ 'ordenDetalle.variantes' | transloco }}</h2>
+        <p class="texto-suave">{{ 'ordenDetalle.escenarios' | transloco }}</p>
       </div>
       <div class="cuadricula-variantes">
         @for (v of variantes; track v.titulo) {
           <article class="tarjeta variante" audFocoLuz>
-            <span class="pastilla" [class]="'pastilla--' + v.tono">{{ v.titulo }}</span>
-            <h3>{{ v.titulo }}</h3>
-            <p>{{ v.descripcion }}</p>
-            <p class="nota texto-suave">{{ v.nota }}</p>
+            <span class="pastilla" [class]="'pastilla--' + v.tono">{{ v.titulo | transloco }}</span>
+            <h3>{{ v.titulo | transloco }}</h3>
+            <p>{{ v.descripcion | transloco }}</p>
+            <p class="nota texto-suave">{{ v.nota | transloco }}</p>
           </article>
         }
       </div>

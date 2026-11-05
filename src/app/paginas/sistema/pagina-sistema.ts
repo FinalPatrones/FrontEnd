@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
@@ -6,7 +7,7 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
 
 @Component({
   selector: 'aud-pagina-sistema',
-  imports: [Fondo, Revelar, RouterLink],
+  imports: [TranslocoPipe, Fondo, Revelar, RouterLink],
   template: `
     <aud-fondo />
     <header class="cabecera">
@@ -21,21 +22,21 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
     <section class="contenido">
       <div class="tarjeta error-contenedor" audRevelar>
         <div class="codigo">{{ codigo() }}</div>
-        <h1>{{ titulo() }}</h1>
+        <h1>{{ titulo() | transloco }}</h1>
         <p class="mensaje">
-          {{
-            mensaje() || 'La dirección no existe o fue movida. Revisa el enlace o vuelve al inicio.'
-          }}
+          {{ mensaje() || 'sistema.mensajePorDefecto' | transloco }}
         </p>
         @if (codigo() === '401') {
           <a
             class="boton boton--primario"
             routerLink="/login"
             [queryParams]="{ destino: destino() }"
-            >Iniciar sesión</a
+            >{{ 'sistema.iniciarSesion' | transloco }}</a
           >
         } @else {
-          <a class="boton boton--primario" [routerLink]="inicio()">Volver al inicio</a>
+          <a class="boton boton--primario" [routerLink]="inicio()">{{
+            'sistema.volverInicio' | transloco
+          }}</a>
         }
       </div>
     </section>
@@ -129,7 +130,7 @@ import { RUTA_INICIAL, Sesion } from '../../core/sesion';
 })
 export class PaginaSistema {
   readonly codigo = input('404');
-  readonly titulo = input('No encontramos esta página');
+  readonly titulo = input('sistema.noEncontrada.titulo');
   readonly mensaje = input('');
   readonly destino = input<string>();
 
