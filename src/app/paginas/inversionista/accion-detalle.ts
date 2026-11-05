@@ -68,7 +68,6 @@ function generarVelas(
   const azar = generadorSemilla(`${ticker}:${rango}`);
   const cantidad = config.cantidad;
   
-  // Validación de seguridad para evitar errores cuando cierreAnterior sea null
   const cierreAnteriorSeguro = cierreAnterior ?? precioActual;
   const inicio = rango === '1D' ? cierreAnteriorSeguro : precioActual * config.inicio;
   
@@ -165,8 +164,18 @@ function construirGrafica(velas: Vela[]): Grafica {
   selector: 'aud-accion-detalle',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './accion-detalle.component.html' // Ajusta según tu ruta de HTML si usas archivo externo
+  template: `
+    <div class="contenedor-detalle">
+      <!-- Contenido del detalle de la acción -->
+    </div>
+  `,
+  styles: [`
+    .contenedor-detalle { padding: 24px; }
+  `]
 })
 export class AccionDetalleComponent {
   // Lógica principal de tu componente
 }
+
+// Exportamos un alias para que coincida exactamente con lo que app.routes.ts requiere (`AccionDetalle`)
+export { AccionDetalleComponent as AccionDetalle };
