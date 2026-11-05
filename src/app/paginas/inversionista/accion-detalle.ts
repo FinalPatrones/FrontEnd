@@ -1,3 +1,9 @@
+function etiquetasRango(rango: Rango, cantidad: number): string[] {
+  const hoy = new Date();
+  const formato = new Intl.DateTimeFormat('es-ES', {
+    day: '2-digit',
+    month: 'short',
+  });
   return Array.from({ length: cantidad }, (_, i) => {
     const fecha = new Date(hoy);
     const diasAtras = rango === '1M' ? cantidad - 1 - i : (cantidad - 1 - i) * 7;
@@ -10,12 +16,16 @@ function generarVelas(
   ticker: string,
   rango: Rango,
   precioActual: number,
-  cierreAnterior: number,
+  cierreAnterior: number | null, // Permitimos null si viene así desde la interfaz
 ): Vela[] {
   const config = CONFIG_RANGOS[rango];
   const azar = generadorSemilla(`${ticker}:${rango}`);
   const cantidad = config.cantidad;
-  const inicio = rango === '1D' ? cierreAnterior : precioActual * config.inicio;
+  
+  // Solución al error de cierreAnterior posiblemente null (Línea 719)
+  const cierreAnteriorSeguro = cierreAnterior ?? precioActual;
+  const inicio = rango === '1D' ? cierreAnteriorSeguro : precioActual * config.inicio;
+  
   const etiquetas = etiquetasRango(rango, cantidad);
   const volumenBase = 52_300_000 / cantidad;
   const velas: Vela[] = [];
