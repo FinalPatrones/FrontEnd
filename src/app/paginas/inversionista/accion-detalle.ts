@@ -193,28 +193,34 @@ const ORDENES_DEMO: OrdenActiva[] = [
         <div class="precio-principal">
           <span class="etiqueta">Precio actual</span>
           <div class="precio">{{ c.precio | dinero }}</div>
-          <div
-            class="variacion"
-            [class.positivo]="variacion() >= 0"
-            [class.negativo]="variacion() < 0"
-          >
-            {{ variacion() >= 0 ? '+' : '' }}{{ variacion() | number: '1.2-2' }} ({{
-              variacionPct() >= 0 ? '+' : ''
-            }}{{ variacionPct() | number: '1.2-2' }} %) hoy
-          </div>
+          @if (variacion() !== null && variacionPct() !== null) {
+            <div
+              class="variacion"
+              [class.positivo]="variacion()! >= 0"
+              [class.negativo]="variacion()! < 0"
+            >
+              {{ variacion()! >= 0 ? '+' : '' }}{{ variacion()! | number: '1.2-2' }} ({{
+                variacionPct()! >= 0 ? '+' : ''
+              }}{{ variacionPct()! | number: '1.2-2' }} %) hoy
+            </div>
+          } @else {
+            <div class="variacion texto-suave">Variación no disponible</div>
+          }
         </div>
         <div class="metricas-mercado">
           <div class="metrica">
             <span class="etiqueta">Bid</span>
-            <strong>{{ c.bid | dinero }}</strong>
+            <strong>{{ c.bid !== null ? (c.bid | dinero) : 'No disponible' }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Ask</span>
-            <strong>{{ c.ask | dinero }}</strong>
+            <strong>{{ c.ask !== null ? (c.ask | dinero) : 'No disponible' }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Spread</span>
-            <strong>{{ spread() | number: '1.2-2' }}</strong>
+            <strong>{{
+              spread() !== null ? (spread() | number: '1.2-2') : 'No disponible'
+            }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">Volumen</span>
@@ -320,9 +326,15 @@ const ORDENES_DEMO: OrdenActiva[] = [
               </div>
               <div>
                 <span class="etiqueta">Cierre anterior</span>
-                <strong>{{ c.cierreAnterior | dinero }}</strong>
+                <strong>{{
+                  c.cierreAnterior !== null ? (c.cierreAnterior | dinero) : 'No disponible'
+                }}</strong>
               </div>
             </div>
+          } @else {
+            <p class="texto-suave">
+              No hay datos suficientes para construir la gráfica de este periodo.
+            </p>
           }
         </section>
 
@@ -714,17 +726,34 @@ export class AccionDetalle {
     );
   });
   protected readonly nombreRango = computed(() => NOMBRES_RANGO[this.rango()]);
-  protected readonly variacion = computed(() => {
+  protected readonly variacion = computed<number | null>(() => {
     const c = this.cotizacion();
-    return c ? c.precio - c.cierreAnterior : 0;
+
+    if (!c || c.cierreAnterior === null) {
+      return null;
+    }
+
+    return c.precio - c.cierreAnterior;
   });
-  protected readonly variacionPct = computed(() => {
+
+  protected readonly variacionPct = computed<number | null>(() => {
     const c = this.cotizacion();
-    return c && c.cierreAnterior ? ((c.precio - c.cierreAnterior) / c.cierreAnterior) * 100 : 0;
+
+    if (!c || c.cierreAnterior === null || c.cierreAnterior === 0) {
+      return null;
+    }
+
+    return ((c.precio - c.cierreAnterior) / c.cierreAnterior) * 100;
   });
-  protected readonly spread = computed(() => {
+
+  protected readonly spread = computed<number | null>(() => {
     const c = this.cotizacion();
-    return c ? c.ask - c.bid : 0;
+
+    if (!c || c.ask === null || c.bid === null) {
+      return null;
+    }
+
+    return c.ask - c.bid;
   });
   protected readonly horaDato = computed(() => {
     const c = this.cotizacion();
@@ -732,9 +761,10 @@ export class AccionDetalle {
   });
   protected readonly grafica = computed<Grafica | null>(() => {
     const c = this.cotizacion();
-    if (!c) {
+    if (!c || c.cierreAnterior === null) {
       return null;
     }
+
     const velas = generarVelas(c.ticker, this.rango(), c.precio, c.cierreAnterior);
     return construirGrafica(velas);
   });
