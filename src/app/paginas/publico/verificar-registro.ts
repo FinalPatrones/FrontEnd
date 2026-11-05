@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
@@ -14,47 +15,52 @@ import { esCorreo } from '../../core/validacion';
  */
 @Component({
   selector: 'aud-verificar-registro',
-  imports: [FormsModule, RouterLink, Revelar],
+  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar],
   template: `
     <section class="tarjeta formulario" audRevelar>
-      <h1>Verifica tu {{ contacto() }}</h1>
+      <h1>
+        {{
+          (contacto() === 'correo' ? 'verificar.tituloCorreo' : 'verificar.tituloTelefono')
+            | transloco
+        }}
+      </h1>
       @if (aviso()) {
-        <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
+        <div class="aviso aviso--exito" role="status">{{ aviso()! | transloco }}</div>
       }
       @if (error()) {
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
       @if (autenticacion.verificacion(); as v) {
         @if (v.destino && v.enviado) {
           <p>
-            Te enviamos un código por <strong>{{ canal() }}</strong> {{ preposicion() }}
+            {{ 'mfa.enviamosPor' | transloco }} <strong>{{ canal() | transloco }}</strong>
+            {{ preposicion() | transloco }}
             <strong>{{ v.destino }}</strong
             >.
             @if (restante() > 0) {
-              <span class="texto-suave">Vence en {{ reloj() }}.</span>
+              <span class="texto-suave">{{ 'mfa.vence' | transloco: { tiempo: reloj() } }}</span>
             }
           </p>
         } @else if (v.destino) {
           <p>
-            Tu cuenta quedó creada, pero no pudimos enviar el código {{ preposicion() }}
+            {{ 'verificar.noEnviado' | transloco }} {{ preposicion() | transloco }}
             <strong>{{ v.destino }}</strong
-            >. Pide uno nuevo.
+            >. {{ 'verificar.pideNuevo' | transloco }}
           </p>
         } @else {
           <p>
-            Tu cuenta <strong>{{ v.correo }}</strong> aún no está verificada. Pide un código para
-            terminar.
+            {{ 'verificar.tuCuenta' | transloco }} <strong>{{ v.correo }}</strong>
+            {{ 'verificar.sinVerificar' | transloco }}
           </p>
         }
         @if (v.canal === 'whatsapp') {
           <p class="texto-suave">
-            Mientras Twilio esté en modo sandbox, el mensaje solo llega si tu número está unido al
-            sandbox de WhatsApp de Acciones UD.
+            {{ 'mfa.sandbox' | transloco }}
           </p>
         }
         <form (ngSubmit)="verificar()">
           <label>
-            <span class="etiqueta">Código de verificación</span>
+            <span class="etiqueta">{{ 'mfa.codigo' | transloco }}</span>
             <input
               name="codigo"
               [(ngModel)]="codigo"
@@ -71,20 +77,20 @@ import { esCorreo } from '../../core/validacion';
             type="submit"
             [disabled]="enviando() || !codigoValido()"
           >
-            {{ enviando() ? 'Verificando…' : 'Verificar' }}
+            {{ (enviando() ? 'mfa.verificando' : 'mfa.verificar') | transloco }}
           </button>
         </form>
         <p class="texto-suave">
-          ¿No te llegó?
+          {{ 'mfa.noLlego' | transloco }}
           <button class="enlace" type="button" (click)="reenviar()" [disabled]="reenviando()">
-            {{ reenviando() ? 'Enviando…' : 'Enviar un código nuevo' }}
+            {{ (reenviando() ? 'mfa.enviando' : 'mfa.enviarNuevo') | transloco }}
           </button>
         </p>
       } @else {
-        <p>Escribe el correo con el que te registraste y te enviamos un código nuevo.</p>
+        <p>{{ 'verificar.escribeCorreo' | transloco }}</p>
         <form (ngSubmit)="empezarConCorreo()">
           <label>
-            <span class="etiqueta">Correo</span>
+            <span class="etiqueta">{{ 'verificar.correo' | transloco }}</span>
             <input
               name="correoVerificacion"
               type="email"
@@ -94,11 +100,14 @@ import { esCorreo } from '../../core/validacion';
             />
           </label>
           <button class="boton boton--primario" type="submit" [disabled]="!correoValido()">
-            Enviarme un código
+            {{ 'verificar.enviarme' | transloco }}
           </button>
         </form>
       }
-      <p class="texto-suave">¿Ya la verificaste? <a routerLink="/login">Inicia sesión</a></p>
+      <p class="texto-suave">
+        {{ 'verificar.yaVerificaste' | transloco }}
+        <a routerLink="/login">{{ 'registro.iniciaSesion' | transloco }}</a>
+      </p>
     </section>
   `,
   styles: `
@@ -119,6 +128,7 @@ export class VerificarRegistro implements OnInit, OnDestroy {
 
   protected readonly autenticacion = inject(Autenticacion);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly codigo = signal('');
   protected readonly correoEscrito = signal('');
@@ -186,14 +196,10 @@ export class VerificarRegistro implements OnInit, OnDestroy {
         if (problema.estado === 401 && problema.intentosRestantes !== undefined) {
           const n = problema.intentosRestantes;
           this.error.set(
-            `Código incorrecto. Te ${n === 1 ? 'queda 1 intento' : `quedan ${n} intentos`}.`,
+            this.transloco.translate(n === 1 ? 'mfa.incorrecto1' : 'mfa.incorrecto', { n }),
           );
         } else if (problema.estado === 401 || problema.estado === 429) {
-          this.error.set(
-            problema.estado === 429
-              ? 'Agotaste los intentos para este código. Pide uno nuevo.'
-              : 'El código venció o ya se usó. Pide uno nuevo.',
-          );
+          this.error.set(problema.estado === 429 ? 'verificar.agotaste' : 'verificar.vencio');
         } else {
           this.error.set(problema.mensaje);
         }
@@ -209,16 +215,12 @@ export class VerificarRegistro implements OnInit, OnDestroy {
       next: () => {
         this.reenviando.set(false);
         // ms01 no dice si la cuenta existe: el mensaje es el mismo en ambos casos.
-        this.aviso.set('Si la cuenta está pendiente de verificar, te enviamos un código nuevo.');
+        this.aviso.set('verificar.reenviado');
       },
       error: (e: unknown) => {
         this.reenviando.set(false);
         const problema = errorDeAutenticacion(e);
-        this.error.set(
-          problema.estado === 429
-            ? 'Ya te enviamos varios códigos. Espera unos minutos antes de pedir otro.'
-            : problema.mensaje,
-        );
+        this.error.set(problema.estado === 429 ? 'verificar.varios' : problema.mensaje);
       },
     });
   }

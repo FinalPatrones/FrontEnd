@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { Idioma } from '../../core/idioma';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { CatalogoMercados, EventoCalendario } from '../../core/catalogo-mercados';
@@ -27,47 +29,49 @@ type Codigo = 'NYSE' | 'NASDAQ';
 @Component({
   selector: 'aud-mercados-inversionista',
   standalone: true,
-  imports: [RouterLink, FormsModule, FocoLuz, Revelar],
+  imports: [TranslocoPipe, RouterLink, FormsModule, FocoLuz, Revelar],
   template: `
     <div class="encabezado" audRevelar>
       <div>
-        <h1>Mercados</h1>
-        <p class="texto-suave">Catálogo de acciones de NYSE y NASDAQ</p>
+        <h1>{{ 'mercados.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'mercados.subtitulo' | transloco }}</p>
       </div>
     </div>
 
     @if (cargandoMercados()) {
-      <p class="texto-suave" aria-live="polite">Cargando mercados…</p>
+      <p class="texto-suave" aria-live="polite">{{ 'mercados.cargandoMercados' | transloco }}</p>
     } @else if (errorMercados()) {
       <div class="aviso-error" role="alert">
-        {{ errorMercados() }}
-        <button class="boton boton--texto" type="button" (click)="recargar()">Reintentar</button>
+        {{ errorMercados() | transloco }}
+        <button class="boton boton--texto" type="button" (click)="recargar()">
+          {{ 'mercados.reintentar' | transloco }}
+        </button>
       </div>
     } @else {
       @let m = mercadoSeleccionado();
 
       <div class="metricas" audRevelar>
         <div class="tarjeta-metrica" audFocoLuz>
-          <div class="metrica-etiqueta">Zona horaria</div>
+          <div class="metrica-etiqueta">{{ 'mercados.zona' | transloco }}</div>
           <div class="metrica-valor">{{ m ? m.zonaHoraria : '—' }}</div>
         </div>
         <div class="tarjeta-metrica" audFocoLuz>
-          <div class="metrica-etiqueta">Horario regular</div>
+          <div class="metrica-etiqueta">{{ 'mercados.horario' | transloco }}</div>
           <div class="metrica-valor">{{ m ? m.apertura + ' – ' + m.cierre + ' ET' : '—' }}</div>
         </div>
         <div class="tarjeta-metrica" audFocoLuz>
-          <div class="metrica-etiqueta">Estado</div>
+          <div class="metrica-etiqueta">{{ 'mercados.estado' | transloco }}</div>
           <div
             class="metrica-valor"
             [class.metrica-valor--abierto]="m?.estado === 'abierto'"
             [class.metrica-valor--cerrado]="m?.estado === 'cerrado'"
           >
-            {{ m?.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+            {{ (m?.estado === 'abierto' ? 'comun.abierto' : 'comun.cerrado') | transloco }}
           </div>
         </div>
         <div class="tarjeta-metrica" audFocoLuz>
-          <div class="metrica-etiqueta">Precios</div>
-          <div class="metrica-valor">{{ etiquetaPrecios() }}</div>
+          <div class="metrica-etiqueta">{{ 'mercados.precios' | transloco }}</div>
+          <div class="metrica-valor">{{ etiquetaPrecios() | transloco }}</div>
         </div>
       </div>
 
@@ -88,7 +92,7 @@ type Codigo = 'NYSE' | 'NASDAQ';
         <input
           class="input-busqueda"
           type="text"
-          placeholder="Código o nombre de la empresa..."
+          [placeholder]="'mercados.buscar' | transloco"
           [ngModel]="busqueda()"
           (ngModelChange)="busqueda.set($event)"
         />
@@ -97,31 +101,31 @@ type Codigo = 'NYSE' | 'NASDAQ';
           [ngModel]="sectorFiltro()"
           (ngModelChange)="sectorFiltro.set($event)"
         >
-          <option value="Todos">Todos los sectores</option>
+          <option value="Todos">{{ 'mercados.todosSectores' | transloco }}</option>
           @for (s of sectores(); track s) {
-            <option [value]="s">{{ s }}</option>
+            <option [value]="s">{{ s | transloco }}</option>
           }
         </select>
         <button class="boton boton--texto" type="button" (click)="limpiarFiltros()">
-          Limpiar filtros
+          {{ 'mercados.limpiar' | transloco }}
         </button>
       </div>
 
       @if (cargandoAcciones()) {
-        <p class="texto-suave" aria-live="polite">Cargando acciones…</p>
+        <p class="texto-suave" aria-live="polite">{{ 'mercados.cargandoAcciones' | transloco }}</p>
       } @else if (errorAcciones()) {
-        <div class="aviso-error" role="alert">{{ errorAcciones() }}</div>
+        <div class="aviso-error" role="alert">{{ errorAcciones() | transloco }}</div>
       } @else {
         <div class="tabla-contenedor" audRevelar>
           <table class="tabla">
             <thead>
               <tr>
-                <th>Acción</th>
-                <th>Sector</th>
-                <th class="num">Precio</th>
-                <th class="num">Variación</th>
-                <th class="num">Volumen</th>
-                <th class="num">Capitalización</th>
+                <th>{{ 'mercados.accion' | transloco }}</th>
+                <th>{{ 'mercados.sector' | transloco }}</th>
+                <th class="num">{{ 'mercados.precio' | transloco }}</th>
+                <th class="num">{{ 'mercados.variacion' | transloco }}</th>
+                <th class="num">{{ 'mercados.volumen' | transloco }}</th>
+                <th class="num">{{ 'mercados.capitalizacion' | transloco }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -134,7 +138,7 @@ type Codigo = 'NYSE' | 'NASDAQ';
                       <div class="empresa-nombre texto-suave">{{ accion.empresa }}</div>
                     </div>
                   </td>
-                  <td class="texto-suave">{{ accion.sectorNombre }}</td>
+                  <td class="texto-suave">{{ accion.sectorNombre | transloco }}</td>
                   <td class="num precio">{{ formatearPrecio(accion.precio) }}</td>
                   <td
                     class="num variacion"
@@ -163,14 +167,14 @@ type Codigo = 'NYSE' | 'NASDAQ';
                       class="boton boton--primario"
                       [routerLink]="['/app/operar']"
                       [queryParams]="{ ticker: accion.ticker, lado: 'compra' }"
-                      >Operar</a
+                      >{{ 'mercados.operar' | transloco }}</a
                     >
                   </td>
                 </tr>
               } @empty {
                 <tr>
                   <td colspan="7" class="texto-suave vacio">
-                    No hay acciones que coincidan con el filtro.
+                    {{ 'mercados.sinAcciones' | transloco }}
                   </td>
                 </tr>
               }
@@ -180,17 +184,17 @@ type Codigo = 'NYSE' | 'NASDAQ';
       }
 
       <section class="seccion-calendario" audRevelar>
-        <h2>Calendario de feriados y horarios especiales</h2>
+        <h2>{{ 'mercados.calendario' | transloco }}</h2>
         @if (feriados().length === 0) {
-          <p class="texto-suave">Sin feriados ni horarios especiales registrados.</p>
+          <p class="texto-suave">{{ 'mercados.sinFeriados' | transloco }}</p>
         } @else {
           <div class="tabla-contenedor">
             <table class="tabla tabla-calendario">
               <thead>
                 <tr>
-                  <th>Fecha</th>
-                  <th>Evento</th>
-                  <th>Horario</th>
+                  <th>{{ 'mercados.fecha' | transloco }}</th>
+                  <th>{{ 'mercados.evento' | transloco }}</th>
+                  <th>{{ 'mercados.horarioCol' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +202,7 @@ type Codigo = 'NYSE' | 'NASDAQ';
                   <tr>
                     <td>{{ feriado.fecha }}</td>
                     <td>{{ feriado.evento }}</td>
-                    <td class="texto-suave">{{ feriado.horario }}</td>
+                    <td class="texto-suave">{{ feriado.horario | transloco }}</td>
                   </tr>
                 }
               </tbody>
@@ -210,8 +214,7 @@ type Codigo = 'NYSE' | 'NASDAQ';
       <footer class="pie-pagina">
         <div class="pie-notas">
           <p class="texto-suave">
-            El catálogo y el estado del mercado vienen de ms02; el precio, el volumen y la
-            capitalización, de ms03. LSE, TSE y ASX dependen de la decisión de alcance (PV-01).
+            {{ 'mercados.nota' | transloco }}
           </p>
         </div>
       </footer>
@@ -458,6 +461,8 @@ type Codigo = 'NYSE' | 'NASDAQ';
 })
 export class MercadosInversionista {
   private readonly catalogo = inject(CatalogoMercados);
+  private readonly idioma = inject(Idioma);
+  private readonly transloco = inject(TranslocoService);
   private readonly cotizaciones = inject(CotizacionesApi);
 
   protected readonly mercados = signal<Mercado[]>([]);
@@ -502,7 +507,7 @@ export class MercadosInversionista {
   });
 
   protected readonly etiquetaPrecios = computed(() =>
-    this.hayPrecios() ? 'En tiempo real (ms03)' : 'No disponibles',
+    this.hayPrecios() ? 'mercados.tiempoReal' : 'mercados.noDisponibles',
   );
 
   constructor() {
@@ -518,7 +523,7 @@ export class MercadosInversionista {
       .subscribe((lista) => {
         this.cargandoMercados.set(false);
         if (lista === null) {
-          this.errorMercados.set('No se pudieron cargar los mercados. Inténtalo de nuevo.');
+          this.errorMercados.set('mercados.errorMercados');
           return;
         }
         this.mercados.set(lista);
@@ -561,7 +566,7 @@ export class MercadosInversionista {
         if (lista === null) {
           this.cargandoAcciones.set(false);
           this.acciones.set([]);
-          this.errorAcciones.set('No se pudieron cargar las acciones de este mercado.');
+          this.errorAcciones.set('mercados.errorAcciones');
           return;
         }
         // Se muestran las acciones de inmediato (ms02); los precios de ms03
@@ -604,7 +609,7 @@ export class MercadosInversionista {
   }
 
   formatearVolumen(valor: number | null): string {
-    return valor == null ? '—' : valor.toLocaleString('es-CO');
+    return valor == null ? '—' : valor.toLocaleString(this.idioma.locale());
   }
 
   formatearCapitalizacion(valor: number | null): string {
@@ -612,12 +617,21 @@ export class MercadosInversionista {
       return '—';
     }
     if (valor >= 1_000_000_000_000) {
-      return 'USD ' + (valor / 1_000_000_000_000).toFixed(2) + ' bill.';
+      return this.cifra(valor / 1_000_000_000_000, 'mercados.billones');
     }
     if (valor >= 1_000_000_000) {
-      return 'USD ' + (valor / 1_000_000_000).toFixed(2) + ' mil mill.';
+      return this.cifra(valor / 1_000_000_000, 'mercados.milMillones');
     }
-    return 'USD ' + (valor / 1_000_000).toFixed(2) + ' mill.';
+    return this.cifra(valor / 1_000_000, 'mercados.millones');
+  }
+
+  /** "USD 3,52 bill." / "USD 3.52 T". */
+  private cifra(valor: number, unidad: string): string {
+    const numero = valor.toLocaleString(this.idioma.locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `USD ${numero} ${this.transloco.translate(unidad)}`;
   }
 }
 

@@ -89,8 +89,13 @@ describe('CatalogoMercados', () => {
     });
 
     expect(acciones).toEqual([
-      { ticker: 'AAPL', empresa: 'Apple Inc.', sector: 'TECNOLOGIA', sectorNombre: 'Tecnología' },
-      { ticker: 'AMGN', empresa: 'Amgen Inc.', sector: 'SALUD', sectorNombre: 'Salud' },
+      {
+        ticker: 'AAPL',
+        empresa: 'Apple Inc.',
+        sector: 'TECNOLOGIA',
+        sectorNombre: 'sectorMs02.TECNOLOGIA',
+      },
+      { ticker: 'AMGN', empresa: 'Amgen Inc.', sector: 'SALUD', sectorNombre: 'sectorMs02.SALUD' },
     ]);
   });
 
@@ -129,7 +134,7 @@ describe('CatalogoMercados', () => {
       actualizado: '2026-11-02T00:00:00Z',
     });
     expect(eventos).toEqual([
-      { fecha: '2026-11-26', evento: 'Día de Acción de Gracias', horario: 'Cerrado' },
+      { fecha: '2026-11-26', evento: 'Día de Acción de Gracias', horario: 'comun.cerrado' },
       { fecha: '2026-11-27', evento: 'Cierre temprano', horario: '09:30 – 13:00 ET' },
     ]);
   });
@@ -137,8 +142,8 @@ describe('CatalogoMercados', () => {
 
 describe('nombreSector', () => {
   it('traduce los códigos conocidos y deja pasar los desconocidos', () => {
-    expect(nombreSector('FINANCIERO')).toBe('Financiero');
-    expect(nombreSector('ENERGIA')).toBe('Energía');
+    expect(nombreSector('FINANCIERO')).toBe('sectorMs02.FINANCIERO');
+    expect(nombreSector('ENERGIA')).toBe('sectorMs02.ENERGIA');
     expect(nombreSector('OTRO')).toBe('OTRO');
   });
 });

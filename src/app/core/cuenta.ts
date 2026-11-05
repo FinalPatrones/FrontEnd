@@ -69,58 +69,59 @@ export interface PreferenciasVisualizacion {
 
 /** Los ocho eventos de ms01 en el orden de la matriz de UI-INV-23. */
 export const EVENTOS_NOTIFICACION: Opcion<EventoNotificable>[] = [
-  { codigo: 'ORDEN_EJECUTADA', nombre: 'Orden ejecutada' },
-  { codigo: 'ORDEN_RECHAZADA', nombre: 'Orden rechazada' },
-  { codigo: 'ORDEN_CANCELADA', nombre: 'Orden cancelada' },
-  { codigo: 'MERCADO_APERTURA', nombre: 'Apertura del mercado' },
-  { codigo: 'MERCADO_CIERRE', nombre: 'Cierre del mercado' },
-  { codigo: 'SALDO_ACTUALIZADO', nombre: 'Saldo actualizado' },
-  { codigo: 'RESUMEN_DIARIO', nombre: 'Resumen diario' },
-  { codigo: 'ALERTA_PRECIO', nombre: 'Alerta de precio' },
+  { codigo: 'ORDEN_EJECUTADA', nombre: 'cat.evento.ORDEN_EJECUTADA' },
+  { codigo: 'ORDEN_RECHAZADA', nombre: 'cat.evento.ORDEN_RECHAZADA' },
+  { codigo: 'ORDEN_CANCELADA', nombre: 'cat.evento.ORDEN_CANCELADA' },
+  { codigo: 'MERCADO_APERTURA', nombre: 'cat.evento.MERCADO_APERTURA' },
+  { codigo: 'MERCADO_CIERRE', nombre: 'cat.evento.MERCADO_CIERRE' },
+  { codigo: 'SALDO_ACTUALIZADO', nombre: 'cat.evento.SALDO_ACTUALIZADO' },
+  { codigo: 'RESUMEN_DIARIO', nombre: 'cat.evento.RESUMEN_DIARIO' },
+  { codigo: 'ALERTA_PRECIO', nombre: 'cat.evento.ALERTA_PRECIO' },
 ];
 
 export const CANALES_NOTIFICACION: Opcion<CanalNotificacion>[] = [
-  { codigo: 'EMAIL', nombre: 'Correo' },
-  { codigo: 'SMS', nombre: 'SMS' },
-  { codigo: 'WHATSAPP', nombre: 'WhatsApp' },
+  { codigo: 'EMAIL', nombre: 'cat.canal.EMAIL' },
+  { codigo: 'SMS', nombre: 'cat.canal.SMS' },
+  { codigo: 'WHATSAPP', nombre: 'cat.canal.WHATSAPP' },
 ];
 
 export const TIPOS_ORDEN: Opcion<TipoOrden>[] = [
-  { codigo: 'MERCADO', nombre: 'A mercado' },
-  { codigo: 'LIMITE', nombre: 'Límite' },
-  { codigo: 'STOP', nombre: 'Stop' },
-  { codigo: 'STOP_LIMITE', nombre: 'Stop límite' },
+  { codigo: 'MERCADO', nombre: 'cat.tipoOrden.MERCADO' },
+  { codigo: 'LIMITE', nombre: 'cat.tipoOrden.LIMITE' },
+  { codigo: 'STOP', nombre: 'cat.tipoOrden.STOP' },
+  { codigo: 'STOP_LIMITE', nombre: 'cat.tipoOrden.STOP_LIMITE' },
 ];
 
 export const TIPOS_VISTA: Opcion<TipoVista>[] = [
-  { codigo: 'GRAFICO', nombre: 'Gráfico' },
-  { codigo: 'LISTA', nombre: 'Lista' },
+  { codigo: 'GRAFICO', nombre: 'cat.vista.GRAFICO' },
+  { codigo: 'LISTA', nombre: 'cat.vista.LISTA' },
 ];
 
 export const ORDENES_PORTAFOLIO: Opcion<OrdenPortafolio>[] = [
-  { codigo: 'PESO', nombre: 'Peso en el portafolio' },
-  { codigo: 'NOMBRE', nombre: 'Nombre' },
-  { codigo: 'RENDIMIENTO', nombre: 'Rendimiento' },
-  { codigo: 'VALOR', nombre: 'Valor' },
+  { codigo: 'PESO', nombre: 'cat.ordenPortafolio.PESO' },
+  { codigo: 'NOMBRE', nombre: 'cat.ordenPortafolio.NOMBRE' },
+  { codigo: 'RENDIMIENTO', nombre: 'cat.ordenPortafolio.RENDIMIENTO' },
+  { codigo: 'VALOR', nombre: 'cat.ordenPortafolio.VALOR' },
 ];
 
 /** Estados de usuario de ms01 para mostrar. */
 export const ESTADOS_USUARIO: Opcion[] = [
-  { codigo: 'ACTIVO', nombre: 'Activo' },
-  { codigo: 'INACTIVO', nombre: 'Inactivo' },
-  { codigo: 'OPERACIONES_RESTRINGIDAS', nombre: 'Operaciones restringidas' },
-  { codigo: 'PENDIENTE_VERIFICACION', nombre: 'Sin verificar' },
+  { codigo: 'ACTIVO', nombre: 'cat.estadoUsuario.ACTIVO' },
+  { codigo: 'INACTIVO', nombre: 'cat.estadoUsuario.INACTIVO' },
+  { codigo: 'OPERACIONES_RESTRINGIDAS', nombre: 'cat.estadoUsuario.OPERACIONES_RESTRINGIDAS' },
+  { codigo: 'PENDIENTE_VERIFICACION', nombre: 'cat.estadoUsuario.PENDIENTE_VERIFICACION' },
 ];
 
-/** Roles de ms01 para mostrar. */
+/** Roles de ms01 para mostrar (claves de traducción). */
 export const NOMBRES_ROL: Record<string, string> = {
-  INVERSIONISTA: 'Inversionista',
-  COMISIONISTA: 'Comisionista',
-  ADMINISTRADOR: 'Administrador',
-  OFICIAL_CUMPLIMIENTO: 'Oficial de cumplimiento',
-  JUNTA_DIRECTIVA: 'Junta directiva',
+  INVERSIONISTA: 'cat.rol.INVERSIONISTA',
+  COMISIONISTA: 'cat.rol.COMISIONISTA',
+  ADMINISTRADOR: 'cat.rol.ADMINISTRADOR',
+  OFICIAL_CUMPLIMIENTO: 'cat.rol.OFICIAL_CUMPLIMIENTO',
+  JUNTA_DIRECTIVA: 'cat.rol.JUNTA_DIRECTIVA',
 };
 
+/** La clave de traducción de un código (o el código mismo si no está en el catálogo). */
 export function nombreDe(opciones: Opcion[], codigo: string | null | undefined): string {
   return opciones.find((o) => o.codigo === codigo)?.nombre ?? codigo ?? '—';
 }
@@ -220,27 +221,10 @@ export class Cuenta {
   }
 }
 
-/** Título y explicación de cada fase de la cuenta en el custodio. */
-export const TEXTO_FASE: Record<FaseCustodio, { titulo: string; detalle: string }> = {
-  pendiente: {
-    titulo: 'Creando tu cuenta en el bróker…',
-    detalle: 'Enviamos tus datos al custodio (Alpaca). Suele tardar unos segundos.',
-  },
-  'en-proceso': {
-    titulo: 'El bróker está revisando tus datos',
-    detalle: 'Tu cuenta en el custodio está en revisión. Te avisaremos cuando quede lista.',
-  },
-  lista: {
-    titulo: 'Tu cuenta en el bróker está lista',
-    detalle: 'Ya puedes depositar fondos y operar.',
-  },
-  rechazada: {
-    titulo: 'El bróker no aceptó tus datos',
-    detalle:
-      'Revisa que tus datos de identificación sean correctos. La corrección desde la plataforma aún no está disponible: comunícate con soporte.',
-  },
-  cerrada: {
-    titulo: 'Tu cuenta en el bróker está cerrada',
-    detalle: 'Comunícate con soporte para reactivarla.',
-  },
-};
+/** Título y explicación de cada fase de la cuenta en el custodio (claves de traducción). */
+export const TEXTO_FASE = Object.fromEntries(
+  (['pendiente', 'en-proceso', 'lista', 'rechazada', 'cerrada'] as const).map((fase) => [
+    fase,
+    { titulo: `cat.fase.${fase}.titulo`, detalle: `cat.fase.${fase}.detalle` },
+  ]),
+) as Record<FaseCustodio, { titulo: string; detalle: string }>;

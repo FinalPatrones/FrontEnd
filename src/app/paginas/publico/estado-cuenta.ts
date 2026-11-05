@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
@@ -18,40 +19,48 @@ export const CONSULTAS_MAXIMAS = 24;
  */
 @Component({
   selector: 'aud-estado-cuenta',
-  imports: [RouterLink, Revelar],
+  imports: [TranslocoPipe, RouterLink, Revelar],
   template: `
     <section class="tarjeta formulario" audRevelar>
-      <span class="etiqueta">Cuenta en el custodio</span>
+      <span class="etiqueta">{{ 'estadoCuenta.etiqueta' | transloco }}</span>
       @if (!sesion.activa()) {
-        <h1>Tu cuenta quedó creada</h1>
-        <p>Inicia sesión para ver si el bróker ya abrió tu cuenta de inversión.</p>
+        <h1>{{ 'estadoCuenta.creada' | transloco }}</h1>
+        <p>{{ 'estadoCuenta.iniciaParaVer' | transloco }}</p>
         <a class="boton boton--primario" routerLink="/login" [queryParams]="{ destino: ruta }">
-          Iniciar sesión
+          {{ 'estadoCuenta.iniciarSesion' | transloco }}
         </a>
       } @else if (error()) {
-        <h1>No pudimos consultar tu cuenta</h1>
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
-        <button class="boton" type="button" (click)="consultar()">Reintentar</button>
+        <h1>{{ 'estadoCuenta.noPudimos' | transloco }}</h1>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
+        <button class="boton" type="button" (click)="consultar()">
+          {{ 'estadoCuenta.reintentar' | transloco }}
+        </button>
       } @else if (fase(); as f) {
-        <h1>{{ texto(f).titulo }}</h1>
-        <p>{{ texto(f).detalle }}</p>
+        <h1>{{ texto(f).titulo | transloco }}</h1>
+        <p>{{ texto(f).detalle | transloco }}</p>
         @if (esperando()) {
           <p class="texto-suave" role="status">
-            <span class="punto" aria-hidden="true"></span> Consultando de nuevo…
+            <span class="punto" aria-hidden="true"></span>
+            {{ 'estadoCuenta.consultandoNuevo' | transloco }}
           </p>
         } @else if (f === 'pendiente' || f === 'en-proceso') {
           <p class="texto-suave">
-            Sigue en proceso. Puedes entrar a la plataforma mientras tanto; te avisaremos por
-            correo.
+            {{ 'estadoCuenta.enProceso' | transloco }}
           </p>
-          <button class="boton" type="button" (click)="consultar()">Consultar de nuevo</button>
+          <button class="boton" type="button" (click)="consultar()">
+            {{ 'estadoCuenta.consultarNuevo' | transloco }}
+          </button>
         }
         @if (estadoBroker()) {
-          <p class="texto-suave">Estado informado por el bróker: {{ estadoBroker() }}</p>
+          <p class="texto-suave">
+            {{ 'estadoCuenta.estadoBroker' | transloco: { estado: estadoBroker() } }}
+          </p>
         }
-        <a class="boton boton--primario" routerLink="/app/inicio">Ir al inicio</a>
+        <a class="boton boton--primario" routerLink="/app/inicio">{{
+          'estadoCuenta.irInicio' | transloco
+        }}</a>
       } @else {
-        <p class="texto-suave" role="status">Consultando…</p>
+        <p class="texto-suave" role="status">{{ 'estadoCuenta.consultando' | transloco }}</p>
       }
     </section>
   `,

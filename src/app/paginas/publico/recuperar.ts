@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import {
   Autenticacion,
@@ -23,24 +24,24 @@ const ESPERA_REENVIO_MS = 60_000;
  */
 @Component({
   selector: 'aud-recuperar',
-  imports: [FormsModule, RouterLink, Revelar],
+  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar],
   template: `
     <section class="tarjeta formulario" audRevelar>
-      <h1>{{ paso() === 1 ? 'Recuperar contraseña' : 'Nueva contraseña' }}</h1>
+      <h1>{{ (paso() === 1 ? 'recuperar.titulo' : 'recuperar.tituloNueva') | transloco }}</h1>
       @if (aviso()) {
-        <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
+        <div class="aviso aviso--exito" role="status">{{ aviso()! | transloco }}</div>
       }
       @if (error()) {
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
 
       @if (paso() === 1) {
         <p>
-          Escribe el correo de tu cuenta y te enviamos un código para crear una contraseña nueva.
+          {{ 'recuperar.escribeCorreo' | transloco }}
         </p>
         <form (ngSubmit)="pedirCodigo()">
           <label>
-            <span class="etiqueta">Correo</span>
+            <span class="etiqueta">{{ 'recuperar.correo' | transloco }}</span>
             <input
               name="correo"
               type="email"
@@ -54,17 +55,19 @@ const ESPERA_REENVIO_MS = 60_000;
             type="submit"
             [disabled]="enviando() || !correoValido()"
           >
-            {{ enviando() ? 'Enviando…' : 'Enviarme un código' }}
+            {{ (enviando() ? 'mfa.enviando' : 'verificar.enviarme') | transloco }}
           </button>
         </form>
       } @else {
         <p class="texto-suave">
-          Cuenta: <strong>{{ correoActual() }}</strong> ·
-          <button class="enlace" type="button" (click)="cambiarCorreo()">Cambiar</button>
+          {{ 'recuperar.cuenta' | transloco }} <strong>{{ correoActual() }}</strong> ·
+          <button class="enlace" type="button" (click)="cambiarCorreo()">
+            {{ 'recuperar.cambiar' | transloco }}
+          </button>
         </p>
         <form (ngSubmit)="restablecer()">
           <label>
-            <span class="etiqueta">Código</span>
+            <span class="etiqueta">{{ 'recuperar.codigo' | transloco }}</span>
             <input
               name="codigo"
               [(ngModel)]="codigo"
@@ -77,7 +80,7 @@ const ESPERA_REENVIO_MS = 60_000;
             />
           </label>
           <label>
-            <span class="etiqueta">Contraseña nueva</span>
+            <span class="etiqueta">{{ 'recuperar.contrasenaNueva' | transloco }}</span>
             <input
               name="contrasenaNueva"
               type="password"
@@ -87,13 +90,13 @@ const ESPERA_REENVIO_MS = 60_000;
               [class.invalido]="!!errorContrasena()"
             />
             @if (errorContrasena()) {
-              <span class="error-campo">{{ errorContrasena() }}</span>
+              <span class="error-campo">{{ errorContrasena()! | transloco }}</span>
             } @else {
-              <span class="texto-suave">Entre 10 y 72 caracteres, con letras y números.</span>
+              <span class="texto-suave">{{ 'recuperar.reglas' | transloco }}</span>
             }
           </label>
           <label>
-            <span class="etiqueta">Repite la contraseña</span>
+            <span class="etiqueta">{{ 'recuperar.repite' | transloco }}</span>
             <input
               name="confirmacion"
               type="password"
@@ -103,25 +106,27 @@ const ESPERA_REENVIO_MS = 60_000;
               [class.invalido]="confirmacion() !== '' && confirmacion() !== contrasenaNueva()"
             />
             @if (confirmacion() !== '' && confirmacion() !== contrasenaNueva()) {
-              <span class="error-campo">Las contraseñas no coinciden.</span>
+              <span class="error-campo">{{ 'registro.err.confirmacion' | transloco }}</span>
             }
           </label>
           <button class="boton boton--primario" type="submit" [disabled]="enviando() || !listo()">
-            {{ enviando() ? 'Guardando…' : 'Guardar contraseña' }}
+            {{ (enviando() ? 'recuperar.guardando' : 'recuperar.guardar') | transloco }}
           </button>
         </form>
         <p class="texto-suave">
-          ¿No te llegó?
+          {{ 'mfa.noLlego' | transloco }}
           @if (esperaReenvio() > 0) {
-            Podrás pedir otro en {{ esperaReenvio() }} s.
+            {{ 'mfa.podrasPedir' | transloco: { segundos: esperaReenvio() } }}
           } @else {
             <button class="enlace" type="button" (click)="pedirCodigo()" [disabled]="enviando()">
-              Enviar un código nuevo
+              {{ 'mfa.enviarNuevo' | transloco }}
             </button>
           }
         </p>
       }
-      <p class="texto-suave"><a routerLink="/login">Volver a iniciar sesión</a></p>
+      <p class="texto-suave">
+        <a routerLink="/login">{{ 'mfa.volverLogin' | transloco }}</a>
+      </p>
     </section>
   `,
   styles: `
@@ -142,6 +147,7 @@ export class Recuperar implements OnInit, OnDestroy {
 
   private readonly autenticacion = inject(Autenticacion);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly paso = signal<1 | 2>(1);
   protected readonly correoActual = signal('');
@@ -161,7 +167,7 @@ export class Recuperar implements OnInit, OnDestroy {
   protected readonly errorContrasena = computed(() => {
     const valor = this.contrasenaNueva();
     if (valor !== '' && !contrasenaValida(valor)) {
-      return 'Debe tener entre 10 y 72 caracteres, con letras y números.';
+      return 'registro.err.contrasena';
     }
     return this.errorServidorContrasena();
   });
@@ -199,9 +205,7 @@ export class Recuperar implements OnInit, OnDestroy {
         this.enviando.set(false);
         this.paso.set(2);
         this.reenvioPermitidoEn.set(Date.now() + ESPERA_REENVIO_MS);
-        this.aviso.set(
-          'Si el correo pertenece a una cuenta, te enviamos un código. Vence en 5 minutos.',
-        );
+        this.aviso.set('recuperar.enviado');
       },
       error: (e: unknown) => {
         this.enviando.set(false);
@@ -209,7 +213,9 @@ export class Recuperar implements OnInit, OnDestroy {
         if (problema.estado === 429 && problema.reintentarEn) {
           this.reenvioPermitidoEn.set(Date.now() + problema.reintentarEn * 1000);
           this.error.set(
-            `Espera ${duracionEspera(problema.reintentarEn)} antes de pedir otro código.`,
+            this.transloco.translate('mfa.espera', {
+              espera: duracionEspera(problema.reintentarEn),
+            }),
           );
         } else {
           this.error.set(problema.mensaje);
@@ -241,14 +247,10 @@ export class Recuperar implements OnInit, OnDestroy {
           } else if (problema.estado === 401 && problema.intentosRestantes !== undefined) {
             const n = problema.intentosRestantes;
             this.error.set(
-              `Código incorrecto. Te ${n === 1 ? 'queda 1 intento' : `quedan ${n} intentos`}.`,
+              this.transloco.translate(n === 1 ? 'mfa.incorrecto1' : 'mfa.incorrecto', { n }),
             );
           } else if (problema.estado === 401 || problema.estado === 429) {
-            this.error.set(
-              problema.estado === 429
-                ? 'Agotaste los intentos para este código. Pide uno nuevo.'
-                : 'El código venció o ya se usó. Pide uno nuevo.',
-            );
+            this.error.set(problema.estado === 429 ? 'verificar.agotaste' : 'verificar.vencio');
           } else {
             this.error.set(problema.mensaje);
           }

@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
+import { getTranslocoActiveLang, translate } from '../i18n/traducir';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 import { CanalCodigo } from './canales';
 import { Usuario } from './modelos';
@@ -303,18 +304,22 @@ export class Autenticacion implements OnDestroy {
 /** Vigencia del código en ms01 (MS01_MFA_VIGENCIA, 5 min); el 202 del reenvío no la informa. */
 const VIGENCIA_CODIGO_MS = 5 * 60 * 1000;
 
+/** Mensaje propio por estado HTTP (claves de i18n → errores). */
 const MENSAJES: Record<number, string> = {
-  0: 'No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.',
-  429: 'Demasiados intentos. Espera un momento antes de volver a intentarlo.',
-  500: 'Ocurrió un error en el servidor. Inténtalo de nuevo.',
-  502: 'El servicio no está disponible en este momento.',
-  503: 'No pudimos enviar el código de verificación. Inténtalo de nuevo en unos minutos.',
+  0: 'errores.conexion',
+  429: 'errores.demasiados',
+  500: 'errores.servidor',
+  502: 'errores.noDisponible',
+  503: 'errores.codigoNoEnviado',
 };
 
-/** Traduce un error HTTP de ms01 o de inf01 a lo que ve el usuario. */
+/**
+ * Traduce un error HTTP de ms01 o de inf01 a lo que ve el usuario. El `detail` de
+ * ms01 llega en español: en otro idioma se prefiere el mensaje propio del estado.
+ */
 export function errorDeAutenticacion(error: unknown): ErrorAutenticacion {
   if (!(error instanceof HttpErrorResponse)) {
-    return { estado: -1, mensaje: 'Ocurrió un error inesperado.', campos: {} };
+    return { estado: -1, mensaje: translate('errores.inesperado'), campos: {} };
   }
   const cuerpo = (typeof error.error === 'object' && error.error) || {};
   const detalle = typeof cuerpo.detail === 'string' ? cuerpo.detail : undefined;
@@ -327,17 +332,20 @@ export function errorDeAutenticacion(error: unknown): ErrorAutenticacion {
         : undefined;
   return {
     estado: error.status,
-    // 429 lo responde Nginx (límite por IP) sin cuerpo de ms01.
-    mensaje:
-      (error.status !== 429 && detalle) ||
-      MENSAJES[error.status] ||
-      detalle ||
-      'No se pudo completar la solicitud.',
+    mensaje: mensajeDeError(error.status, detalle),
     campos: typeof cuerpo.errores === 'object' && cuerpo.errores ? cuerpo.errores : {},
     intentosRestantes:
       typeof cuerpo.intentosRestantes === 'number' ? cuerpo.intentosRestantes : undefined,
     reintentarEn,
   };
+}
+
+function mensajeDeError(estado: number, detalle: string | undefined): string {
+  const propio = MENSAJES[estado] ? translate(MENSAJES[estado]) : undefined;
+  // 429 lo responde Nginx (límite por IP) sin cuerpo de ms01; en inglés el
+  // detail en español de ms01 cede ante el mensaje propio, si lo hay.
+  const preferido = estado === 429 || getTranslocoActiveLang() !== 'es' ? propio : undefined;
+  return preferido || detalle || propio || translate('errores.solicitud');
 }
 
 /** "45 s", "2 min", "15 min": espera de un 429 para mostrar. */

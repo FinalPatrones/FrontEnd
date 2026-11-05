@@ -1,6 +1,8 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { Numero } from '../../compartido/formato';
 
 interface Alarma {
   nivel: 'Crítica' | 'Media' | 'Baja';
@@ -16,80 +18,98 @@ interface Integracion {
 
 @Component({
   selector: 'aud-inicio-administrador',
-  imports: [RouterLink, FocoLuz, Revelar],
+  imports: [TranslocoPipe, RouterLink, FocoLuz, Numero, Revelar],
   template: `
     <div class="cabecera" audRevelar>
       <div class="cabecera-izq">
-        <h1>Panel de administración</h1>
+        <h1>{{ 'adminInicio.titulo' | transloco }}</h1>
       </div>
       <div class="cabecera-der">
-        <a class="boton" routerLink="/admin/usuarios/nuevo">Nuevo usuario interno</a>
-        <a class="boton boton--primario" routerLink="/admin/mercados/NYSE">Configurar mercado</a>
+        <a class="boton" routerLink="/admin/usuarios/nuevo">{{
+          'adminInicio.nuevoUsuario' | transloco
+        }}</a>
+        <a class="boton boton--primario" routerLink="/admin/mercados/NYSE">{{
+          'adminInicio.configurarMercado' | transloco
+        }}</a>
       </div>
     </div>
 
     <div class="kpi-grid" audRevelar>
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
-          <span class="kpi-titulo">Usuarios activos</span>
+          <span class="kpi-titulo">{{ 'adminInicio.usuariosActivos' | transloco }}</span>
         </div>
-        <div class="kpi-valor">1.284</div>
-        <div class="kpi-variacion kpi-variacion--positiva">+38 esta semana</div>
+        <div class="kpi-valor">{{ 1284 | numero }}</div>
+        <div class="kpi-variacion kpi-variacion--positiva">
+          {{ 'adminInicio.estaSemana' | transloco }}
+        </div>
       </div>
 
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
-          <span class="kpi-titulo">Alarmas abiertas</span>
+          <span class="kpi-titulo">{{ 'adminInicio.alarmasAbiertas' | transloco }}</span>
         </div>
         <div class="kpi-valor">2</div>
-        <div class="kpi-detalle">1 crítica</div>
+        <div class="kpi-detalle">{{ 'adminInicio.unaCritica' | transloco }}</div>
       </div>
 
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
-          <span class="kpi-titulo">Envíos fallidos (DLQ)</span>
+          <span class="kpi-titulo">{{ 'adminInicio.enviosFallidos' | transloco }}</span>
         </div>
         <div class="kpi-valor">7</div>
       </div>
 
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
-          <span class="kpi-titulo">Integraciones</span>
+          <span class="kpi-titulo">{{ 'adminInicio.integraciones' | transloco }}</span>
         </div>
-        <div class="kpi-valor">2 de 3 sanas</div>
-        <div class="kpi-alerta">Proveedor al 38 % de cuota</div>
+        <div class="kpi-valor">{{ 'adminInicio.sanas' | transloco }}</div>
+        <div class="kpi-alerta">{{ 'adminInicio.cuota' | transloco }}</div>
       </div>
     </div>
 
     <div class="secciones-grid" audRevelar>
       <section class="seccion">
         <div class="seccion-header">
-          <h2>Estado de mercados</h2>
+          <h2>{{ 'adminInicio.estadoMercados' | transloco }}</h2>
         </div>
         <div class="tabla-contenedor">
           <table class="tabla">
             <thead>
               <tr>
-                <th>Mercado</th>
-                <th>Estado</th>
-                <th>Próximo evento</th>
+                <th>{{ 'adminInicio.mercado' | transloco }}</th>
+                <th>{{ 'adminInicio.estado' | transloco }}</th>
+                <th>{{ 'adminInicio.proximoEvento' | transloco }}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td class="mercado-nombre">NYSE</td>
-                <td><span class="estado-badge estado-badge--abierto">Abierto</span></td>
-                <td class="texto-suave">Cierre 16:00 ET</td>
+                <td>
+                  <span class="estado-badge estado-badge--abierto">{{
+                    'adminInicio.abierto' | transloco
+                  }}</span>
+                </td>
+                <td class="texto-suave">{{ 'adminInicio.cierre16' | transloco }}</td>
               </tr>
               <tr>
                 <td class="mercado-nombre">NASDAQ</td>
-                <td><span class="estado-badge estado-badge--abierto">Abierto</span></td>
-                <td class="texto-suave">Cierre 16:00 ET</td>
+                <td>
+                  <span class="estado-badge estado-badge--abierto">{{
+                    'adminInicio.abierto' | transloco
+                  }}</span>
+                </td>
+                <td class="texto-suave">{{ 'adminInicio.cierre16' | transloco }}</td>
               </tr>
               <tr>
                 <td class="mercado-nombre">LSE</td>
-                <td><span class="estado-badge estado-badge--cerrado">Cerrado</span></td>
-                <td class="texto-suave">Apertura lun 8:00 GMT</td>
+                <td>
+                  <span class="estado-badge estado-badge--cerrado">{{
+                    'adminInicio.cerrado' | transloco
+                  }}</span>
+                </td>
+                <td class="texto-suave">{{ 'adminInicio.aperturaLun' | transloco }}</td>
               </tr>
             </tbody>
           </table>
@@ -98,8 +118,10 @@ interface Integracion {
 
       <section class="seccion">
         <div class="seccion-header">
-          <h2>Alarmas recientes</h2>
-          <a class="link-ver-todas" routerLink="/admin/alarmas">Ver todas</a>
+          <h2>{{ 'adminInicio.alarmasRecientes' | transloco }}</h2>
+          <a class="link-ver-todas" routerLink="/admin/alarmas">{{
+            'adminInicio.verTodas' | transloco
+          }}</a>
         </div>
         <div class="lista-alarmas">
           @for (alarma of alarmas; track alarma.descripcion) {
@@ -110,9 +132,9 @@ interface Integracion {
                   [class.alarma-nivel--critica]="alarma.nivel === 'Crítica'"
                   [class.alarma-nivel--media]="alarma.nivel === 'Media'"
                 >
-                  {{ alarma.nivel }}
+                  {{ 'adminInicio.niveles.' + alarma.nivel | transloco }}
                 </span>
-                <span class="alarma-desc">{{ alarma.descripcion }}</span>
+                <span class="alarma-desc">{{ alarma.descripcion | transloco }}</span>
               </div>
               <span class="alarma-tiempo texto-suave">{{ alarma.tiempo }}</span>
             </div>
@@ -123,21 +145,23 @@ interface Integracion {
 
     <section class="seccion seccion-completa" audRevelar>
       <div class="seccion-header">
-        <h2>Salud de integraciones</h2>
+        <h2>{{ 'adminInicio.salud' | transloco }}</h2>
       </div>
       <div class="integraciones-grid">
         @for (integracion of integraciones; track integracion.nombre; let i = $index) {
           <div class="integracion-card" audFocoLuz audRevelar [style.--retraso]="i * 70 + 'ms'">
-            <div class="integracion-nombre">{{ integracion.nombre }}</div>
+            <div class="integracion-nombre">{{ integracion.nombre | transloco }}</div>
             <div
               class="integracion-estado"
               [class.integracion-estado--operativo]="integracion.estado === 'Operativo'"
               [class.integracion-estado--degradado]="integracion.estado === 'Degradado'"
             >
-              {{ integracion.estado }}
+              {{ 'adminInicio.estados.' + integracion.estado | transloco }}
             </div>
             @if (integracion.detalle) {
-              <div class="integracion-detalle texto-suave">{{ integracion.detalle }}</div>
+              <div class="integracion-detalle texto-suave">
+                {{ integracion.detalle | transloco }}
+              </div>
             }
           </div>
         }
@@ -390,14 +414,14 @@ interface Integracion {
 })
 export class InicioAdministrador {
   alarmas: Alarma[] = [
-    { nivel: 'Crítica', descripcion: 'ms05 sin respuesta del broker', tiempo: '4 min' },
-    { nivel: 'Media', descripcion: 'Cola de notificaciones > 500', tiempo: '22 min' },
+    { nivel: 'Crítica', descripcion: 'adminInicio.alarmas.broker', tiempo: '4 min' },
+    { nivel: 'Media', descripcion: 'adminInicio.alarmas.cola', tiempo: '22 min' },
   ];
 
   integraciones: Integracion[] = [
     { nombre: 'Broker (Alpaca)', estado: 'Degradado' },
-    { nombre: 'Proveedor de datos', estado: 'Operativo' },
-    { nombre: 'Conexiones WebSocket', estado: 'Operativo', detalle: '812 activas' },
+    { nombre: 'adminInicio.proveedorDatos', estado: 'Operativo' },
+    { nombre: 'adminInicio.websocket', estado: 'Operativo', detalle: 'adminInicio.activas' },
     { nombre: 'Stripe', estado: 'Operativo' },
   ];
 }

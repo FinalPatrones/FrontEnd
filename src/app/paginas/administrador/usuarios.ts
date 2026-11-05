@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { Fecha, Lista } from '../../compartido/formato';
 import {
   Component,
   OnDestroy,
@@ -40,13 +41,15 @@ type Modo = 'roles' | 'estado';
  */
 @Component({
   selector: 'aud-usuarios-administrador',
-  imports: [DatePipe, FormsModule, RouterLink, FocoLuz, NuevoUsuario, Revelar],
+  imports: [TranslocoPipe, Fecha, Lista, FormsModule, RouterLink, FocoLuz, NuevoUsuario, Revelar],
   template: `
     <div class="cabecera" audRevelar>
       <div class="cabecera-izq">
-        <h1>Usuarios internos y roles</h1>
+        <h1>{{ 'usuarios.titulo' | transloco }}</h1>
       </div>
-      <a class="boton boton--texto" routerLink="/admin/usuarios/nuevo">Abrir el alta en página</a>
+      <a class="boton boton--texto" routerLink="/admin/usuarios/nuevo">{{
+        'usuarios.abrirAlta' | transloco
+      }}</a>
     </div>
 
     <div class="filtros" audRevelar>
@@ -54,33 +57,33 @@ type Modo = 'roles' | 'estado';
         class="filtro-input"
         type="search"
         name="texto"
-        placeholder="Nombre o correo"
-        aria-label="Buscar por nombre o correo"
+        [placeholder]="'usuarios.buscarPh' | transloco"
+        [attr.aria-label]="'usuarios.buscarAria' | transloco"
         [ngModel]="texto()"
         (ngModelChange)="buscar($event)"
       />
       <select
         class="filtro-select"
         name="rol"
-        aria-label="Filtrar por rol"
+        [attr.aria-label]="'usuarios.filtrarRol' | transloco"
         [ngModel]="rol()"
         (ngModelChange)="filtrar(rol, $event)"
       >
-        <option value="">Todos los roles</option>
+        <option value="">{{ 'usuarios.todosRoles' | transloco }}</option>
         @for (r of rolesFiltro; track r.codigo) {
-          <option [value]="r.codigo">{{ r.nombre }}</option>
+          <option [value]="r.codigo">{{ r.nombre | transloco }}</option>
         }
       </select>
       <select
         class="filtro-select"
         name="estado"
-        aria-label="Filtrar por estado"
+        [attr.aria-label]="'usuarios.filtrarEstado' | transloco"
         [ngModel]="estado()"
         (ngModelChange)="filtrar(estado, $event)"
       >
-        <option value="">Todos los estados</option>
+        <option value="">{{ 'usuarios.todosEstados' | transloco }}</option>
         @for (e of estadosFiltro; track e.codigo) {
-          <option [value]="e.codigo">{{ e.nombre }}</option>
+          <option [value]="e.codigo">{{ e.nombre | transloco }}</option>
         }
       </select>
     </div>
@@ -88,16 +91,16 @@ type Modo = 'roles' | 'estado';
     <div class="contenido-grid" audRevelar>
       <section class="tabla-seccion">
         @if (errorLista()) {
-          <div class="aviso aviso--error" role="alert">{{ errorLista() }}</div>
+          <div class="aviso aviso--error" role="alert">{{ errorLista()! | transloco }}</div>
         }
         <div class="tabla-contenedor">
           <table class="tabla">
             <thead>
               <tr>
-                <th>Usuario</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th>Acciones</th>
+                <th>{{ 'usuarios.usuario' | transloco }}</th>
+                <th>{{ 'usuarios.rol' | transloco }}</th>
+                <th>{{ 'usuarios.estado' | transloco }}</th>
+                <th>{{ 'usuarios.acciones' | transloco }}</th>
               </tr>
             </thead>
             <tbody>
@@ -108,25 +111,25 @@ type Modo = 'roles' | 'estado';
                       <div class="usuario-nombre">
                         {{ usuario.nombre }} {{ usuario.apellido }}
                         @if (usuario.id === miId()) {
-                          <span class="texto-suave">(tú)</span>
+                          <span class="texto-suave">{{ 'usuarios.tu' | transloco }}</span>
                         }
                       </div>
                       <div class="usuario-correo texto-suave">{{ usuario.correo }}</div>
                     </div>
                   </td>
-                  <td>{{ nombresRoles(usuario.roles) }}</td>
+                  <td>{{ nombresRoles(usuario.roles) | lista }}</td>
                   <td>
                     <span
                       class="estado-badge"
                       [class.estado-badge--activo]="usuario.estado === 'ACTIVO'"
                       [class.estado-badge--inactivo]="usuario.estado !== 'ACTIVO'"
                     >
-                      {{ nombreEstado(usuario.estado) }}
+                      {{ nombreEstado(usuario.estado) | transloco }}
                     </span>
                   </td>
                   <td>
                     @if (usuario.estado === 'PENDIENTE_VERIFICACION') {
-                      <span class="texto-suave">Sin verificar</span>
+                      <span class="texto-suave">{{ 'usuarios.sinVerificar' | transloco }}</span>
                     } @else {
                       <div class="acciones-grupo">
                         <button
@@ -134,14 +137,19 @@ type Modo = 'roles' | 'estado';
                           type="button"
                           (click)="abrir(usuario, 'roles')"
                         >
-                          Cambiar rol
+                          {{ 'usuarios.cambiarRol' | transloco }}
                         </button>
                         <button
                           class="boton boton--texto"
                           type="button"
                           (click)="abrir(usuario, 'estado')"
                         >
-                          {{ usuario.estado === 'ACTIVO' ? 'Desactivar' : 'Cambiar estado' }}
+                          {{
+                            (usuario.estado === 'ACTIVO'
+                              ? 'usuarios.desactivar'
+                              : 'usuarios.cambiarEstado'
+                            ) | transloco
+                          }}
                         </button>
                       </div>
                     }
@@ -150,7 +158,7 @@ type Modo = 'roles' | 'estado';
               } @empty {
                 <tr>
                   <td colspan="4" class="texto-suave">
-                    {{ cargando() ? 'Cargando…' : 'No hay usuarios con esos filtros.' }}
+                    {{ (cargando() ? 'usuarios.cargando' : 'usuarios.sinUsuarios') | transloco }}
                   </td>
                 </tr>
               }
@@ -163,7 +171,7 @@ type Modo = 'roles' | 'estado';
               {{ p.total === 0 ? 0 : p.pagina * p.tamano + 1 }}–{{
                 p.pagina * p.tamano + p.contenido.length
               }}
-              de {{ p.total }}
+              {{ 'usuarios.de' | transloco }} {{ p.total }}
             </span>
             <div class="acciones-grupo">
               <button
@@ -172,7 +180,7 @@ type Modo = 'roles' | 'estado';
                 [disabled]="p.pagina === 0 || cargando()"
                 (click)="irA(p.pagina - 1)"
               >
-                Anterior
+                {{ 'usuarios.anterior' | transloco }}
               </button>
               <button
                 class="boton boton--texto"
@@ -180,32 +188,40 @@ type Modo = 'roles' | 'estado';
                 [disabled]="(p.pagina + 1) * p.tamano >= p.total || cargando()"
                 (click)="irA(p.pagina + 1)"
               >
-                Siguiente
+                {{ 'usuarios.siguiente' | transloco }}
               </button>
             </div>
           </div>
         }
-        <div class="aviso-restriccion">No puedes desactivar al último administrador activo.</div>
+        <div class="aviso-restriccion">{{ 'usuarios.ultimoAdmin' | transloco }}</div>
       </section>
 
       <aside class="formulario-seccion">
         @if (seleccionado(); as u) {
           <div class="formulario-card" audFocoLuz>
-            <h2>{{ modo() === 'roles' ? 'Roles de' : 'Estado de' }} {{ u.nombre }}</h2>
+            <h2>
+              {{
+                (modo() === 'roles' ? 'usuarios.rolesDe' : 'usuarios.estadoDe')
+                  | transloco: { nombre: u.nombre }
+              }}
+            </h2>
             <p class="texto-suave">
-              {{ u.correo }} · desde {{ u.creadoEn | date: 'mediumDate' }}
+              {{ u.correo }} · {{ 'usuarios.desde' | transloco }}
+              {{ u.creadoEn | fecha: 'mediumDate' }}
               @if (u.estadoCambiadoEn) {
-                · estado cambiado el {{ u.estadoCambiadoEn | date: 'mediumDate' }}
+                · {{ 'usuarios.estadoCambiado' | transloco }}
+                {{ u.estadoCambiadoEn | fecha: 'mediumDate' }}
               }
             </p>
             @if (errorEdicion()) {
-              <div class="aviso aviso--error" role="alert">{{ errorEdicion() }}</div>
+              <div class="aviso aviso--error" role="alert">{{ errorEdicion()! | transloco }}</div>
             }
             @if (modo() === 'roles') {
               <form (ngSubmit)="guardarRoles()">
                 @if (u.roles.includes('INVERSIONISTA')) {
                   <label class="casilla">
-                    <input type="checkbox" checked disabled /> Inversionista (nace con el registro)
+                    <input type="checkbox" checked disabled />
+                    {{ 'usuarios.inversionista' | transloco }}
                   </label>
                 }
                 @for (r of rolesInternos; track r.codigo) {
@@ -216,12 +232,12 @@ type Modo = 'roles' | 'estado';
                       [checked]="rolesEdicion().includes(r.codigo)"
                       (change)="alternarRol(r.codigo)"
                     />
-                    {{ r.nombre }}
+                    {{ r.nombre | transloco }}
                   </label>
                 }
                 @if (rolesEdicion().includes('COMISIONISTA')) {
                   <label class="campo">
-                    <span class="campo-etiqueta">Número de certificación</span>
+                    <span class="campo-etiqueta">{{ 'usuarios.numeroCert' | transloco }}</span>
                     <input
                       name="certNumero"
                       class="campo-input"
@@ -230,11 +246,11 @@ type Modo = 'roles' | 'estado';
                     />
                   </label>
                   <label class="campo">
-                    <span class="campo-etiqueta">Entidad</span>
+                    <span class="campo-etiqueta">{{ 'usuarios.entidad' | transloco }}</span>
                     <input name="certEntidad" class="campo-input" [(ngModel)]="certEntidad" />
                   </label>
                   <label class="campo">
-                    <span class="campo-etiqueta">Vigente hasta</span>
+                    <span class="campo-etiqueta">{{ 'usuarios.vigente' | transloco }}</span>
                     <input
                       name="certVigencia"
                       type="date"
@@ -244,13 +260,12 @@ type Modo = 'roles' | 'estado';
                   </label>
                   @if (!certificacionValida()) {
                     <span class="error-campo">
-                      El comisionista necesita una certificación vigente (número de 4 a 40
-                      caracteres, entidad y fecha futura).
+                      {{ 'usuarios.errCert' | transloco }}
                     </span>
                   }
                 }
                 <p class="texto-suave">
-                  Sus sesiones abiertas tomarán los roles nuevos al renovarse.
+                  {{ 'usuarios.sesionesRoles' | transloco }}
                 </p>
                 <div class="acciones-grupo">
                   <button
@@ -258,27 +273,27 @@ type Modo = 'roles' | 'estado';
                     type="submit"
                     [disabled]="guardando() || !rolesValidos()"
                   >
-                    {{ guardando() ? 'Guardando…' : 'Guardar roles' }}
+                    {{ (guardando() ? 'usuarios.guardando' : 'usuarios.guardarRoles') | transloco }}
                   </button>
                   <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
-                    Cancelar
+                    {{ 'usuarios.cancelar' | transloco }}
                   </button>
                 </div>
               </form>
             } @else {
               <form (ngSubmit)="guardarEstado()">
                 <label class="campo">
-                  <span class="campo-etiqueta">Estado nuevo</span>
+                  <span class="campo-etiqueta">{{ 'usuarios.estadoNuevo' | transloco }}</span>
                   <select name="estadoNuevo" class="campo-select" [(ngModel)]="estadoNuevo">
                     @for (e of estadosAsignables; track e.codigo) {
                       <option [value]="e.codigo" [disabled]="e.codigo === u.estado">
-                        {{ e.nombre }}
+                        {{ e.nombre | transloco }}
                       </option>
                     }
                   </select>
                 </label>
                 <label class="campo">
-                  <span class="campo-etiqueta">Motivo (queda en la auditoría)</span>
+                  <span class="campo-etiqueta">{{ 'usuarios.motivo' | transloco }}</span>
                   <textarea
                     name="motivo"
                     class="campo-input"
@@ -286,11 +301,13 @@ type Modo = 'roles' | 'estado';
                     maxlength="300"
                     [(ngModel)]="motivo"
                   ></textarea>
-                  <span class="texto-suave">{{ motivo().trim().length }}/300 · mínimo 5</span>
+                  <span class="texto-suave"
+                    >{{ motivo().trim().length }}/300 · {{ 'usuarios.minimo' | transloco }}</span
+                  >
                 </label>
                 @if (estadoNuevo() === 'INACTIVO') {
                   <p class="texto-suave">
-                    Un usuario inactivo no puede iniciar sesión y se cierran todas sus sesiones.
+                    {{ 'usuarios.inactivoAyuda' | transloco }}
                   </p>
                 }
                 <div class="acciones-grupo">
@@ -299,10 +316,12 @@ type Modo = 'roles' | 'estado';
                     type="submit"
                     [disabled]="guardando() || !estadoValido()"
                   >
-                    {{ guardando() ? 'Guardando…' : 'Cambiar estado' }}
+                    {{
+                      (guardando() ? 'usuarios.guardando' : 'usuarios.cambiarEstado') | transloco
+                    }}
                   </button>
                   <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
-                    Cancelar
+                    {{ 'usuarios.cancelar' | transloco }}
                   </button>
                 </div>
               </form>
@@ -310,7 +329,7 @@ type Modo = 'roles' | 'estado';
           </div>
         } @else {
           @if (avisoEdicion()) {
-            <div class="aviso aviso--exito" role="status">{{ avisoEdicion() }}</div>
+            <div class="aviso aviso--exito" role="status">{{ avisoEdicion()! | transloco }}</div>
           }
           <aud-nuevo-usuario (alCrear)="cargar()" />
         }
@@ -555,6 +574,7 @@ type Modo = 'roles' | 'estado';
 })
 export class UsuariosAdministrador implements OnInit, OnDestroy {
   private readonly administracion = inject(Administracion);
+  private readonly transloco = inject(TranslocoService);
   private readonly sesion = inject(Sesion);
 
   protected readonly rolesFiltro = Object.entries(NOMBRES_ROL).map(([codigo, nombre]) => ({
@@ -617,8 +637,9 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     clearTimeout(this.temporizador);
   }
 
-  protected nombresRoles(roles: string[]): string {
-    return roles.map((r) => NOMBRES_ROL[r] ?? r).join(', ');
+  /** Claves de los roles (se muestran con `| lista`). */
+  protected nombresRoles(roles: string[]): string[] {
+    return roles.map((r) => NOMBRES_ROL[r] ?? r);
   }
 
   protected nombreEstado(estado: string): string {
@@ -661,11 +682,7 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
         error: (e: unknown) => {
           this.cargando.set(false);
           const problema = errorDeAutenticacion(e);
-          this.errorLista.set(
-            problema.estado === 403
-              ? 'Tu cuenta ya no tiene el rol de administrador.'
-              : problema.mensaje,
-          );
+          this.errorLista.set(problema.estado === 403 ? 'usuarios.sinRolAdmin' : problema.mensaje);
         },
       });
   }
@@ -722,7 +739,7 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
       : undefined;
     this.ejecutar(
       this.administracion.cambiarRoles(u.id, roles, certificacion),
-      `Actualizamos los roles de ${u.nombre}.`,
+      this.transloco.translate('usuarios.rolesActualizados', { nombre: u.nombre }),
     );
   }
 
@@ -733,7 +750,12 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     }
     this.ejecutar(
       this.administracion.cambiarEstado(u.id, this.estadoNuevo(), this.motivo().trim()),
-      `${u.nombre} quedó ${nombreDe(ESTADOS_USUARIO, this.estadoNuevo()).toLowerCase()}.`,
+      this.transloco.translate('usuarios.quedo', {
+        nombre: u.nombre,
+        estado: this.transloco
+          .translate(nombreDe(ESTADOS_USUARIO, this.estadoNuevo()))
+          .toLowerCase(),
+      }),
     );
   }
 

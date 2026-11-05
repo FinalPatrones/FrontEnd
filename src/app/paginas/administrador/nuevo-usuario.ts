@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -32,36 +33,40 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
  */
 @Component({
   selector: 'aud-nuevo-usuario',
-  imports: [FormsModule, FocoLuz, Revelar, RouterLink],
+  imports: [TranslocoPipe, FormsModule, FocoLuz, Revelar, RouterLink],
   template: `
     @if (pagina()) {
-      <h1>Nuevo usuario interno</h1>
-      <p class="texto-suave"><a routerLink="/admin/usuarios">← Volver a usuarios</a></p>
+      <h1>{{ 'nuevoUsuario.titulo' | transloco }}</h1>
+      <p class="texto-suave">
+        <a routerLink="/admin/usuarios">{{ 'nuevoUsuario.volver' | transloco }}</a>
+      </p>
     }
     <div class="formulario-card" audFocoLuz audRevelar>
       @if (!pagina()) {
-        <h2>Nuevo usuario interno</h2>
+        <h2>{{ 'nuevoUsuario.titulo' | transloco }}</h2>
       }
       @if (creado(); as c) {
         <div class="aviso aviso--exito" role="status">
-          Creamos a {{ c.nombre }} {{ c.apellido }} ({{ c.correo }}). Para entrar, debe definir su
-          contraseña en "¿Olvidaste tu contraseña?" con ese correo.
+          {{
+            'nuevoUsuario.creado'
+              | transloco: { nombre: c.nombre + ' ' + c.apellido, correo: c.correo }
+          }}
         </div>
       }
       @if (error()) {
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
       <form (ngSubmit)="crear()">
         <div class="fila">
           <label class="campo">
-            <span class="campo-etiqueta">Nombre</span>
+            <span class="campo-etiqueta">{{ 'nuevoUsuario.nombre' | transloco }}</span>
             <input name="nombre" class="campo-input" [(ngModel)]="nombre" required maxlength="80" />
             @if (campo('nombre'); as m) {
-              <span class="error-campo">{{ m }}</span>
+              <span class="error-campo">{{ m | transloco }}</span>
             }
           </label>
           <label class="campo">
-            <span class="campo-etiqueta">Apellido</span>
+            <span class="campo-etiqueta">{{ 'nuevoUsuario.apellido' | transloco }}</span>
             <input
               name="apellido"
               class="campo-input"
@@ -70,12 +75,12 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
               maxlength="80"
             />
             @if (campo('apellido'); as m) {
-              <span class="error-campo">{{ m }}</span>
+              <span class="error-campo">{{ m | transloco }}</span>
             }
           </label>
         </div>
         <label class="campo">
-          <span class="campo-etiqueta">Correo</span>
+          <span class="campo-etiqueta">{{ 'nuevoUsuario.correo' | transloco }}</span>
           <input
             name="correo"
             type="email"
@@ -85,11 +90,11 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
             [class.invalido]="correo() !== '' && !correoValido()"
           />
           @if (campo('correo'); as m) {
-            <span class="error-campo">{{ m }}</span>
+            <span class="error-campo">{{ m | transloco }}</span>
           }
         </label>
         <label class="campo">
-          <span class="campo-etiqueta">Teléfono (con indicativo)</span>
+          <span class="campo-etiqueta">{{ 'nuevoUsuario.telefono' | transloco }}</span>
           <input
             name="telefono"
             type="tel"
@@ -100,13 +105,13 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
             [class.invalido]="telefono() !== '' && !telefonoValido()"
           />
           @if (telefono() !== '' && !telefonoValido()) {
-            <span class="error-campo">Formato internacional, p. ej. +573001234567.</span>
+            <span class="error-campo">{{ 'nuevoUsuario.errTelefono' | transloco }}</span>
           } @else if (campo('telefono'); as m) {
-            <span class="error-campo">{{ m }}</span>
+            <span class="error-campo">{{ m | transloco }}</span>
           }
         </label>
         <fieldset>
-          <legend class="campo-etiqueta">Roles</legend>
+          <legend class="campo-etiqueta">{{ 'nuevoUsuario.roles' | transloco }}</legend>
           @for (r of roles; track r.codigo) {
             <label class="casilla">
               <input
@@ -115,15 +120,15 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
                 [checked]="seleccion().includes(r.codigo)"
                 (change)="alternar(r.codigo)"
               />
-              {{ r.nombre }}
+              {{ r.nombre | transloco }}
             </label>
           }
         </fieldset>
         @if (esComisionista()) {
           <fieldset>
-            <legend class="campo-etiqueta">Certificación del comisionista</legend>
+            <legend class="campo-etiqueta">{{ 'nuevoUsuario.certificacion' | transloco }}</legend>
             <label class="campo">
-              <span class="campo-etiqueta">Número</span>
+              <span class="campo-etiqueta">{{ 'nuevoUsuario.numero' | transloco }}</span>
               <input
                 name="certNumero"
                 class="campo-input"
@@ -132,20 +137,20 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
                 [class.invalido]="certNumero() !== '' && !numeroValido()"
               />
               @if (certNumero() !== '' && !numeroValido()) {
-                <span class="error-campo">De 4 a 40 letras, números o guiones.</span>
+                <span class="error-campo">{{ 'nuevoUsuario.errNumero' | transloco }}</span>
               }
             </label>
             <label class="campo">
-              <span class="campo-etiqueta">Entidad</span>
+              <span class="campo-etiqueta">{{ 'nuevoUsuario.entidad' | transloco }}</span>
               <input
                 name="certEntidad"
                 class="campo-input"
                 [(ngModel)]="certEntidad"
-                placeholder="Autorregulador del Mercado de Valores (AMV)"
+                [placeholder]="'nuevoUsuario.entidadEjemplo' | transloco"
               />
             </label>
             <label class="campo">
-              <span class="campo-etiqueta">Vigente hasta</span>
+              <span class="campo-etiqueta">{{ 'nuevoUsuario.vigente' | transloco }}</span>
               <input
                 name="certVigencia"
                 type="date"
@@ -154,7 +159,7 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
                 [class.invalido]="certVigencia() !== '' && !vigenciaValida()"
               />
               @if (certVigencia() !== '' && !vigenciaValida()) {
-                <span class="error-campo">Debe estar vigente (fecha futura).</span>
+                <span class="error-campo">{{ 'nuevoUsuario.errVigencia' | transloco }}</span>
               }
             </label>
           </fieldset>
@@ -164,7 +169,7 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
           type="submit"
           [disabled]="enviando() || !listo()"
         >
-          {{ enviando() ? 'Creando…' : 'Crear usuario' }}
+          {{ (enviando() ? 'nuevoUsuario.creando' : 'nuevoUsuario.crear') | transloco }}
         </button>
       </form>
     </div>

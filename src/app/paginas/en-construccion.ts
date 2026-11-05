@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, inject, input } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Revelar } from '../compartido/efectos';
@@ -8,16 +9,22 @@ import { Revelar } from '../compartido/efectos';
  */
 @Component({
   selector: 'aud-en-construccion',
-  imports: [Revelar],
+  imports: [TranslocoPipe, Revelar],
   template: `
     <span class="etiqueta">{{ ui() }}</span>
-    <h1>{{ titulo() }}</h1>
+    <h1>{{ titulo() | transloco }}</h1>
     <p class="texto-suave">
-      Ruta {{ ruta }} · {{ sprint() ? 'Sprint ' + sprint() : 'Sin sprint asignado' }}
+      {{ 'sistema.ruta' | transloco }} {{ ruta }} ·
+      {{
+        sprint()
+          ? ('sistema.sprint' | transloco: { sprint: sprint() })
+          : ('sistema.sinSprint' | transloco)
+      }}
     </p>
     <div class="tarjeta texto-suave" audRevelar>
-      Pantalla pendiente. Su contenido, endpoints y trazas están en
-      <code>docs/frontend/inventario-pantallas.md</code> y su diseño en <code>mockups.drawio</code>.
+      {{ 'sistema.pendiente' | transloco }}
+      <code>docs/frontend/inventario-pantallas.md</code> {{ 'sistema.diseno' | transloco }}
+      <code>mockups.drawio</code>.
     </div>
   `,
   styles: `

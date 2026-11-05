@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Fecha } from '../../compartido/formato';
 import { Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -27,69 +28,75 @@ const MAX_MERCADOS = 10;
  */
 @Component({
   selector: 'aud-perfil',
-  imports: [DatePipe, FormsModule, PestanasPerfil, Revelar, RouterLink],
+  imports: [TranslocoPipe, Fecha, FormsModule, PestanasPerfil, Revelar, RouterLink],
   template: `
     <span class="etiqueta">UI-INV-22</span>
-    <h1>Perfil</h1>
+    <h1>{{ 'perfil.titulo' | transloco }}</h1>
     <aud-pestanas-perfil />
 
     @if (errorCarga()) {
-      <div class="aviso aviso--error" role="alert">{{ errorCarga() }}</div>
+      <div class="aviso aviso--error" role="alert">{{ errorCarga()! | transloco }}</div>
     } @else if (usuario(); as u) {
       <div class="rejilla">
         <section class="tarjeta" audRevelar>
-          <h2>Datos personales</h2>
+          <h2>{{ 'perfil.datosPersonales' | transloco }}</h2>
           <dl class="datos">
-            <dt>Nombre</dt>
+            <dt>{{ 'perfil.nombre' | transloco }}</dt>
             <dd>{{ u.nombre }} {{ u.apellido }}</dd>
-            <dt>Correo</dt>
+            <dt>{{ 'perfil.correo' | transloco }}</dt>
             <dd>{{ u.correo }}</dd>
-            <dt>Teléfono</dt>
+            <dt>{{ 'perfil.telefono' | transloco }}</dt>
             <dd>{{ u.telefono }}</dd>
-            <dt>Estado</dt>
-            <dd>{{ estado() }}</dd>
-            <dt>Plan</dt>
+            <dt>{{ 'perfil.estado' | transloco }}</dt>
+            <dd>{{ estado() | transloco }}</dd>
+            <dt>{{ 'perfil.plan' | transloco }}</dt>
             <dd>
               @if (u.premium) {
-                Premium
+                {{ 'perfil.premium' | transloco }}
                 @if (u.perfil?.premiumHasta) {
-                  hasta {{ u.perfil?.premiumHasta | date: 'longDate' }}
+                  {{ 'perfil.hasta' | transloco }} {{ u.perfil?.premiumHasta | fecha: 'longDate' }}
                 }
               } @else {
-                Básico · <a routerLink="/app/premium">Conocer Premium</a>
+                {{ 'perfil.basico' | transloco }} ·
+                <a routerLink="/app/premium">{{ 'perfil.conocerPremium' | transloco }}</a>
               }
             </dd>
-            <dt>Cliente desde</dt>
-            <dd>{{ u.creadoEn | date: 'longDate' }}</dd>
+            <dt>{{ 'perfil.clienteDesde' | transloco }}</dt>
+            <dd>{{ u.creadoEn | fecha: 'longDate' }}</dd>
           </dl>
           <p class="texto-suave">
-            El cambio de correo o teléfono (con un código en el contacto nuevo) y la corrección de
-            los datos enviados al bróker llegarán en una próxima versión.
+            {{ 'perfil.proximaVersion' | transloco }}
           </p>
         </section>
 
         <section class="tarjeta" audRevelar>
-          <h2>Cuenta en el bróker</h2>
+          <h2>{{ 'perfil.cuentaBroker' | transloco }}</h2>
           <p>
-            <strong>{{ fase().titulo }}</strong>
+            <strong>{{ fase().titulo | transloco }}</strong>
           </p>
-          <p class="texto-suave">{{ fase().detalle }}</p>
-          <a class="boton boton--texto" routerLink="/registro/estado">Ver el estado</a>
+          <p class="texto-suave">{{ fase().detalle | transloco }}</p>
+          <a class="boton boton--texto" routerLink="/registro/estado">{{
+            'perfil.verEstado' | transloco
+          }}</a>
         </section>
       </div>
 
       <section class="tarjeta" audRevelar>
-        <h2>Experiencia en bolsa</h2>
+        <h2>{{ 'perfil.experiencia' | transloco }}</h2>
         @if (avisoNivel()) {
-          <div class="aviso aviso--exito" role="status">{{ avisoNivel() }}</div>
+          <div class="aviso aviso--exito" role="status">{{ avisoNivel()! | transloco }}</div>
         }
         @if (errorNivel()) {
-          <div class="aviso aviso--error" role="alert">{{ errorNivel() }}</div>
+          <div class="aviso aviso--error" role="alert">{{ errorNivel()! | transloco }}</div>
         }
         <form class="campos en-linea" (ngSubmit)="guardarNivel()">
-          <select name="nivel" [(ngModel)]="nivel" aria-label="Nivel de experiencia">
+          <select
+            name="nivel"
+            [(ngModel)]="nivel"
+            [attr.aria-label]="'perfil.nivelAria' | transloco"
+          >
             @for (n of niveles; track n.codigo) {
-              <option [value]="n.codigo">{{ n.nombre }}</option>
+              <option [value]="n.codigo">{{ n.nombre | transloco }}</option>
             }
           </select>
           <button
@@ -97,25 +104,25 @@ const MAX_MERCADOS = 10;
             type="submit"
             [disabled]="guardandoNivel() || nivel() === u.perfil?.nivelExperiencia"
           >
-            {{ guardandoNivel() ? 'Guardando…' : 'Guardar' }}
+            {{ (guardandoNivel() ? 'perfil.guardando' : 'perfil.guardar') | transloco }}
           </button>
         </form>
       </section>
 
       <section class="tarjeta" audRevelar>
-        <h2>Intereses</h2>
+        <h2>{{ 'perfil.intereses' | transloco }}</h2>
         <p class="texto-suave">
-          Con ellos armamos tu inicio y elegimos qué noticias y alertas mostrarte.
+          {{ 'perfil.interesesAyuda' | transloco }}
         </p>
         @if (avisoIntereses()) {
-          <div class="aviso aviso--exito" role="status">{{ avisoIntereses() }}</div>
+          <div class="aviso aviso--exito" role="status">{{ avisoIntereses()! | transloco }}</div>
         }
         @if (errorIntereses()) {
-          <div class="aviso aviso--error" role="alert">{{ errorIntereses() }}</div>
+          <div class="aviso aviso--error" role="alert">{{ errorIntereses()! | transloco }}</div>
         }
         <form class="campos" (ngSubmit)="guardarIntereses()">
           <fieldset>
-            <legend>Mercados</legend>
+            <legend>{{ 'perfil.mercados' | transloco }}</legend>
             <div class="opciones opciones--rejilla">
               @for (m of mercados; track m.codigo) {
                 <label class="casilla">
@@ -125,13 +132,13 @@ const MAX_MERCADOS = 10;
                     [checked]="interesesMercado().includes(m.codigo)"
                     (change)="alternar(interesesMercado, m.codigo)"
                   />
-                  {{ m.nombre }}
+                  {{ m.nombre | transloco }}
                 </label>
               }
             </div>
           </fieldset>
           <fieldset>
-            <legend>Sectores (al menos uno)</legend>
+            <legend>{{ 'perfil.sectores' | transloco }}</legend>
             <div class="opciones opciones--rejilla">
               @for (s of sectores; track s.codigo) {
                 <label class="casilla">
@@ -141,12 +148,12 @@ const MAX_MERCADOS = 10;
                     [checked]="interesesSector().includes(s.codigo)"
                     (change)="alternar(interesesSector, s.codigo)"
                   />
-                  {{ s.nombre }}
+                  {{ s.nombre | transloco }}
                 </label>
               }
             </div>
             @if (interesesSector().length === 0) {
-              <span class="error-campo">Elige al menos un sector.</span>
+              <span class="error-campo">{{ 'registro.err.sector' | transloco }}</span>
             }
           </fieldset>
           <button
@@ -154,12 +161,14 @@ const MAX_MERCADOS = 10;
             type="submit"
             [disabled]="guardandoIntereses() || !interesesValidos()"
           >
-            {{ guardandoIntereses() ? 'Guardando…' : 'Guardar intereses' }}
+            {{
+              (guardandoIntereses() ? 'perfil.guardando' : 'perfil.guardarIntereses') | transloco
+            }}
           </button>
         </form>
       </section>
     } @else {
-      <p class="texto-suave" role="status">Cargando tu perfil…</p>
+      <p class="texto-suave" role="status">{{ 'perfil.cargando' | transloco }}</p>
     }
   `,
   styles: `
@@ -263,7 +272,7 @@ export class Perfil implements OnInit {
       next: (u) => {
         this.guardandoNivel.set(false);
         this.aplicar(u);
-        this.avisoNivel.set('Guardamos tu nivel de experiencia.');
+        this.avisoNivel.set('perfil.nivelGuardado');
       },
       error: (e: unknown) => {
         this.guardandoNivel.set(false);
@@ -286,7 +295,7 @@ export class Perfil implements OnInit {
           this.guardandoIntereses.set(false);
           this.interesesMercado.set(i.interesesMercado);
           this.interesesSector.set(i.interesesSector);
-          this.avisoIntereses.set('Guardamos tus intereses.');
+          this.avisoIntereses.set('perfil.interesesGuardados');
         },
         error: (e: unknown) => {
           this.guardandoIntereses.set(false);

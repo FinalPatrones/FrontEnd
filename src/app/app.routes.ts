@@ -4,7 +4,8 @@ import { Rol } from './core/modelos';
 
 // Rutas del inventario de pantallas (docs/frontend/inventario-pantallas.md). Las
 // pantallas sin construir usan EnConstruccion con su ID, título y sprint; al
-// implementarlas se cambia su loadComponent y se conserva la ruta.
+// implementarlas se cambia su loadComponent y se conserva la ruta. Los títulos son
+// claves de traducción (i18n → titulos); TituloTraducido les agrega "· Acciones UD".
 
 const enConstruccion = () => import('./paginas/en-construccion').then((m) => m.EnConstruccion);
 const sistema = () => import('./paginas/sistema/pagina-sistema').then((m) => m.PaginaSistema);
@@ -13,7 +14,7 @@ const seguridad = () => import('./paginas/cuenta/seguridad').then((m) => m.Segur
 /** "Mi cuenta" de los roles internos: datos, contraseña y sesión (UI-INV-25 con datos). */
 const miCuenta: Route = {
   path: 'perfil',
-  title: 'Mi cuenta · Acciones UD',
+  title: 'titulos.miCuenta',
   loadComponent: seguridad,
   data: { conDatos: true },
 };
@@ -27,7 +28,7 @@ function pantalla(
 ): Route {
   return {
     path,
-    title: `${titulo} · Acciones UD`,
+    title: titulo,
     loadComponent: enConstruccion,
     data: { ui, titulo, sprint },
     ...extra,
@@ -53,39 +54,39 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Acciones UD',
+        title: 'titulos.marca',
         loadComponent: () =>
           import('./paginas/publico/inicio-publico').then((m) => m.InicioPublico),
       },
       {
         path: 'registro',
-        title: 'Crear cuenta · Acciones UD',
+        title: 'titulos.registro',
         loadComponent: () => import('./paginas/publico/registro').then((m) => m.Registro),
       },
       {
         path: 'registro/verificar',
-        title: 'Verifica tu teléfono · Acciones UD',
+        title: 'titulos.verificarRegistro',
         loadComponent: () =>
           import('./paginas/publico/verificar-registro').then((m) => m.VerificarRegistro),
       },
       {
         path: 'registro/estado',
-        title: 'Estado de la cuenta en custodio · Acciones UD',
+        title: 'titulos.estadoCuenta',
         loadComponent: () => import('./paginas/publico/estado-cuenta').then((m) => m.EstadoCuenta),
       },
       {
         path: 'login',
-        title: 'Iniciar sesión · Acciones UD',
+        title: 'titulos.login',
         loadComponent: () => import('./paginas/publico/login').then((m) => m.Login),
       },
       {
         path: 'login/mfa',
-        title: 'Verificación · Acciones UD',
+        title: 'titulos.mfa',
         loadComponent: () => import('./paginas/publico/mfa').then((m) => m.Mfa),
       },
       {
         path: 'recuperar',
-        title: 'Recuperar contraseña · Acciones UD',
+        title: 'titulos.recuperar',
         loadComponent: () => import('./paginas/publico/recuperar').then((m) => m.Recuperar),
       },
     ],
@@ -95,88 +96,88 @@ export const routes: Routes = [
   division('app', 'inversionista', [
     {
       path: 'inicio',
-      title: 'Inicio · Acciones UD',
+      title: 'titulos.inicio',
       loadComponent: () =>
         import('./paginas/inversionista/inicio').then((m) => m.InicioInversionista),
     },
     {
       path: 'mercados',
-      title: 'Mercados y catálogo de acciones · Acciones UD',
+      title: 'titulos.mercados',
       loadComponent: () =>
         import('./paginas/inversionista/mercados').then((m) => m.MercadosInversionista),
     },
     {
       path: 'acciones/:ticker',
-      title: 'Detalle de la acción · Acciones UD',
+      title: 'titulos.accion',
       loadComponent: () =>
         import('./paginas/inversionista/accion-detalle').then((m) => m.AccionDetalle),
     },
     {
       path: 'operar',
-      title: 'Operar · Acciones UD',
+      title: 'titulos.operar',
       loadComponent: () => import('./paginas/inversionista/operar').then((m) => m.Operar),
     },
     {
       path: 'operar/condicional',
-      title: 'Orden condicional · Acciones UD',
+      title: 'titulos.condicional',
       loadComponent: () =>
         import('./paginas/inversionista/orden-condicional').then((m) => m.OrdenCondicional),
     },
     {
       path: 'ordenes',
-      title: 'Mis órdenes · Acciones UD',
+      title: 'titulos.ordenes',
       loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes),
     },
-    pantalla('ordenes/revision', 'UI-INV-11', 'Órdenes en revisión', 'S6'),
+    pantalla('ordenes/revision', 'UI-INV-11', 'titulos.ordenesRevision', 'S6'),
     {
       path: 'ordenes/:id',
-      title: 'Detalle de la orden · Acciones UD',
+      title: 'titulos.orden',
       loadComponent: () =>
         import('./paginas/inversionista/orden-detalle').then((m) => m.OrdenDetalle),
     },
-    pantalla('portafolio', 'UI-INV-12', 'Portafolio', 'S4'),
-    pantalla('portafolio/pyg', 'UI-INV-15', 'Ganancias y pérdidas'),
-    pantalla('fondos', 'UI-INV-13', 'Saldo y movimientos', 'S4'),
-    pantalla('fondos/depositar', 'UI-INV-14', 'Depositar fondos', 'S4'),
-    pantalla('fondos/retirar', 'UI-INV-14', 'Retirar fondos', 'S4'),
-    pantalla('premium', 'UI-INV-16', 'Planes y suscripción', 'S6'),
-    pantalla('premium/exito', 'UI-INV-16', 'Activando tu suscripción', 'S6'),
-    pantalla('premium/cancelado', 'UI-INV-16', 'Pago cancelado', 'S6'),
-    pantalla('watchlist', 'UI-INV-18', 'Watchlist', 'S6'),
-    pantalla('alertas', 'UI-INV-19', 'Alertas de precio', 'S6'),
-    pantalla('notificaciones', 'UI-INV-20', 'Centro de notificaciones'),
-    pantalla('reportes', 'UI-INV-21', 'Reportes', 'S6'),
+    pantalla('portafolio', 'UI-INV-12', 'titulos.portafolio', 'S4'),
+    pantalla('portafolio/pyg', 'UI-INV-15', 'titulos.pyg'),
+    pantalla('fondos', 'UI-INV-13', 'titulos.fondos', 'S4'),
+    pantalla('fondos/depositar', 'UI-INV-14', 'titulos.depositar', 'S4'),
+    pantalla('fondos/retirar', 'UI-INV-14', 'titulos.retirar', 'S4'),
+    pantalla('premium', 'UI-INV-16', 'titulos.planes', 'S6'),
+    pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
+    pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),
+    pantalla('watchlist', 'UI-INV-18', 'titulos.watchlist', 'S6'),
+    pantalla('alertas', 'UI-INV-19', 'titulos.alertasPrecio', 'S6'),
+    pantalla('notificaciones', 'UI-INV-20', 'titulos.notificaciones'),
+    pantalla('reportes', 'UI-INV-21', 'titulos.reportes', 'S6'),
     {
       path: 'perfil',
-      title: 'Perfil · Acciones UD',
+      title: 'titulos.perfil',
       loadComponent: () => import('./paginas/inversionista/perfil').then((m) => m.Perfil),
     },
     {
       path: 'perfil/preferencias',
-      title: 'Preferencias · Acciones UD',
+      title: 'titulos.preferencias',
       loadComponent: () =>
         import('./paginas/inversionista/preferencias').then((m) => m.Preferencias),
     },
-    pantalla('perfil/inversion', 'UI-INV-24', 'Perfil de inversión'),
+    pantalla('perfil/inversion', 'UI-INV-24', 'titulos.perfilInversion'),
     {
       path: 'perfil/seguridad',
-      title: 'Seguridad y sesión · Acciones UD',
+      title: 'titulos.seguridad',
       loadComponent: seguridad,
     },
-    pantalla('perfil/suscripcion', 'UI-INV-17', 'Gestionar suscripción'),
-    pantalla('comisionista', 'UI-INV-26', 'Mi comisionista', 'S7'),
-    pantalla('comisionista/propuestas', 'UI-INV-27', 'Propuestas recibidas'),
+    pantalla('perfil/suscripcion', 'UI-INV-17', 'titulos.suscripcion'),
+    pantalla('comisionista', 'UI-INV-26', 'titulos.miComisionista', 'S7'),
+    pantalla('comisionista/propuestas', 'UI-INV-27', 'titulos.propuestasRecibidas'),
   ]),
 
   // 4. Comisionista (escenario 6, sujeto a la decisión D3)
   division('asesor', 'comisionista', [
-    pantalla('clientes', 'UI-COM-01', 'Cartera de clientes', 'S7'),
-    pantalla('clientes/:id', 'UI-COM-02', 'Ficha del cliente', 'S7'),
-    pantalla('clientes/:id/operar', 'UI-COM-05', 'Operación por mandato'),
-    pantalla('revision', 'UI-COM-03', 'Órdenes por revisar', 'S7'),
-    pantalla('propuestas', 'UI-COM-04', 'Propuestas'),
-    pantalla('propuestas/nueva', 'UI-COM-04', 'Nueva propuesta'),
-    pantalla('comisiones', 'UI-COM-06', 'Mis comisiones y reportes'),
+    pantalla('clientes', 'UI-COM-01', 'titulos.cartera', 'S7'),
+    pantalla('clientes/:id', 'UI-COM-02', 'titulos.fichaCliente', 'S7'),
+    pantalla('clientes/:id/operar', 'UI-COM-05', 'titulos.mandato'),
+    pantalla('revision', 'UI-COM-03', 'titulos.porRevisar', 'S7'),
+    pantalla('propuestas', 'UI-COM-04', 'titulos.propuestas'),
+    pantalla('propuestas/nueva', 'UI-COM-04', 'titulos.nuevaPropuesta'),
+    pantalla('comisiones', 'UI-COM-06', 'titulos.misComisiones'),
     miCuenta,
   ]),
 
@@ -184,104 +185,101 @@ export const routes: Routes = [
   division('admin', 'administrador', [
     {
       path: 'inicio',
-      title: 'Panel de administración · Acciones UD',
+      title: 'titulos.panelAdmin',
       loadComponent: () =>
         import('./paginas/administrador/inicio').then((m) => m.InicioAdministrador),
     },
     {
       path: 'usuarios',
-      title: 'Usuarios internos y roles · Acciones UD',
+      title: 'titulos.usuarios',
       loadComponent: () =>
         import('./paginas/administrador/usuarios').then((m) => m.UsuariosAdministrador),
     },
     {
       path: 'usuarios/nuevo',
-      title: 'Nuevo usuario interno · Acciones UD',
+      title: 'titulos.nuevoUsuario',
       loadComponent: () =>
         import('./paginas/administrador/nuevo-usuario').then((m) => m.NuevoUsuario),
       data: { pagina: true },
     },
     { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
-    pantalla('mercados/:codigo', 'UI-ADM-03', 'Configuración de mercados', 'S6'),
-    pantalla('comisiones', 'UI-ADM-04', 'Parámetros de comisión'),
-    pantalla('liquidaciones', 'UI-ADM-05', 'Liquidación de comisionistas'),
-    pantalla('notificaciones', 'UI-ADM-06', 'Notificaciones y plantillas'),
-    pantalla('alarmas', 'UI-ADM-07', 'Alarmas técnicas'),
-    pantalla('integraciones', 'UI-ADM-08', 'Integraciones y salud'),
-    pantalla('reglas-anomalia', 'UI-ADM-09', 'Reglas de anomalía', 'S6'),
+    pantalla('mercados/:codigo', 'UI-ADM-03', 'titulos.configMercados', 'S6'),
+    pantalla('comisiones', 'UI-ADM-04', 'titulos.parametrosComision'),
+    pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
+    pantalla('notificaciones', 'UI-ADM-06', 'titulos.plantillas'),
+    pantalla('alarmas', 'UI-ADM-07', 'titulos.alarmas'),
+    pantalla('integraciones', 'UI-ADM-08', 'titulos.integraciones'),
+    pantalla('reglas-anomalia', 'UI-ADM-09', 'titulos.reglas', 'S6'),
     miCuenta,
   ]),
 
   // 6. Oficial de cumplimiento
   division('cumplimiento', 'oficial', [
-    pantalla('alertas', 'UI-OFC-01', 'Alertas de cumplimiento', 'S6'),
-    pantalla('busqueda', 'UI-OFC-02', 'Búsqueda de auditoría', 'S6'),
-    pantalla('usuarios/:id', 'UI-OFC-03', 'Ficha del usuario investigado', 'S6'),
-    pantalla('ordenes/:id', 'UI-OFC-04', 'Trazabilidad de una orden', 'S6'),
-    pantalla('reportes', 'UI-OFC-05', 'Reportes de auditoría'),
-    pantalla('notificaciones', 'UI-OFC-06', 'Panel de notificaciones'),
+    pantalla('alertas', 'UI-OFC-01', 'titulos.alertasCumplimiento', 'S6'),
+    pantalla('busqueda', 'UI-OFC-02', 'titulos.busqueda', 'S6'),
+    pantalla('usuarios/:id', 'UI-OFC-03', 'titulos.fichaInvestigado', 'S6'),
+    pantalla('ordenes/:id', 'UI-OFC-04', 'titulos.trazabilidad', 'S6'),
+    pantalla('reportes', 'UI-OFC-05', 'titulos.reportesAuditoria'),
+    pantalla('notificaciones', 'UI-OFC-06', 'titulos.panelNotificaciones'),
     miCuenta,
   ]),
 
   // 7. Junta directiva
   division('junta', 'junta', [
-    pantalla('dashboard', 'UI-JUN-01', 'Dashboard ejecutivo', 'S6'),
-    pantalla('reportes', 'UI-JUN-02', 'Exportaciones'),
+    pantalla('dashboard', 'UI-JUN-01', 'titulos.dashboard', 'S6'),
+    pantalla('reportes', 'UI-JUN-02', 'titulos.exportaciones'),
     miCuenta,
   ]),
 
   // 8. Sistema
   {
     path: '403',
-    title: 'Acceso denegado · Acciones UD',
+    title: 'titulos.accesoDenegado',
     loadComponent: sistema,
     data: {
       codigo: '403',
-      titulo: 'No tienes acceso a esta sección',
-      mensaje:
-        'Tu rol no permite ver esta página. Si crees que es un error, contacta al administrador.',
+      titulo: 'sistema.noAcceso.titulo',
+      mensaje: 'sistema.noAcceso.mensaje',
     },
   },
   {
     path: 'sesion-expirada',
-    title: 'Sesión expirada · Acciones UD',
+    title: 'titulos.sesionExpirada',
     loadComponent: sistema,
     data: {
       codigo: '401',
-      titulo: 'Tu sesión expiró',
-      mensaje:
-        'Por seguridad cerramos tu sesión. Inicia sesión de nuevo para continuar donde estabas.',
+      titulo: 'sistema.expirada.titulo',
+      mensaje: 'sistema.expirada.mensaje',
     },
   },
   {
     path: 'error',
-    title: 'Algo salió mal · Acciones UD',
+    title: 'titulos.algoSalioMal',
     loadComponent: sistema,
     data: {
       codigo: '500',
-      titulo: 'Algo salió mal',
-      mensaje: 'Un servicio no respondió. Intenta de nuevo en unos minutos.',
+      titulo: 'sistema.error.titulo',
+      mensaje: 'sistema.error.mensaje',
     },
   },
   {
     path: 'cuenta-restringida',
-    title: 'Cuenta restringida · Acciones UD',
+    title: 'titulos.cuentaRestringida',
     loadComponent: sistema,
     data: {
       codigo: '!',
-      titulo: 'Tu cuenta tiene operaciones restringidas',
-      mensaje:
-        'Puedes consultar tu portafolio y tus órdenes, pero no operar mientras cumplimiento revisa tu actividad.',
+      titulo: 'sistema.restringida.titulo',
+      mensaje: 'sistema.restringida.mensaje',
     },
   },
   {
     path: '**',
-    title: 'Página no encontrada · Acciones UD',
+    title: 'titulos.noEncontrada',
     loadComponent: sistema,
     data: {
       codigo: '404',
-      titulo: 'No encontramos esta página',
-      mensaje: 'La dirección no existe o cambió.',
+      titulo: 'sistema.noEncontrada.titulo',
+      mensaje: 'sistema.noEncontrada.mensaje',
     },
   },
 ];

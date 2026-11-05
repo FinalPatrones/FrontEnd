@@ -8,14 +8,14 @@ import { Reloj } from './reloj';
 const HORARIOS = [
   {
     codigo: 'NYSE',
-    nombre: 'Nueva York',
+    nombre: 'cat.ciudad.nuevaYork',
     zonaHoraria: 'America/New_York',
     apertura: '09:30',
     cierre: '16:00',
   },
   {
     codigo: 'NASDAQ',
-    nombre: 'Nueva York',
+    nombre: 'cat.ciudad.nuevaYork',
     zonaHoraria: 'America/New_York',
     apertura: '09:30',
     cierre: '16:00',

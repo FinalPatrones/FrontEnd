@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,14 +12,14 @@ import { Cuenta } from '../core/cuenta';
  */
 @Component({
   selector: 'aud-cambio-contrasena',
-  imports: [FormsModule],
+  imports: [TranslocoPipe, FormsModule],
   template: `
     <form class="campos formulario-interno" (ngSubmit)="cambiar()">
       @if (error()) {
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
       <label>
-        <span class="etiqueta">Contraseña actual</span>
+        <span class="etiqueta">{{ 'cambioContrasena.actual' | transloco }}</span>
         <input
           name="contrasenaActual"
           type="password"
@@ -28,11 +29,11 @@ import { Cuenta } from '../core/cuenta';
           [class.invalido]="!!errores()['contrasenaActual']"
         />
         @if (errores()['contrasenaActual']; as m) {
-          <span class="error-campo">{{ m }}</span>
+          <span class="error-campo">{{ m | transloco }}</span>
         }
       </label>
       <label>
-        <span class="etiqueta">Contraseña nueva</span>
+        <span class="etiqueta">{{ 'cambioContrasena.nueva' | transloco }}</span>
         <input
           name="contrasenaNueva"
           type="password"
@@ -42,13 +43,13 @@ import { Cuenta } from '../core/cuenta';
           [class.invalido]="!!errorNueva()"
         />
         @if (errorNueva(); as m) {
-          <span class="error-campo">{{ m }}</span>
+          <span class="error-campo">{{ m | transloco }}</span>
         } @else {
-          <span class="texto-suave">Entre 10 y 72 caracteres, con letras y números.</span>
+          <span class="texto-suave">{{ 'recuperar.reglas' | transloco }}</span>
         }
       </label>
       <label>
-        <span class="etiqueta">Repite la contraseña nueva</span>
+        <span class="etiqueta">{{ 'cambioContrasena.repite' | transloco }}</span>
         <input
           name="confirmacion"
           type="password"
@@ -58,12 +59,12 @@ import { Cuenta } from '../core/cuenta';
           [class.invalido]="confirmacion() !== '' && confirmacion() !== nueva()"
         />
         @if (confirmacion() !== '' && confirmacion() !== nueva()) {
-          <span class="error-campo">Las contraseñas no coinciden.</span>
+          <span class="error-campo">{{ 'registro.err.confirmacion' | transloco }}</span>
         }
       </label>
-      <p class="texto-suave">Al cambiarla se cerrará la sesión en todos tus dispositivos.</p>
+      <p class="texto-suave">{{ 'cambioContrasena.cierre' | transloco }}</p>
       <button class="boton boton--primario" type="submit" [disabled]="enviando() || !listo()">
-        {{ enviando() ? 'Guardando…' : 'Cambiar contraseña' }}
+        {{ (enviando() ? 'recuperar.guardando' : 'cambioContrasena.cambiar') | transloco }}
       </button>
     </form>
   `,
@@ -94,10 +95,10 @@ export class CambioContrasena {
   protected readonly errorNueva = computed(() => {
     const valor = this.nueva();
     if (valor !== '' && !contrasenaValida(valor)) {
-      return 'Debe tener entre 10 y 72 caracteres, con letras y números.';
+      return 'registro.err.contrasena';
     }
     if (valor !== '' && valor === this.actual()) {
-      return 'Debe ser distinta de la actual.';
+      return 'cambioContrasena.distinta';
     }
     return this.errores()['contrasenaNueva'] ?? null;
   });

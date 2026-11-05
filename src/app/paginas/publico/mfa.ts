@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, duracionEspera, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
@@ -17,7 +18,7 @@ const ESPERA_REENVIO_MS = 60_000;
  */
 @Component({
   selector: 'aud-mfa',
-  imports: [FormsModule, RouterLink, Revelar],
+  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar],
   template: `
     <div class="logo-centro">
       <img
@@ -27,37 +28,37 @@ const ESPERA_REENVIO_MS = 60_000;
       />
     </div>
     <section class="tarjeta formulario" audRevelar>
-      <h1>Verifica que eres tú</h1>
+      <h1>{{ 'mfa.titulo' | transloco }}</h1>
       @if (autenticacion.desafio(); as d) {
         <p>
-          Te enviamos un código por <strong>{{ canal() }}</strong> {{ preposicion() }}
+          {{ 'mfa.enviamosPor' | transloco }} <strong>{{ canal() | transloco }}</strong>
+          {{ preposicion() | transloco }}
           <strong>{{ d.destino }}</strong
           >.
           @if (restante() > 0) {
-            <span class="texto-suave">Vence en {{ reloj() }}.</span>
+            <span class="texto-suave">{{ 'mfa.vence' | transloco: { tiempo: reloj() } }}</span>
           }
         </p>
         @if (d.canal === 'whatsapp') {
           <p class="texto-suave">
-            Mientras Twilio esté en modo sandbox, el mensaje solo llega si tu número está unido al
-            sandbox de WhatsApp de Acciones UD.
+            {{ 'mfa.sandbox' | transloco }}
           </p>
         }
       }
       @if (aviso()) {
-        <div class="aviso aviso--exito" role="status">{{ aviso() }}</div>
+        <div class="aviso aviso--exito" role="status">{{ aviso()! | transloco }}</div>
       }
       @if (error()) {
-        <div class="aviso aviso--error" role="alert">{{ error() }}</div>
+        <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
       @if (bloqueado()) {
         <a class="boton boton--primario" routerLink="/login" [queryParams]="{ destino: destino() }">
-          Volver a iniciar sesión
+          {{ 'mfa.volverLogin' | transloco }}
         </a>
       } @else {
         <form (ngSubmit)="verificar()">
           <label>
-            <span class="etiqueta">Código de verificación</span>
+            <span class="etiqueta">{{ 'mfa.codigo' | transloco }}</span>
             <input
               name="codigo"
               [(ngModel)]="codigo"
@@ -74,16 +75,16 @@ const ESPERA_REENVIO_MS = 60_000;
             type="submit"
             [disabled]="enviando() || !codigoValido()"
           >
-            {{ enviando() ? 'Verificando…' : 'Verificar' }}
+            {{ (enviando() ? 'mfa.verificando' : 'mfa.verificar') | transloco }}
           </button>
         </form>
         <p class="texto-suave">
-          ¿No te llegó?
+          {{ 'mfa.noLlego' | transloco }}
           @if (esperaReenvio() > 0) {
-            Podrás pedir otro en {{ esperaReenvio() }} s.
+            {{ 'mfa.podrasPedir' | transloco: { segundos: esperaReenvio() } }}
           } @else {
             <button class="enlace" type="button" (click)="reenviar()" [disabled]="reenviando()">
-              {{ reenviando() ? 'Enviando…' : 'Enviar un código nuevo' }}
+              {{ (reenviando() ? 'mfa.enviando' : 'mfa.enviarNuevo') | transloco }}
             </button>
           }
         </p>
@@ -118,6 +119,7 @@ export class Mfa implements OnInit, OnDestroy {
 
   protected readonly autenticacion = inject(Autenticacion);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly codigo = signal('');
   protected readonly enviando = signal(false);
@@ -171,7 +173,7 @@ export class Mfa implements OnInit, OnDestroy {
       next: () => {
         this.reenviando.set(false);
         this.reenvioPermitidoEn.set(Date.now() + ESPERA_REENVIO_MS);
-        this.aviso.set('Te enviamos un código nuevo; el anterior ya no sirve.');
+        this.aviso.set('mfa.nuevoEnviado');
       },
       error: (e: unknown) => {
         this.reenviando.set(false);
@@ -179,7 +181,9 @@ export class Mfa implements OnInit, OnDestroy {
         if (problema.estado === 429 && problema.reintentarEn) {
           this.reenvioPermitidoEn.set(Date.now() + problema.reintentarEn * 1000);
           this.error.set(
-            `Espera ${duracionEspera(problema.reintentarEn)} antes de pedir otro código.`,
+            this.transloco.translate('mfa.espera', {
+              espera: duracionEspera(problema.reintentarEn),
+            }),
           );
         } else {
           this.error.set(problema.mensaje);
@@ -204,17 +208,13 @@ export class Mfa implements OnInit, OnDestroy {
         if (problema.estado === 401 && problema.intentosRestantes !== undefined) {
           const n = problema.intentosRestantes;
           this.error.set(
-            `Código incorrecto. Te ${n === 1 ? 'queda 1 intento' : `quedan ${n} intentos`}.`,
+            this.transloco.translate(n === 1 ? 'mfa.incorrecto1' : 'mfa.incorrecto', { n }),
           );
         } else if (problema.estado === 401 || problema.estado === 429) {
           // Código vencido, ya usado o intentos agotados: el desafío no sirve más.
           this.autenticacion.descartarDesafio();
           this.bloqueado.set(true);
-          this.error.set(
-            problema.estado === 429
-              ? 'Agotaste los intentos para este código. Vuelve a iniciar sesión.'
-              : 'El código venció. Vuelve a iniciar sesión para recibir uno nuevo.',
-          );
+          this.error.set(problema.estado === 429 ? 'mfa.agotaste' : 'mfa.vencio');
         } else {
           this.error.set(problema.mensaje);
         }

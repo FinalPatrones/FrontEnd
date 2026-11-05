@@ -2,6 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEsCo from '@angular/common/locales/es-CO';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Idioma } from '../core/idioma';
 import { Cotizacion } from '../core/modelos';
 import { CotizacionEnVivo } from './cotizacion-en-vivo';
 import { Dinero } from './dinero';
@@ -15,10 +16,16 @@ beforeEach(() => {
 
 describe('Dinero (RNF-11)', () => {
   it('usa 2 decimales, separadores de es-CO y la moneda', () => {
-    const pipe = new Dinero();
+    const pipe = TestBed.runInInjectionContext(() => new Dinero());
     expect(pipe.transform(12480.5)).toBe('USD 12.480,50');
     expect(pipe.transform(35)).toBe('USD 35,00');
     expect(pipe.transform(null)).toBe('—');
+  });
+
+  it('en inglés usa coma de miles y punto decimal', () => {
+    const pipe = TestBed.runInInjectionContext(() => new Dinero());
+    TestBed.inject(Idioma).cambiar('en');
+    expect(pipe.transform(12480.5)).toBe('USD 12,480.50');
   });
 });
 
@@ -32,6 +39,19 @@ describe('InsigniaEstadoOrden (CMP-05)', () => {
     expect(pastilla.textContent).toContain('Pendiente');
     expect(pastilla.textContent).toContain('encolada');
     expect(pastilla.classList).toContain('pastilla--neutro');
+  });
+
+  it('cambia de idioma sin recargar: texto y ayuda en inglés', async () => {
+    const fixture = TestBed.createComponent(InsigniaEstadoOrden);
+    fixture.componentRef.setInput('estado', 'EJECUTADA');
+    await fixture.whenStable();
+    const pastilla = fixture.nativeElement.querySelector('.pastilla') as HTMLElement;
+    expect(pastilla.textContent).toContain('Ejecutada');
+
+    TestBed.inject(Idioma).cambiar('en');
+    await fixture.whenStable();
+    expect(pastilla.textContent).toContain('Filled');
+    expect(pastilla.title).toBe('Completed; the commission was settled.');
   });
 
   it('marca como negativo un rechazo', async () => {

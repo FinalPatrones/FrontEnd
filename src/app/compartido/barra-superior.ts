@@ -1,24 +1,26 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Autenticacion } from '../core/autenticacion';
 import { Mercados } from '../core/mercados';
 import { Reloj, horaEn } from '../core/reloj';
 import { RUTA_INICIAL, Sesion } from '../core/sesion';
+import { SelectorIdioma } from './selector-idioma';
 
 /**
  * CMP-01: barra superior de las divisiones con sesión: estado de los mercados con
- * el reloj en ET y Bogotá, avisos, usuario y cerrar sesión. En celular muestra el
+ * el reloj en ET y Bogotá, idioma, avisos, usuario y cerrar sesión. En celular muestra el
  * botón del menú (☰) que abre el menú lateral.
  */
 @Component({
   selector: 'aud-barra-superior',
-  imports: [RouterLink],
+  imports: [RouterLink, SelectorIdioma, TranslocoPipe],
   template: `
     <button
       class="boton boton--texto menu"
       type="button"
       (click)="abrirMenu.emit()"
-      aria-label="Abrir menú"
+      [attr.aria-label]="'barra.abrirMenu' | transloco"
     >
       ☰
     </button>
@@ -26,22 +28,31 @@ import { RUTA_INICIAL, Sesion } from '../core/sesion';
       @for (m of mercados.lista(); track m.codigo) {
         <span class="pastilla" [class.pastilla--positivo]="m.estado === 'abierto'">
           <span aria-hidden="true">●</span> {{ m.codigo }} ·
-          {{ m.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+          {{ (m.estado === 'abierto' ? 'comun.abierto' : 'comun.cerrado') | transloco }}
         </span>
       }
-      <span class="texto-suave hora">{{ horaEt() }} ET · {{ horaBogota() }} Bogotá</span>
+      <span class="texto-suave hora"
+        >{{ horaEt() }} ET · {{ horaBogota() }} {{ 'barra.bogota' | transloco }}</span
+      >
     </div>
     @if (sesion.usuario(); as u) {
       <div class="usuario">
         <!-- TODO(CMP-02): contador y toasts desde /ws (ms13). -->
-        <button class="boton" type="button" aria-label="Avisos">
-          Avisos <span class="contador">0</span>
+        <aud-selector-idioma />
+        <button class="boton" type="button" [attr.aria-label]="'barra.avisos' | transloco">
+          {{ 'barra.avisos' | transloco }} <span class="contador">0</span>
         </button>
-        <a class="perfil" [routerLink]="rutaPerfil()" aria-label="Mi cuenta">
+        <a
+          class="perfil"
+          [routerLink]="rutaPerfil()"
+          [attr.aria-label]="'barra.miCuenta' | transloco"
+        >
           <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
           <span class="nombre">{{ u.nombre }}</span>
         </a>
-        <button class="boton boton--texto" type="button" (click)="salir()">Salir</button>
+        <button class="boton boton--texto" type="button" (click)="salir()">
+          {{ 'barra.salir' | transloco }}
+        </button>
       </div>
     }
   `,

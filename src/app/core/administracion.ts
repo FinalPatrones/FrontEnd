@@ -54,16 +54,16 @@ export interface NuevoUsuarioInterno {
 }
 
 export const ROLES_INTERNOS: Opcion<RolInterno>[] = [
-  { codigo: 'COMISIONISTA', nombre: 'Comisionista' },
-  { codigo: 'OFICIAL_CUMPLIMIENTO', nombre: 'Oficial de cumplimiento' },
-  { codigo: 'JUNTA_DIRECTIVA', nombre: 'Junta directiva' },
-  { codigo: 'ADMINISTRADOR', nombre: 'Administrador' },
+  { codigo: 'COMISIONISTA', nombre: 'cat.rol.COMISIONISTA' },
+  { codigo: 'OFICIAL_CUMPLIMIENTO', nombre: 'cat.rol.OFICIAL_CUMPLIMIENTO' },
+  { codigo: 'JUNTA_DIRECTIVA', nombre: 'cat.rol.JUNTA_DIRECTIVA' },
+  { codigo: 'ADMINISTRADOR', nombre: 'cat.rol.ADMINISTRADOR' },
 ];
 
 export const ESTADOS_ASIGNABLES: Opcion<EstadoAsignable>[] = [
-  { codigo: 'ACTIVO', nombre: 'Activo' },
-  { codigo: 'OPERACIONES_RESTRINGIDAS', nombre: 'Operaciones restringidas' },
-  { codigo: 'INACTIVO', nombre: 'Inactivo' },
+  { codigo: 'ACTIVO', nombre: 'cat.estadoUsuario.ACTIVO' },
+  { codigo: 'OPERACIONES_RESTRINGIDAS', nombre: 'cat.estadoUsuario.OPERACIONES_RESTRINGIDAS' },
+  { codigo: 'INACTIVO', nombre: 'cat.estadoUsuario.INACTIVO' },
 ];
 
 /**

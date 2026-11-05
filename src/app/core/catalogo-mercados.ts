@@ -65,21 +65,16 @@ interface EventoApi {
 export interface EventoCalendario {
   fecha: string;
   evento: string;
-  /** "Cerrado" o el horario especial, p. ej. "09:30 – 13:00 ET". */
+  /** 'comun.cerrado' (clave) o el horario especial, p. ej. "09:30 – 13:00 ET". */
   horario: string;
 }
 
-/** Códigos de sector de ms02 (S3-04) a su nombre legible en la interfaz. */
-const NOMBRE_SECTOR: Record<string, string> = {
-  TECNOLOGIA: 'Tecnología',
-  SALUD: 'Salud',
-  FINANCIERO: 'Financiero',
-  ENERGIA: 'Energía',
-  CONSUMO: 'Consumo',
-};
+/** Códigos de sector de ms02 (S3-04) con nombre en i18n → sectorMs02. */
+const SECTORES_CONOCIDOS = ['TECNOLOGIA', 'SALUD', 'FINANCIERO', 'ENERGIA', 'CONSUMO'];
 
+/** Clave de traducción del sector, o el código si no se conoce. */
 export function nombreSector(codigo: string): string {
-  return NOMBRE_SECTOR[codigo] ?? codigo;
+  return SECTORES_CONOCIDOS.includes(codigo) ? `sectorMs02.${codigo}` : codigo;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -119,7 +114,7 @@ export class CatalogoMercados {
 }
 
 function aEvento(api: EventoApi, cerrado: boolean): EventoCalendario {
-  let horario = 'Cerrado';
+  let horario = 'comun.cerrado';
   if (!cerrado && api.apertura && api.cierre) {
     horario = `${api.apertura.slice(0, 5)} – ${api.cierre.slice(0, 5)} ET`;
   }

@@ -1,6 +1,8 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, computed, input, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Numero } from './formato';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { fechaEje, fechaLarga } from '../core/historico';
+import { Idioma } from '../core/idioma';
 import { BarraHistorica, Historico } from '../core/modelos';
 import { Dinero } from './dinero';
 
@@ -34,14 +36,14 @@ interface Punto {
  */
 @Component({
   selector: 'aud-grafico-historico',
-  imports: [Dinero, DecimalPipe],
+  imports: [TranslocoPipe, Dinero, Numero],
   template: `
     @let g = geometria();
     <div class="lienzo" [class.baja]="!g.sube">
       <svg
         [attr.viewBox]="'0 0 ' + ancho + ' ' + alto"
         role="img"
-        [attr.aria-label]="resumen()"
+        [attr.aria-label]="'grafico.resumen' | transloco: resumen()"
         tabindex="0"
         (keydown)="teclado($event)"
         (blur)="indice.set(null)"
@@ -68,7 +70,7 @@ interface Punto {
             text-anchor="end"
             dominant-baseline="middle"
           >
-            {{ t.valor | number: g.formatoY }}
+            {{ t.valor | numero: g.formatoY }}
           </text>
         }
         @for (t of g.marcasX; track t.i) {
@@ -83,7 +85,7 @@ interface Punto {
           [attr.y]="volumenArriba + 10"
           text-anchor="end"
         >
-          Vol.
+          {{ 'grafico.vol' | transloco }}
         </text>
         @for (v of g.volumen; track $index) {
           <rect
@@ -114,8 +116,8 @@ interface Punto {
           class="rotulo-lateral"
           [attr.transform]="'translate(' + (ancho - der + 10) + ',' + g.yRotuloPromedio + ')'"
         >
-          <text class="rotulo-titulo" y="-7">Promedio</text>
-          <text class="rotulo" y="8">{{ historico().promedio | number: '1.2-2' }}</text>
+          <text class="rotulo-titulo" y="-7">{{ 'grafico.promedio' | transloco }}</text>
+          <text class="rotulo" y="8">{{ historico().promedio | numero: '1.2-2' }}</text>
         </g>
 
         <circle class="punto" [attr.cx]="g.maximo.x" [attr.cy]="g.maximo.y" r="4" />
@@ -125,7 +127,7 @@ interface Punto {
           [attr.y]="g.maximo.y - 10"
           [attr.text-anchor]="g.anclaMax"
         >
-          Máx {{ historico().maximo | number: '1.2-2' }}
+          {{ 'grafico.max' | transloco }} {{ historico().maximo | numero: '1.2-2' }}
         </text>
         <circle class="punto" [attr.cx]="g.minimo.x" [attr.cy]="g.minimo.y" r="4" />
         <text
@@ -134,7 +136,7 @@ interface Punto {
           [attr.y]="g.minimo.y + 20"
           [attr.text-anchor]="g.anclaMin"
         >
-          Mín {{ historico().minimo | number: '1.2-2' }}
+          {{ 'grafico.min' | transloco }} {{ historico().minimo | numero: '1.2-2' }}
         </text>
 
         <circle class="halo" [attr.cx]="g.final.x" [attr.cy]="g.final.y" r="9" />
@@ -148,7 +150,7 @@ interface Punto {
             text-anchor="middle"
             dominant-baseline="central"
           >
-            {{ g.ultimo | number: '1.2-2' }}
+            {{ g.ultimo | numero: '1.2-2' }}
           </text>
         </g>
 
@@ -191,42 +193,42 @@ interface Punto {
           <span class="texto-suave">{{ s.fecha }}</span>
           <strong>{{ s.barra.cierre | dinero }}</strong>
           <dl>
-            <dt>Apertura</dt>
-            <dd>{{ s.barra.apertura | number: '1.2-2' }}</dd>
-            <dt>Máximo</dt>
-            <dd>{{ s.barra.maximo | number: '1.2-2' }}</dd>
-            <dt>Mínimo</dt>
-            <dd>{{ s.barra.minimo | number: '1.2-2' }}</dd>
-            <dt>Volumen</dt>
-            <dd>{{ s.barra.volumen | number }}</dd>
+            <dt>{{ 'grafico.apertura' | transloco }}</dt>
+            <dd>{{ s.barra.apertura | numero: '1.2-2' }}</dd>
+            <dt>{{ 'grafico.maximo' | transloco }}</dt>
+            <dd>{{ s.barra.maximo | numero: '1.2-2' }}</dd>
+            <dt>{{ 'grafico.minimo' | transloco }}</dt>
+            <dd>{{ s.barra.minimo | numero: '1.2-2' }}</dd>
+            <dt>{{ 'grafico.volumen' | transloco }}</dt>
+            <dd>{{ s.barra.volumen | numero }}</dd>
           </dl>
         </div>
       }
     </div>
 
     <details class="tabla">
-      <summary>Ver los datos en una tabla</summary>
+      <summary>{{ 'grafico.verTabla' | transloco }}</summary>
       <div class="tabla-contenedor">
         <table>
           <thead>
             <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Apertura</th>
-              <th scope="col">Mínimo</th>
-              <th scope="col">Máximo</th>
-              <th scope="col">Cierre</th>
-              <th scope="col">Volumen</th>
+              <th scope="col">{{ 'grafico.fecha' | transloco }}</th>
+              <th scope="col">{{ 'grafico.apertura' | transloco }}</th>
+              <th scope="col">{{ 'grafico.minimo' | transloco }}</th>
+              <th scope="col">{{ 'grafico.maximo' | transloco }}</th>
+              <th scope="col">{{ 'grafico.cierre' | transloco }}</th>
+              <th scope="col">{{ 'grafico.volumen' | transloco }}</th>
             </tr>
           </thead>
           <tbody>
             @for (b of historico().barras; track b.hora.getTime()) {
               <tr>
                 <td>{{ fecha(b) }}</td>
-                <td>{{ b.apertura | number: '1.2-2' }}</td>
-                <td>{{ b.minimo | number: '1.2-2' }}</td>
-                <td>{{ b.maximo | number: '1.2-2' }}</td>
-                <td>{{ b.cierre | number: '1.2-2' }}</td>
-                <td>{{ b.volumen | number }}</td>
+                <td>{{ b.apertura | numero: '1.2-2' }}</td>
+                <td>{{ b.minimo | numero: '1.2-2' }}</td>
+                <td>{{ b.maximo | numero: '1.2-2' }}</td>
+                <td>{{ b.cierre | numero: '1.2-2' }}</td>
+                <td>{{ b.volumen | numero }}</td>
               </tr>
             }
           </tbody>
@@ -441,6 +443,7 @@ interface Punto {
 })
 export class GraficoHistorico {
   readonly historico = input.required<Historico>();
+  private readonly idioma = inject(Idioma);
 
   protected readonly ancho = ANCHO;
   protected readonly alto = ALTO;
@@ -455,7 +458,7 @@ export class GraficoHistorico {
   /** Barra bajo el cursor o elegida con el teclado. */
   protected readonly indice = signal<number | null>(null);
 
-  protected readonly geometria = computed(() => geometria(this.historico()));
+  protected readonly geometria = computed(() => geometria(this.historico(), this.idioma.locale()));
 
   protected readonly seleccion = computed(() => {
     const i = this.indice();
@@ -464,17 +467,28 @@ export class GraficoHistorico {
     if (i === null || !barra) {
       return null;
     }
-    return { ...this.geometria().puntos[i], barra, fecha: fechaLarga(barra.hora, h.rango) };
+    return {
+      ...this.geometria().puntos[i],
+      barra,
+      fecha: fechaLarga(barra.hora, h.rango, this.idioma.locale()),
+    };
   });
 
   protected readonly resumen = computed(() => {
     const h = this.historico();
     const n = (v: number) =>
-      v.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return (
-      `Precio de cierre de ${h.ticker}, ${h.barras.length} barras. Promedio ${n(h.promedio)}, ` +
-      `mínimo ${n(h.minimo)}, máximo ${n(h.maximo)} USD. Use las flechas para recorrer los valores.`
-    );
+      v.toLocaleString(this.idioma.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    // Parámetros de la descripción accesible (i18n → grafico.resumen).
+    return {
+      ticker: h.ticker,
+      barras: h.barras.length,
+      promedio: n(h.promedio),
+      minimo: n(h.minimo),
+      maximo: n(h.maximo),
+    };
   });
 
   protected mover(evento: PointerEvent): void {
@@ -504,12 +518,12 @@ export class GraficoHistorico {
   }
 
   protected fecha(barra: BarraHistorica): string {
-    return fechaLarga(barra.hora, this.historico().rango);
+    return fechaLarga(barra.hora, this.historico().rango, this.idioma.locale());
   }
 }
 
 /** Escalas, trazos, marcas de los ejes y posición de las referencias. */
-export function geometria(h: Historico) {
+export function geometria(h: Historico, locale = 'es-CO') {
   const barras = h.barras;
   const n = barras.length;
   const anchoUtil = ANCHO - IZQ - DER;
@@ -555,7 +569,7 @@ export function geometria(h: Historico) {
   const marcasX = [];
   for (let i = 0; i < n; i += pasoX) {
     const x = escalaX(i);
-    marcasX.push({ i, x, ancla: ancla(x), texto: fechaEje(barras[i].hora, h.rango) });
+    marcasX.push({ i, x, ancla: ancla(x), texto: fechaEje(barras[i].hora, h.rango, locale) });
   }
 
   const final = n > 0 ? puntos[n - 1] : { x: IZQ, y: escalaY(h.promedio) };

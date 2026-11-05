@@ -1,9 +1,11 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { Lista } from '../../compartido/formato';
 import { CatalogoAcciones, sectorMs02 } from '../../core/catalogo-acciones';
 import { SECTORES as SECTORES_REGISTRO } from '../../core/catalogos-registro';
 import { Cotizaciones } from '../../core/cotizaciones';
@@ -44,25 +46,30 @@ interface SectorTablero {
  */
 @Component({
   selector: 'aud-inicio-inversionista',
-  imports: [CotizacionEnVivo, FocoLuz, Revelar, RouterLink],
+  imports: [TranslocoPipe, CotizacionEnVivo, FocoLuz, Lista, Revelar, RouterLink],
   template: `
     <div class="encabezado" audRevelar>
       <div>
-        <h1>Hola, {{ primerNombre() }}</h1>
+        <h1>{{ 'inicio.hola' | transloco: { nombre: primerNombre() } }}</h1>
         @if (sectores().length > 0) {
           <p class="texto-suave">
-            {{ conIntereses() ? 'Tus sectores de interés' : 'Sectores destacados' }}:
-            {{ nombresSectores() }}
+            {{ (conIntereses() ? 'inicio.tusSectores' : 'inicio.destacados') | transloco }}:
+            {{ nombresSectores() | lista }}
             @if (!conIntereses()) {
-              · <a routerLink="/app/perfil">elige los tuyos</a>
+              · <a routerLink="/app/perfil">{{ 'inicio.eligeTuyos' | transloco }}</a>
             }
           </p>
         }
       </div>
       <div class="acciones">
-        <a class="boton" routerLink="/app/operar" [queryParams]="{ lado: 'venta' }">Vender</a>
-        <a class="boton boton--primario" routerLink="/app/operar" [queryParams]="{ lado: 'compra' }"
-          >Comprar</a
+        <a class="boton" routerLink="/app/operar" [queryParams]="{ lado: 'venta' }">{{
+          'inicio.vender' | transloco
+        }}</a>
+        <a
+          class="boton boton--primario"
+          routerLink="/app/operar"
+          [queryParams]="{ lado: 'compra' }"
+          >{{ 'inicio.comprar' | transloco }}</a
         >
       </div>
     </div>
@@ -70,26 +77,26 @@ interface SectorTablero {
     @switch (cotizaciones.estado()) {
       @case ('proveedor-caido') {
         <div class="aviso" role="status">
-          El proveedor de datos de mercado no responde: se muestran los últimos precios guardados.
+          {{ 'inicio.proveedorCaido' | transloco }}
         </div>
       }
       @case ('error') {
         <div class="aviso" role="status">
-          No se pudieron consultar las cotizaciones. Se reintenta cada 15 segundos.
+          {{ 'inicio.errorCotizaciones' | transloco }}
         </div>
       }
     }
     @if (catalogoCaido()) {
       <div class="aviso" role="status">
-        El catálogo de acciones no responde: se muestran acciones de ejemplo.
+        {{ 'inicio.catalogoCaido' | transloco }}
       </div>
     }
 
     @if (cargando()) {
-      <p class="texto-suave cargando" role="status">Cargando tus sectores…</p>
+      <p class="texto-suave cargando" role="status">{{ 'inicio.cargando' | transloco }}</p>
     }
     @for (s of sectores(); track s.codigo) {
-      <h2 audRevelar>{{ s.nombre }}</h2>
+      <h2 audRevelar>{{ s.nombre | transloco }}</h2>
       <div class="cuadricula">
         @for (a of s.acciones; track a.ticker; let i = $index) {
           @let c = cotizacion(a.ticker)();
@@ -106,7 +113,10 @@ interface SectorTablero {
               <strong>{{ a.ticker }}</strong>
               <div class="texto-suave">{{ a.empresa }}</div>
               <p class="texto-suave sin-dato">
-                {{ noEncontrado(a.ticker) ? 'Sin cotización en el proveedor' : 'Cargando precio…' }}
+                {{
+                  (noEncontrado(a.ticker) ? 'inicio.sinCotizacion' : 'inicio.cargandoPrecio')
+                    | transloco
+                }}
               </p>
             }
           </a>
@@ -116,8 +126,7 @@ interface SectorTablero {
 
     @if (fuenteIex()) {
       <p class="texto-suave nota">
-        Precios de IEX (Alpaca, plan gratuito): una sola bolsa, no el consolidado de todo el
-        mercado. Se actualizan cada 15 segundos.
+        {{ 'inicio.iex' | transloco }}
       </p>
     }
   `,
@@ -175,11 +184,8 @@ export class InicioInversionista {
   protected readonly primerNombre = computed(
     () => this.sesion.usuario()?.nombre.split(' ')[0] ?? '',
   );
-  protected readonly nombresSectores = computed(() =>
-    this.sectores()
-      .map((s) => s.nombre)
-      .join(', '),
-  );
+  /** Claves de los nombres de los sectores (se muestran con `| lista`). */
+  protected readonly nombresSectores = computed(() => this.sectores().map((s) => s.nombre));
   protected readonly fuenteIex = computed(() =>
     this.sectores().some((s) =>
       s.acciones.some((a) => this.cotizacion(a.ticker)()?.fuente.includes('iex')),

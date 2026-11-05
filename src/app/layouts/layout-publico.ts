@@ -1,10 +1,12 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Fondo } from '../compartido/fondo';
+import { SelectorIdioma } from '../compartido/selector-idioma';
 
 @Component({
   selector: 'aud-layout-publico',
-  imports: [RouterLink, RouterOutlet, Fondo],
+  imports: [RouterLink, RouterOutlet, Fondo, SelectorIdioma, TranslocoPipe],
   template: `
     <aud-fondo />
     <header>
@@ -12,16 +14,19 @@ import { Fondo } from '../compartido/fondo';
         <img
           class="logo-img"
           src="assets/identidad/acciones-ud-logo-medianoche-esmeralda.png"
-          alt="Logo Acciones UD"
+          [alt]="'comun.logo' | transloco"
         />
       </a>
-      <nav class="secciones" aria-label="Principal">
-        <a routerLink="/" fragment="mercados">Mercados</a>
-        <a routerLink="/" fragment="planes">Premium</a>
-        <a routerLink="/" fragment="como-funciona">Cómo funciona</a>
+      <nav class="secciones" [attr.aria-label]="'publico.navPrincipal' | transloco">
+        <a routerLink="/" fragment="mercados">{{ 'publico.mercados' | transloco }}</a>
+        <a routerLink="/" fragment="planes">{{ 'publico.premium' | transloco }}</a>
+        <a routerLink="/" fragment="como-funciona">{{ 'publico.comoFunciona' | transloco }}</a>
       </nav>
-      <a class="boton boton--texto" routerLink="/login">Iniciar sesión</a>
-      <a class="boton boton--primario" routerLink="/registro">Crear cuenta</a>
+      <aud-selector-idioma />
+      <a class="boton boton--texto" routerLink="/login">{{ 'comun.iniciarSesion' | transloco }}</a>
+      <a class="boton boton--primario" routerLink="/registro">{{
+        'comun.crearCuenta' | transloco
+      }}</a>
     </header>
     <main><router-outlet /></main>
   `,

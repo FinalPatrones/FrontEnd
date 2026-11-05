@@ -103,7 +103,7 @@ describe('faseCustodio', () => {
   });
 
   it('nombreDe cae en el código si no lo conoce', () => {
-    expect(nombreDe(ESTADOS_USUARIO, 'ACTIVO')).toBe('Activo');
+    expect(nombreDe(ESTADOS_USUARIO, 'ACTIVO')).toBe('cat.estadoUsuario.ACTIVO');
     expect(nombreDe(ESTADOS_USUARIO, 'OTRO')).toBe('OTRO');
     expect(nombreDe(ESTADOS_USUARIO, undefined)).toBe('—');
   });
