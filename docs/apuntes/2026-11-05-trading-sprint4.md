@@ -1,0 +1,26 @@
+# 2026-11-05 · Comprar y vender, fondos y portafolio con datos reales (S4-11)
+
+- **`core/trading.ts`**: clientes de ms04 (`/api/ordenes`, previsualizar, crear con
+  `Idempotency-Key`, detalle, estados, cancelar) y de ms06 (`/api/fondos`, OTP, depósitos,
+  retiros, movimientos con desglose y `/api/portafolio`). Errores RFC 9457: `detail` y `codigo`.
+- **Operar (UI-INV-04)**: el diseño no cambia; saldo y acciones libres salen de ms06, el catálogo
+  de ms02 y "Revisar orden" llama a la previsualización de ms04. El modal de confirmación muestra
+  valor, comisión y total del servidor, y solo pide confirmar el encolado si el mercado está
+  cerrado. Al confirmar se crea la orden y se abre su detalle.
+- **Detalle de la orden (UI-INV-07)**: estado real, línea de tiempo, lo ejecutado, precio promedio
+  e historial de transiciones; se actualiza cada 3 s hasta un estado final.
+- **Mis órdenes (UI-INV-06)**: lista real de ms04; activas e historial; cancelación de las que
+  aún no llegaron al broker.
+- **Portafolio (UI-INV-12)** y **Fondos (UI-INV-13/14)**: pantallas nuevas en lugar de los
+  marcadores "en construcción". Depósito y retiro en dos pasos: código por el canal del MFA
+  (ms01, vía ms06) atado al monto, y confirmación.
+- Textos nuevos en `es.ts` y `en.ts` (`portafolio`, `fondos` y claves sueltas de operar, órdenes y
+  confirmación). Las validaciones de Operar ahora reciben el faltante y las acciones disponibles.
+
+Verificado: `make calidad DOCKER=1` (tsc, ESLint, Prettier, 230 pruebas, cobertura 87 %, build).
+
+## Corrección pedida por SonarQube (PR #13)
+`claveIdempotencia()` tenía un respaldo con `Math.random()` (generador no criptográfico, CWE-338).
+Ahora arma un UUID v4 con `crypto.getRandomValues`, que es seguro y, a diferencia de
+`crypto.randomUUID`, existe también fuera de HTTPS (la app se sirve hoy por la IP con HTTP).
+La prueba verifica el formato v4. `make calidad DOCKER=1` en verde (230 pruebas).

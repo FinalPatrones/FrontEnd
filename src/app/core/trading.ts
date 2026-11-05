@@ -1,0 +1,253 @@
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { EstadoOrden } from './modelos';
+
+/**
+ * Trading del Sprint 4: órdenes (ms04, /api/ordenes), fondos y portafolio (ms06,
+ * /api/fondos, /api/portafolio, /api/pyg). Los montos llegan como números JSON.
+ */
+
+export type Lado = 'COMPRA' | 'VENTA';
+export type TipoOrdenApi = 'MARKET' | 'LIMIT';
+
+export interface SolicitudOrden {
+  ticker: string;
+  lado: Lado;
+  tipo: TipoOrdenApi;
+  cantidad: number;
+  precioLimite?: number | null;
+  confirmarEncolado?: boolean;
+}
+
+/** POST /api/ordenes/previsualizar (ms04). */
+export interface Previsualizacion {
+  ticker: string;
+  empresa: string;
+  mercadoCodigo: string;
+  lado: Lado;
+  tipo: TipoOrdenApi;
+  cantidad: number;
+  precioReferencia: number | null;
+  precioLimite: number | null;
+  valorEstimado: number;
+  porcentajeComision: number;
+  comision: number;
+  totalEstimado: number;
+  montoAReservar: number | null;
+  suficiente: boolean;
+  disponible: number;
+  mercadoAbierto: boolean;
+  proximaApertura: string | null;
+  requiereConfirmarEncolado: boolean;
+  avisos: string[];
+}
+
+/** Orden de ms04 con lo ejecutado. */
+export interface Orden {
+  id: string;
+  ticker: string;
+  mercadoCodigo: string;
+  lado: Lado;
+  tipo: TipoOrdenApi;
+  vigencia: string;
+  cantidad: number;
+  precioLimite: number | null;
+  estado: EstadoOrden;
+  motivo: string | null;
+  montoEstimado: number | null;
+  comisionEstimada: number | null;
+  cantidadEjecutada: number;
+  precioPromedio: number | null;
+  encolada: boolean;
+  liberarEn: string | null;
+  creadaEn: string;
+  actualizadaEn: string;
+}
+
+export interface TransicionOrden {
+  numero: number;
+  estadoAnterior: EstadoOrden | null;
+  estadoNuevo: EstadoOrden;
+  actor: string;
+  motivo: string;
+  ocurridaEn: string;
+}
+
+export interface Saldo {
+  disponible: number;
+  reservado: number;
+  total: number;
+  moneda: string;
+  actualizadoEn: string;
+}
+
+export type TipoMovimiento = 'DEPOSITO' | 'RETIRO' | 'COMPRA' | 'VENTA';
+
+export interface Movimiento {
+  id: string;
+  tipo: TipoMovimiento;
+  monto: number;
+  ordenId: string | null;
+  ticker: string | null;
+  cantidad: number | null;
+  precio: number | null;
+  ocurridoEn: string;
+}
+
+export interface DetalleMovimiento {
+  movimiento: Movimiento;
+  valor: number;
+  comision: {
+    base: number;
+    porcentaje: number;
+    total: number;
+    parteAccionesUd: number;
+    parteComisionista: number;
+  } | null;
+  pygRealizada: { costoBase: number; ingreso: number; resultado: number } | null;
+}
+
+export interface Posicion {
+  ticker: string;
+  mercadoCodigo: string;
+  cantidad: number;
+  cantidadReservada: number;
+  costoPromedio: number;
+  costo: number;
+  precioActual: number | null;
+  valorActual: number | null;
+  pyg: number | null;
+  pygPct: number | null;
+  precioDesactualizado: boolean;
+}
+
+export interface Portafolio {
+  posiciones: Posicion[];
+  valorActual: number;
+  costo: number;
+  pygNoRealizada: number;
+  pygPct: number;
+  saldo: Saldo;
+  patrimonio: number;
+}
+
+export type OperacionFondos = 'DEPOSITO' | 'RETIRO';
+
+export interface DesafioOtp {
+  canal: string;
+  destino: string;
+  expiraEn: number;
+}
+
+/**
+ * Clave para que un doble clic no cree dos órdenes o dos depósitos: UUID v4 con el
+ * generador criptográfico del navegador. Se arma con getRandomValues porque
+ * randomUUID solo existe en contextos seguros (HTTPS) y hoy la app se sirve por la IP.
+ */
+export function claveIdempotencia(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Texto del error RFC 9457 (`detail`), o null para que la pantalla muestre uno genérico. */
+export function detalleError(error: unknown): string | null {
+  if (error instanceof HttpErrorResponse && error.error && typeof error.error === 'object') {
+    const detalle = (error.error as { detail?: unknown }).detail;
+    return typeof detalle === 'string' && detalle ? detalle : null;
+  }
+  return null;
+}
+
+/** Código estable del error (`FONDOS_INSUFICIENTES`, `CONFIRMAR_ENCOLADO`…). */
+export function codigoError(error: unknown): string | null {
+  if (error instanceof HttpErrorResponse && error.error && typeof error.error === 'object') {
+    const codigo = (error.error as { codigo?: unknown }).codigo;
+    return typeof codigo === 'string' ? codigo : null;
+  }
+  return null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class OrdenesApi {
+  private readonly http = inject(HttpClient);
+
+  previsualizar(solicitud: SolicitudOrden): Observable<Previsualizacion> {
+    return this.http.post<Previsualizacion>('/api/ordenes/previsualizar', solicitud);
+  }
+
+  crear(solicitud: SolicitudOrden, clave: string): Observable<Orden> {
+    return this.http.post<Orden>('/api/ordenes', solicitud, {
+      headers: new HttpHeaders({ 'Idempotency-Key': clave }),
+    });
+  }
+
+  historial(): Observable<Orden[]> {
+    return this.http.get<Orden[]>('/api/ordenes', { params: { tamano: 100 } });
+  }
+
+  detalle(id: string): Observable<Orden> {
+    return this.http.get<Orden>(`/api/ordenes/${encodeURIComponent(id)}`);
+  }
+
+  estados(id: string): Observable<{ ordenId: string; estados: TransicionOrden[] }> {
+    return this.http.get<{ ordenId: string; estados: TransicionOrden[] }>(
+      `/api/ordenes/${encodeURIComponent(id)}/estados`,
+    );
+  }
+
+  cancelar(id: string): Observable<Orden> {
+    return this.http.post<Orden>(`/api/ordenes/${encodeURIComponent(id)}/cancelar`, {});
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class FondosApi {
+  private readonly http = inject(HttpClient);
+
+  saldo(): Observable<Saldo> {
+    return this.http.get<Saldo>('/api/fondos/saldo');
+  }
+
+  movimientos(tipo?: TipoMovimiento): Observable<Movimiento[]> {
+    const params: Record<string, string | number> = { tamano: 50 };
+    if (tipo) {
+      params['tipo'] = tipo;
+    }
+    return this.http.get<Movimiento[]>('/api/fondos/movimientos', { params });
+  }
+
+  detalle(id: string): Observable<DetalleMovimiento> {
+    return this.http.get<DetalleMovimiento>(`/api/fondos/movimientos/${encodeURIComponent(id)}`);
+  }
+
+  pedirCodigo(operacion: OperacionFondos, monto: number): Observable<DesafioOtp> {
+    return this.http.post<DesafioOtp>('/api/fondos/otp', { operacion, monto });
+  }
+
+  mover(
+    operacion: OperacionFondos,
+    monto: number,
+    codigo: string,
+    clave: string,
+  ): Observable<Movimiento> {
+    const ruta = operacion === 'DEPOSITO' ? '/api/fondos/depositos' : '/api/fondos/retiros';
+    return this.http.post<Movimiento>(
+      ruta,
+      { monto, codigo },
+      { headers: new HttpHeaders({ 'Idempotency-Key': clave }) },
+    );
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class PortafolioApi {
+  private readonly http = inject(HttpClient);
+
+  portafolio(): Observable<Portafolio> {
+    return this.http.get<Portafolio>('/api/portafolio');
+  }
+}

@@ -1,5 +1,10 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, computed, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, switchMap, takeWhile, timer } from 'rxjs';
+import { InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
+import { Orden, OrdenesApi, TransicionOrden } from '../../core/trading';
 import { RouterLink } from '@angular/router';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
@@ -7,133 +12,114 @@ import { FocoLuz, Revelar } from '../../compartido/efectos';
 /** Claves de ordenDetalle.pasos.<paso>. */
 const PASOS = ['pendiente', 'enviada', 'enEjecucion', 'ejecutada'];
 
-const ORDEN_DEMO = {
-  id: 'ORD-20481',
-  activo: 'AAPL',
-  empresa: 'Apple Inc.',
-  operacion: 'ordenDetalle.demo.operacion',
-  creada: 'ordenDetalle.demo.creada',
-  duracion: '1,8 s',
-  precioReal: 175.08,
-  cantidadEjecutada: 10,
-  cantidadTotal: 10,
-  comision: 35.02,
-  total: 1785.82,
-};
-
-const VARIANTES = [
-  {
-    titulo: 'ordenDetalle.encolada.titulo',
-    descripcion: 'ordenDetalle.encolada.descripcion',
-    nota: 'ordenDetalle.encolada.nota',
-    tono: 'info',
-  },
-  {
-    titulo: 'ordenDetalle.parcial.titulo',
-    descripcion: 'ordenDetalle.parcial.descripcion',
-    nota: 'ordenDetalle.parcial.nota',
-    tono: 'aviso',
-  },
-  {
-    titulo: 'ordenDetalle.rechazada.titulo',
-    descripcion: 'ordenDetalle.rechazada.descripcion',
-    nota: 'ordenDetalle.rechazada.nota',
-    tono: 'negativo',
-  },
-];
+const INTERVALO_MS = 3000;
+const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FALLIDA']);
 
 @Component({
   selector: 'aud-orden-detalle',
-  imports: [TranslocoPipe, Dinero, FocoLuz, Revelar, RouterLink],
+  imports: [DatePipe, TranslocoPipe, Dinero, FocoLuz, InsigniaEstadoOrden, Revelar, RouterLink],
   template: `
-    <div class="encabezado" audRevelar>
-      <div>
-        <span class="etiqueta">{{ 'ordenDetalle.etiqueta' | transloco }}</span>
-        <h1>{{ 'ordenDetalle.orden' | transloco: { id: orden().id } }}</h1>
-        <p class="texto-suave">
-          {{ orden().activo }} · {{ orden().operacion | transloco }} ·
-          {{ 'ordenDetalle.creada' | transloco }} {{ orden().creada | transloco }}
-        </p>
-      </div>
-      <div class="acciones">
-        <a class="boton" routerLink="/app/portafolio">{{
-          'ordenDetalle.verPortafolio' | transloco
-        }}</a>
-        <a class="boton boton--primario" routerLink="/app/operar">{{
-          'ordenDetalle.nuevaOrden' | transloco
-        }}</a>
-      </div>
-    </div>
-
-    <section class="tarjeta estado-vivo" audRevelar audFocoLuz>
-      <div class="cabecera-panel">
+    @if (orden(); as o) {
+      <div class="encabezado" audRevelar>
         <div>
-          <h2>{{ 'ordenDetalle.estadoVivo' | transloco }}</h2>
-          <p class="texto-suave">{{ 'ordenDetalle.seguimiento' | transloco }}</p>
+          <span class="etiqueta">{{ 'ordenDetalle.etiqueta' | transloco }}</span>
+          <h1>
+            {{ o.ticker }} ·
+            {{ 'ordenes.lados.' + (o.lado === 'COMPRA' ? 'Compra' : 'Venta') | transloco }}
+          </h1>
+          <p class="texto-suave">
+            {{ o.tipo === 'MARKET' ? 'Market' : 'Limit' }} · {{ o.cantidad }} ·
+            {{ o.mercadoCodigo }} · {{ 'ordenDetalle.creada' | transloco }}
+            {{ o.creadaEn | date: 'medium' }}
+          </p>
         </div>
-        <span class="pastilla pastilla--positivo">{{
-          'ordenDetalle.pasos.ejecutada' | transloco
-        }}</span>
+        <div class="acciones">
+          <a class="boton" routerLink="/app/portafolio">{{
+            'ordenDetalle.verPortafolio' | transloco
+          }}</a>
+          <a class="boton boton--primario" routerLink="/app/operar">{{
+            'ordenDetalle.nuevaOrden' | transloco
+          }}</a>
+        </div>
       </div>
 
-      <ol class="linea-tiempo" [attr.aria-label]="'ordenDetalle.progreso' | transloco">
-        @for (paso of pasos; track paso; let i = $index) {
-          <li class="paso" [class.completado]="true" [attr.aria-current]="i === 3 ? 'step' : null">
-            <span class="numero">{{ i + 1 }}</span>
-            <span class="nombre">{{ 'ordenDetalle.pasos.' + paso | transloco }}</span>
-          </li>
+      <section class="tarjeta estado-vivo" audRevelar audFocoLuz>
+        <div class="cabecera-panel">
+          <div>
+            <h2>{{ 'ordenDetalle.estadoVivo' | transloco }}</h2>
+            <p class="texto-suave">{{ 'ordenDetalle.seguimiento' | transloco }}</p>
+          </div>
+          <aud-insignia-estado-orden [estado]="o.estado" [encolada]="o.encolada" />
+        </div>
+
+        <ol class="linea-tiempo" [attr.aria-label]="'ordenDetalle.progreso' | transloco">
+          @for (paso of pasos; track paso; let i = $index) {
+            <li
+              class="paso"
+              [class.completado]="i <= pasoActual()"
+              [attr.aria-current]="i === pasoActual() ? 'step' : null"
+            >
+              <span class="numero">{{ i + 1 }}</span>
+              <span class="nombre">{{ 'ordenDetalle.pasos.' + paso | transloco }}</span>
+            </li>
+          }
+        </ol>
+
+        @if (o.motivo) {
+          <div class="resultado">
+            <span class="icono-resultado" aria-hidden="true">{{
+              o.estado === 'EJECUTADA' ? '✓' : 'i'
+            }}</span>
+            <div>
+              <strong>{{ 'estadoOrden.' + o.estado + '.texto' | transloco }}</strong>
+              <p class="texto-suave">{{ o.motivo }}</p>
+            </div>
+          </div>
         }
-      </ol>
 
-      <div class="resultado">
-        <span class="icono-resultado" aria-hidden="true">✓</span>
-        <div>
-          <strong>{{
-            'ordenDetalle.ejecutadaEn' | transloco: { duracion: orden().duracion }
-          }}</strong>
-          <p class="texto-suave">{{ 'ordenDetalle.completada' | transloco }}</p>
+        <div class="metricas">
+          <div class="metrica">
+            <span class="etiqueta">{{ 'ordenDetalle.precioReal' | transloco }}</span>
+            <strong>{{ o.precioPromedio ?? o.precioLimite | dinero }}</strong>
+          </div>
+          <div class="metrica">
+            <span class="etiqueta">{{ 'ordenDetalle.cantidadEjecutada' | transloco }}</span>
+            <strong>{{
+              'ordenDetalle.deTotal' | transloco: { n: o.cantidadEjecutada, total: o.cantidad }
+            }}</strong>
+          </div>
+          <div class="metrica">
+            <span class="etiqueta">{{ 'ordenDetalle.comisionLiquidada' | transloco }}</span>
+            <strong>{{ o.comisionEstimada | dinero }}</strong>
+          </div>
+          <div class="metrica">
+            <span class="etiqueta">{{ 'ordenDetalle.totalDebitado' | transloco }}</span>
+            <strong>{{ o.montoEstimado | dinero }}</strong>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="metricas">
-        <div class="metrica">
-          <span class="etiqueta">{{ 'ordenDetalle.precioReal' | transloco }}</span>
-          <strong>{{ orden().precioReal | dinero }}</strong>
+      <section class="variantes" audRevelar>
+        <div class="titulo-variantes">
+          <h2>{{ 'ordenDetalle.historial' | transloco }}</h2>
         </div>
-        <div class="metrica">
-          <span class="etiqueta">{{ 'ordenDetalle.cantidadEjecutada' | transloco }}</span>
-          <strong>{{
-            'ordenDetalle.deTotal'
-              | transloco: { n: orden().cantidadEjecutada, total: orden().cantidadTotal }
-          }}</strong>
-        </div>
-        <div class="metrica">
-          <span class="etiqueta">{{ 'ordenDetalle.comisionLiquidada' | transloco }}</span>
-          <strong>{{ orden().comision | dinero }}</strong>
-        </div>
-        <div class="metrica">
-          <span class="etiqueta">{{ 'ordenDetalle.totalDebitado' | transloco }}</span>
-          <strong>{{ orden().total | dinero }}</strong>
-        </div>
-      </div>
-    </section>
-
-    <section class="variantes" audRevelar>
-      <div class="titulo-variantes">
-        <h2>{{ 'ordenDetalle.variantes' | transloco }}</h2>
-        <p class="texto-suave">{{ 'ordenDetalle.escenarios' | transloco }}</p>
-      </div>
-      <div class="cuadricula-variantes">
-        @for (v of variantes; track v.titulo) {
-          <article class="tarjeta variante" audFocoLuz>
-            <span class="pastilla" [class]="'pastilla--' + v.tono">{{ v.titulo | transloco }}</span>
-            <h3>{{ v.titulo | transloco }}</h3>
-            <p>{{ v.descripcion | transloco }}</p>
-            <p class="nota texto-suave">{{ v.nota | transloco }}</p>
-          </article>
-        }
-      </div>
-    </section>
+        <ol class="historial">
+          @for (t of transiciones(); track t.numero) {
+            <li>
+              <strong>{{ 'estadoOrden.' + t.estadoNuevo + '.texto' | transloco }}</strong>
+              <span class="texto-suave">
+                · {{ t.ocurridaEn | date: 'mediumTime' }} · {{ t.actor }}</span
+              >
+              <div class="texto-suave">{{ t.motivo }}</div>
+            </li>
+          }
+        </ol>
+      </section>
+    } @else {
+      <p class="texto-suave" role="status">
+        {{ (error() ? 'ordenDetalle.error' : 'ordenDetalle.cargando') | transloco }}
+      </p>
+    }
   `,
   styles: `
     .encabezado {
@@ -154,6 +140,11 @@ const VARIANTES = [
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+    }
+    .historial {
+      display: grid;
+      gap: 10px;
+      padding-left: 18px;
     }
     .estado-vivo {
       margin-bottom: 20px;
@@ -330,9 +321,43 @@ const VARIANTES = [
   `,
 })
 export class OrdenDetalle {
-  readonly id = input('ORD-20481');
+  /** ID de la orden (ruta ordenes/:id). */
+  readonly id = input('');
 
+  private readonly api = inject(OrdenesApi);
   protected readonly pasos = PASOS;
-  protected readonly variantes = VARIANTES;
-  protected readonly orden = computed(() => ({ ...ORDEN_DEMO, id: this.id() || ORDEN_DEMO.id }));
+  protected readonly orden = signal<Orden | null>(null);
+  protected readonly transiciones = signal<TransicionOrden[]>([]);
+  protected readonly error = signal(false);
+  /** Índice del paso de la línea de tiempo según el estado de ms04. */
+  protected readonly pasoActual = computed(() => {
+    const estado = this.orden()?.estado;
+    if (estado === 'EJECUTADA') {
+      return 3;
+    }
+    if (estado === 'EN_EJECUCION' || estado === 'CANCELADA') {
+      return 2;
+    }
+    if (estado === 'ENVIADA' || estado === 'RECHAZADA' || estado === 'FALLIDA') {
+      return 1;
+    }
+    return 0;
+  });
+
+  constructor() {
+    // Sigue la orden cada 3 s mientras no esté en un estado final (la ejecución tarda segundos).
+    timer(0, INTERVALO_MS)
+      .pipe(
+        switchMap(() => (this.id() ? this.api.detalle(this.id()) : EMPTY)),
+        takeWhile((o) => !FINALES.has(o.estado), true),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (o) => {
+          this.orden.set(o);
+          this.api.estados(o.id).subscribe({ next: (h) => this.transiciones.set(h.estados) });
+        },
+        error: () => this.error.set(true),
+      });
+  }
 }
