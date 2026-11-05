@@ -1,10 +1,31 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { Cotizaciones } from '../../core/cotizaciones';
+import {
+  FondosApi,
+  OrdenesApi,
+  PortafolioApi,
+  Previsualizacion,
+  SolicitudOrden,
+  claveIdempotencia,
+  detalleError,
+} from '../../core/trading';
 import { ConfirmarOrden } from './confirmar-orden';
 
 type Sentido = 'compra' | 'venta';
@@ -13,6 +34,7 @@ type TipoOrden = 'market' | 'limit';
 interface ActivoOperable {
   ticker: string;
   empresa: string;
+  mercado?: string;
 }
 
 const ACTIVOS: ActivoOperable[] = [
@@ -25,9 +47,6 @@ const ACTIVOS: ActivoOperable[] = [
   { ticker: 'GS', empresa: 'Goldman Sachs Group Inc.' },
   { ticker: 'V', empresa: 'Visa Inc.' },
 ];
-
-/** Claves de operar.validaciones.<clave>. */
-const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
 
 @Component({
   selector: 'aud-operar',
@@ -88,7 +107,7 @@ const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
             [ngModel]="activo()"
             (ngModelChange)="cambiarActivo($event)"
           >
-            @for (a of activos; track a.ticker) {
+            @for (a of activos(); track a.ticker) {
               <option [value]="a.ticker">{{ a.ticker }} · {{ a.empresa }}</option>
             }
           </select>
@@ -149,7 +168,7 @@ const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
         <div class="resumen-financiero">
           <div>
             <span class="etiqueta">{{ 'operar.saldo' | transloco }}</span>
-            <strong>{{ saldoDisponible | dinero }}</strong>
+            <strong>{{ saldoDisponible() | dinero }}</strong>
           </div>
           <div>
             <span class="etiqueta">{{ 'operar.costo' | transloco }}</span>
@@ -161,9 +180,18 @@ const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
           {{ 'operar.nota' | transloco }}
         </p>
 
-        <button class="boton boton--primario boton--ancho" type="button" (click)="revisar()">
+        <button
+          class="boton boton--primario boton--ancho"
+          type="button"
+          [disabled]="revisando()"
+          (click)="revisar()"
+        >
           {{ 'operar.revisar' | transloco }}
         </button>
+
+        @if (error()) {
+          <div class="aviso aviso--error" role="alert">{{ error() | transloco }}</div>
+        }
 
         @if (mensajeConfirmacion()) {
           <div class="aviso aviso--exito" role="status">
@@ -200,17 +228,17 @@ const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
           <div class="cabecera-panel">
             <h2>{{ 'operar.siVendes' | transloco }}</h2>
             <span class="pastilla pastilla--info">{{
-              'operar.nAcciones' | transloco: { n: disponibles }
+              'operar.nAcciones' | transloco: { n: disponibles() }
             }}</span>
           </div>
           <dl class="lista-datos">
             <div>
               <dt>{{ 'operar.disponibles' | transloco }}</dt>
-              <dd>{{ disponibles }}</dd>
+              <dd>{{ disponibles() }}</dd>
             </div>
             <div>
               <dt>{{ 'operar.maximo' | transloco }}</dt>
-              <dd>{{ maximoVendible }}</dd>
+              <dd>{{ disponibles() }}</dd>
             </div>
           </dl>
           <button class="boton boton--ancho" type="button" (click)="venderTodo()">
@@ -221,10 +249,10 @@ const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
         <section class="tarjeta panel-validaciones" audRevelar>
           <h2>{{ 'operar.validacionesTitulo' | transloco }}</h2>
           <ul class="lista-validaciones">
-            @for (v of validaciones; track v) {
+            @for (v of validaciones(); track v.clave) {
               <li>
                 <span class="icono-aviso" aria-hidden="true">!</span>
-                <span>{{ 'operar.validaciones.' + v | transloco }}</span>
+                <span>{{ 'operar.validaciones.' + v.clave | transloco: v.params }}</span>
               </li>
             }
           </ul>
@@ -241,8 +269,10 @@ const VALIDACIONES = ['saldo', 'disponibles', 'corto', 'restringida'];
         [cantidad]="cantidad()"
         [precio]="precioOperacion()"
         [mercado]="mercadoActivo()"
+        [previsualizacion]="previsualizacion()"
+        [enviando]="enviando()"
         (cerrar)="cerrarConfirmacion()"
-        (confirmar)="confirmarOrden()"
+        (confirmar)="confirmarOrden($event)"
       />
     }
   `,
@@ -502,12 +532,17 @@ export class Operar {
 
   private readonly cotizaciones = inject(Cotizaciones);
   private readonly transloco = inject(TranslocoService);
+  private readonly ordenes = inject(OrdenesApi);
+  private readonly fondos = inject(FondosApi);
+  private readonly portafolio = inject(PortafolioApi);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly activos = ACTIVOS;
-  protected readonly validaciones = VALIDACIONES;
-  protected readonly saldoDisponible = 12430.5;
-  protected readonly disponibles = 25;
-  protected readonly maximoVendible = 25;
+  /** Acciones habilitadas de ms02; la lista fija queda de respaldo si ms02 no responde. */
+  protected readonly activos = signal<ActivoOperable[]>(ACTIVOS);
+  /** Saldo disponible (ms06) y acciones libres por ticker (portafolio de ms06). */
+  protected readonly saldoDisponible = signal<number | null>(null);
+  private readonly libres = signal<Record<string, number>>({});
 
   protected readonly activo = linkedSignal(() => this.ticker().toUpperCase());
   protected readonly sentido = linkedSignal<Sentido>(() =>
@@ -518,13 +553,22 @@ export class Operar {
   protected readonly precioLimite = signal(175);
   protected readonly confirmacionVisible = signal(false);
   protected readonly mensajeConfirmacion = signal('');
+  protected readonly error = signal('');
+  protected readonly revisando = signal(false);
+  protected readonly enviando = signal(false);
+  protected readonly previsualizacion = signal<Previsualizacion | null>(null);
+  private clave = claveIdempotencia();
 
   protected readonly empresaActivo = computed(
-    () => ACTIVOS.find((a) => a.ticker === this.activo())?.empresa ?? this.activo(),
+    () => this.activos().find((a) => a.ticker === this.activo())?.empresa ?? this.activo(),
   );
-  protected readonly mercadoActivo = computed(() =>
-    ['JPM', 'BAC', 'GS', 'V'].includes(this.activo()) ? 'NYSE' : 'NASDAQ',
+  protected readonly mercadoActivo = computed(
+    () =>
+      this.previsualizacion()?.mercadoCodigo ??
+      this.activos().find((a) => a.ticker === this.activo())?.mercado ??
+      'NASDAQ',
   );
+  protected readonly disponibles = computed(() => this.libres()[this.activo()] ?? 0);
   protected readonly cotizacion = computed(() => this.cotizaciones.de(this.activo())());
   protected readonly precioOperacion = computed(() =>
     this.tipoOrden() === 'market'
@@ -536,6 +580,65 @@ export class Operar {
     const c = this.cotizacion();
     return c ? generarTendencia(c.ticker, c.precio) : null;
   });
+  /** Avisos en vivo (operar.validaciones.<clave>); el servidor valida de nuevo al confirmar. */
+  protected readonly validaciones = computed(() => {
+    const lista: { clave: string; params: Record<string, unknown> }[] = [];
+    const saldo = this.saldoDisponible();
+    const costo = this.costoEstimado() * 1.02;
+    if (this.sentido() === 'compra' && saldo !== null && costo > saldo) {
+      lista.push({ clave: 'saldo', params: { faltante: (costo - saldo).toFixed(2) } });
+    }
+    if (this.sentido() === 'venta' && this.cantidad() > this.disponibles()) {
+      lista.push({ clave: 'disponibles', params: { n: this.disponibles() } });
+    }
+    lista.push({ clave: 'corto', params: {} });
+    return lista;
+  });
+
+  constructor() {
+    inject(CatalogoAcciones)
+      .todas()
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(),
+      )
+      .subscribe((acciones) => {
+        if (acciones.length > 0) {
+          this.activos.set(
+            acciones.map((a) => ({
+              ticker: a.ticker,
+              empresa: a.empresa,
+              mercado: a.codigoMercado,
+            })),
+          );
+        }
+      });
+    this.recargarCuenta();
+  }
+
+  /** Saldo y acciones libres de ms06; sin ellos el ticket sigue funcionando. */
+  private recargarCuenta(): void {
+    this.fondos
+      .saldo()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((s) => this.saldoDisponible.set(s?.disponible ?? null));
+    this.portafolio
+      .portafolio()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((p) =>
+        this.libres.set(
+          Object.fromEntries(
+            (p?.posiciones ?? []).map((x) => [x.ticker, x.cantidad - x.cantidadReservada]),
+          ),
+        ),
+      );
+  }
 
   protected cambiarActivo(ticker: string): void {
     this.activo.set(ticker);
@@ -544,31 +647,80 @@ export class Operar {
       this.precioLimite.set(Math.round(precio * 100) / 100);
     }
     this.mensajeConfirmacion.set('');
+    this.error.set('');
   }
 
   protected venderTodo(): void {
     this.sentido.set('venta');
-    this.cantidad.set(this.maximoVendible);
+    this.cantidad.set(this.disponibles());
     this.mensajeConfirmacion.set('');
   }
 
+  private solicitud(encolar = false): SolicitudOrden {
+    return {
+      ticker: this.activo(),
+      lado: this.sentido() === 'compra' ? 'COMPRA' : 'VENTA',
+      tipo: this.tipoOrden() === 'market' ? 'MARKET' : 'LIMIT',
+      cantidad: this.cantidad(),
+      precioLimite: this.tipoOrden() === 'limit' ? this.precioLimite() : null,
+      confirmarEncolado: encolar,
+    };
+  }
+
+  /** POST /api/ordenes/previsualizar: valor, comisión y total calculados por ms04 y ms06. */
   protected revisar(): void {
-    this.confirmacionVisible.set(true);
     this.mensajeConfirmacion.set('');
+    this.error.set('');
+    this.revisando.set(true);
+    this.ordenes
+      .previsualizar(this.solicitud())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (p) => {
+          this.revisando.set(false);
+          this.previsualizacion.set(p);
+          if (p.suficiente) {
+            this.clave = claveIdempotencia();
+            this.confirmacionVisible.set(true);
+          } else {
+            this.error.set(p.avisos.join(' ') || 'operar.errorGenerico');
+          }
+        },
+        error: (e: unknown) => {
+          this.revisando.set(false);
+          this.error.set(detalleError(e) ?? 'operar.errorGenerico');
+        },
+      });
   }
 
   protected cerrarConfirmacion(): void {
     this.confirmacionVisible.set(false);
   }
 
-  protected confirmarOrden(): void {
-    this.confirmacionVisible.set(false);
-    this.mensajeConfirmacion.set(
-      this.transloco.translate(`operar.confirmada.${this.sentido()}`, {
-        cantidad: this.cantidad(),
-        ticker: this.activo(),
-      }),
-    );
+  /** POST /api/ordenes con Idempotency-Key; lleva al detalle de la orden creada. */
+  protected confirmarOrden(encolar: boolean): void {
+    this.enviando.set(true);
+    this.ordenes
+      .crear(this.solicitud(encolar), this.clave)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (orden) => {
+          this.enviando.set(false);
+          this.confirmacionVisible.set(false);
+          this.mensajeConfirmacion.set(
+            this.transloco.translate(`operar.confirmada.${this.sentido()}`, {
+              cantidad: this.cantidad(),
+              ticker: this.activo(),
+            }),
+          );
+          void this.router.navigate(['/app/ordenes', orden.id]);
+        },
+        error: (e: unknown) => {
+          this.enviando.set(false);
+          this.confirmacionVisible.set(false);
+          this.error.set(detalleError(e) ?? 'operar.errorGenerico');
+        },
+      });
   }
 }
 

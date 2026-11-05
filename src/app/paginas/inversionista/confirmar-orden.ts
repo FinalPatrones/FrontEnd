@@ -1,5 +1,6 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input, output, signal } from '@angular/core';
+import { Previsualizacion } from '../../core/trading';
 import { FormsModule } from '@angular/forms';
 import { Dinero } from '../../compartido/dinero';
 
@@ -71,19 +72,24 @@ type TipoOrden = 'market' | 'limit';
           </p>
         </div>
 
-        <div class="aviso aviso-mercado" role="status">
-          {{ 'confirmar.cerrado' | transloco: { mercado: mercado() } }}
-        </div>
+        @for (aviso of previsualizacion()?.avisos ?? []; track aviso) {
+          <p class="nota texto-suave">{{ aviso }}</p>
+        }
+        @if (requiereEncolar()) {
+          <div class="aviso aviso-mercado" role="status">
+            {{ 'confirmar.cerrado' | transloco: { mercado: mercado(), apertura: apertura() } }}
+          </div>
 
-        <label class="confirmacion" for="confirmar-encolada">
-          <input
-            id="confirmar-encolada"
-            type="checkbox"
-            [ngModel]="confirmado()"
-            (ngModelChange)="confirmado.set($event)"
-          />
-          <span>{{ 'confirmar.confirmoEncolar' | transloco }}</span>
-        </label>
+          <label class="confirmacion" for="confirmar-encolada">
+            <input
+              id="confirmar-encolada"
+              type="checkbox"
+              [ngModel]="confirmado()"
+              (ngModelChange)="confirmado.set($event)"
+            />
+            <span>{{ 'confirmar.confirmoEncolar' | transloco }}</span>
+          </label>
+        }
 
         <p class="nota texto-suave">
           {{ 'confirmar.otrosCasos' | transloco }}
@@ -96,8 +102,8 @@ type TipoOrden = 'market' | 'limit';
           <button
             class="boton boton--primario"
             type="button"
-            [disabled]="!confirmado()"
-            (click)="confirmar.emit()"
+            [disabled]="enviando() || (requiereEncolar() && !confirmado())"
+            (click)="confirmar.emit(requiereEncolar() && confirmado())"
           >
             {{ 'confirmar.confirmarOrden' | transloco }}
           </button>
@@ -252,9 +258,13 @@ export class ConfirmarOrden {
   readonly cantidad = input.required<number>();
   readonly precio = input.required<number>();
   readonly mercado = input('NASDAQ');
+  /** Lo que calculó ms04 (POST /api/ordenes/previsualizar); sin ella se estima en el cliente. */
+  readonly previsualizacion = input<Previsualizacion | null>(null);
+  readonly enviando = input(false);
 
   readonly cerrar = output<void>();
-  readonly confirmar = output<void>();
+  /** Emite true si el usuario confirmó dejarla en cola con el mercado cerrado. */
+  readonly confirmar = output<boolean>();
 
   protected readonly confirmado = signal(false);
   /** Sentido como clave de traducción; Market y Limit son nombres propios. */
@@ -262,9 +272,26 @@ export class ConfirmarOrden {
     sentido: this.sentido() === 'compra' ? 'confirmar.compra' : 'confirmar.venta',
     tipo: this.tipoOrden() === 'market' ? 'Market' : 'Limit',
   }));
-  protected readonly subtotal = computed(() => this.cantidad() * this.precio());
-  protected readonly comision = computed(() => this.subtotal() * 0.02);
-  protected readonly total = computed(() => this.subtotal() + this.comision());
+  protected readonly subtotal = computed(
+    () => this.previsualizacion()?.valorEstimado ?? this.cantidad() * this.precio(),
+  );
+  protected readonly comision = computed(
+    () => this.previsualizacion()?.comision ?? this.subtotal() * 0.02,
+  );
+  protected readonly total = computed(
+    () =>
+      this.previsualizacion()?.totalEstimado ??
+      (this.sentido() === 'compra'
+        ? this.subtotal() + this.comision()
+        : this.subtotal() - this.comision()),
+  );
+  protected readonly requiereEncolar = computed(
+    () => this.previsualizacion()?.requiereConfirmarEncolado ?? true,
+  );
+  protected readonly apertura = computed(() => {
+    const p = this.previsualizacion()?.proximaApertura;
+    return p ? new Date(p).toLocaleString() : '—';
+  });
   protected readonly comisionUd = computed(() => this.comision() * 0.6);
   protected readonly comisionComisionista = computed(() => this.comision() * 0.4);
 }

@@ -135,11 +135,29 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/inversionista/orden-detalle').then((m) => m.OrdenDetalle),
     },
-    pantalla('portafolio', 'UI-INV-12', 'titulos.portafolio', 'S4'),
+    {
+      path: 'portafolio',
+      title: 'titulos.portafolio',
+      loadComponent: () => import('./paginas/inversionista/portafolio').then((m) => m.Portafolio),
+    },
     pantalla('portafolio/pyg', 'UI-INV-15', 'titulos.pyg'),
-    pantalla('fondos', 'UI-INV-13', 'titulos.fondos', 'S4'),
-    pantalla('fondos/depositar', 'UI-INV-14', 'titulos.depositar', 'S4'),
-    pantalla('fondos/retirar', 'UI-INV-14', 'titulos.retirar', 'S4'),
+    {
+      path: 'fondos',
+      title: 'titulos.fondos',
+      loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
+    },
+    {
+      path: 'fondos/depositar',
+      title: 'titulos.depositar',
+      data: { operacion: 'DEPOSITO' },
+      loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
+    },
+    {
+      path: 'fondos/retirar',
+      title: 'titulos.retirar',
+      data: { operacion: 'RETIRO' },
+      loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
+    },
     pantalla('premium', 'UI-INV-16', 'titulos.planes', 'S6'),
     pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
     pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),

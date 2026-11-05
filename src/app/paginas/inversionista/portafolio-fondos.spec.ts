@@ -1,0 +1,124 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Fondos } from './fondos';
+import { Portafolio } from './portafolio';
+
+describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
+  let backend: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  it('muestra las posiciones valorizadas', async () => {
+    const fixture = TestBed.createComponent(Portafolio);
+    backend.expectOne('/api/portafolio').flush({
+      posiciones: [
+        {
+          ticker: 'AAPL',
+          mercadoCodigo: 'NASDAQ',
+          cantidad: 10,
+          cantidadReservada: 2,
+          costoPromedio: 200,
+          costo: 2000,
+          precioActual: 220,
+          valorActual: 2200,
+          pyg: 200,
+          pygPct: 10,
+          precioDesactualizado: false,
+        },
+      ],
+      valorActual: 2200,
+      costo: 2000,
+      pygNoRealizada: 200,
+      pygPct: 10,
+      saldo: { disponible: 960, reservado: 0, total: 960, moneda: 'USD', actualizadoEn: '' },
+      patrimonio: 3160,
+    });
+    await fixture.whenStable();
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('AAPL');
+    expect(texto).toContain('2 en órdenes de venta');
+    expect(texto).toContain('3.160,00');
+  });
+
+  it('avisa si el portafolio no carga', async () => {
+    const fixture = TestBed.createComponent(Portafolio);
+    backend.expectOne('/api/portafolio').flush(null, { status: 503, statusText: 'x' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar el portafolio');
+  });
+
+  it('deposita con el código de verificación y recarga el saldo', async () => {
+    const fixture = TestBed.createComponent(Fondos);
+    backend.expectOne('/api/fondos/saldo').flush({ disponible: 0, reservado: 0, total: 0 });
+    backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Aún no hay movimientos');
+
+    (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
+    const otp = backend.expectOne('/api/fondos/otp');
+    expect(otp.request.body).toEqual({ operacion: 'DEPOSITO', monto: 100 });
+    otp.flush({ canal: 'correo', destino: 'a***@x.com', expiraEn: 300 });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('a***@x.com');
+
+    const codigo = el.querySelector('#codigo') as HTMLInputElement;
+    codigo.value = '123456';
+    codigo.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    (el.querySelector('.acciones .boton--primario') as HTMLButtonElement).click();
+    backend.expectOne('/api/fondos/depositos').flush({ id: 'm-1', tipo: 'DEPOSITO', monto: 100 });
+    backend.expectOne('/api/fondos/saldo').flush({ disponible: 100, reservado: 0, total: 100 });
+    backend
+      .expectOne((r) => r.url === '/api/fondos/movimientos')
+      .flush([
+        {
+          id: 'm-2',
+          tipo: 'COMPRA',
+          monto: -204,
+          ticker: 'AAPL',
+          cantidad: 1,
+          precio: 200,
+          ocurridoEn: '2026-11-05T15:00:00Z',
+        },
+      ]);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Depósito registrado');
+
+    (el.querySelector('tr.fila') as HTMLElement).click();
+    backend.expectOne('/api/fondos/movimientos/m-2').flush({
+      movimiento: { id: 'm-2' },
+      valor: 200,
+      comision: { base: 200, porcentaje: 2, total: 4, parteAccionesUd: 4, parteComisionista: 0 },
+      pygRealizada: null,
+    });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Comisión (2 %)');
+  });
+
+  it('muestra el error del código incorrecto', async () => {
+    const fixture = TestBed.createComponent(Fondos);
+    fixture.componentRef.setInput('operacion', 'RETIRO');
+    backend.expectOne('/api/fondos/saldo').flush(null, { status: 500, statusText: 'x' });
+    backend
+      .expectOne((r) => r.url === '/api/fondos/movimientos')
+      .flush(null, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
+    backend
+      .expectOne('/api/fondos/otp')
+      .flush({ detail: 'Demasiados intentos' }, { status: 429, statusText: 'x' });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Demasiados intentos');
+  });
+});
