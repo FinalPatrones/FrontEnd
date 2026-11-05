@@ -140,11 +140,17 @@ export interface DesafioOtp {
   expiraEn: number;
 }
 
-/** Clave para que un doble clic no cree dos órdenes o dos depósitos. */
+/**
+ * Clave para que un doble clic no cree dos órdenes o dos depósitos: UUID v4 con el
+ * generador criptográfico del navegador. Se arma con getRandomValues porque
+ * randomUUID solo existe en contextos seguros (HTTPS) y hoy la app se sirve por la IP.
+ */
 export function claveIdempotencia(): string {
-  return (
-    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 /** Texto del error RFC 9457 (`detail`), o null para que la pantalla muestre uno genérico. */

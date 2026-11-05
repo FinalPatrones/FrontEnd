@@ -18,3 +18,9 @@
   confirmación). Las validaciones de Operar ahora reciben el faltante y las acciones disponibles.
 
 Verificado: `make calidad DOCKER=1` (tsc, ESLint, Prettier, 230 pruebas, cobertura 87 %, build).
+
+## Corrección pedida por SonarQube (PR #13)
+`claveIdempotencia()` tenía un respaldo con `Math.random()` (generador no criptográfico, CWE-338).
+Ahora arma un UUID v4 con `crypto.getRandomValues`, que es seguro y, a diferencia de
+`crypto.randomUUID`, existe también fuera de HTTPS (la app se sirve hoy por la IP con HTTP).
+La prueba verifica el formato v4. `make calidad DOCKER=1` en verde (230 pruebas).
