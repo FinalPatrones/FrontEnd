@@ -128,7 +128,7 @@ export class Cotizaciones {
   }
 
   private consultar(): void {
-    const tickers = [...this.seguidos.keys()].sort();
+    const tickers = [...this.seguidos.keys()].sort((a, b) => a.localeCompare(b));
     if (tickers.length === 0 || (typeof document !== 'undefined' && document.hidden)) {
       return;
     }

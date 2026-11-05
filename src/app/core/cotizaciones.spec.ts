@@ -159,9 +159,18 @@ describe('Cotizaciones', () => {
     });
 
     b.cerrar();
+    // AAPL sigue seguido por la primera pantalla: el servicio no se detiene.
+    expect(servicio.estado()).toBe('listo');
     vi.advanceTimersByTime(INTERVALO_COTIZACIONES_MS);
-    lote('AAPL').flush({ cotizaciones: [ms03('AAPL')], noEncontrados: [], noDisponibles: [] });
+    lote('AAPL').flush({
+      cotizaciones: [ms03('AAPL', '229.10')],
+      noEncontrados: [],
+      noDisponibles: [],
+    });
+    expect(servicio.de('AAPL')()?.precio).toBe(229.1);
+
     a.cerrar();
+    expect(servicio.estado()).toBe('inactivo');
   });
 
   it('con 503 conserva los últimos precios marcados como desactualizados (HU-20 CA3)', () => {
@@ -240,10 +249,14 @@ describe('Cotizaciones', () => {
     const oculto = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     const { ref } = pantalla();
     servicio.seguir(['AAPL'], ref);
-    backend.expectNone((r) => r.url === '/api/cotizaciones');
+    expect(backend.match((r) => r.url === '/api/cotizaciones')).toHaveLength(0);
+    vi.advanceTimersByTime(INTERVALO_COTIZACIONES_MS);
+    expect(backend.match((r) => r.url === '/api/cotizaciones')).toHaveLength(0);
+
     oculto.mockReturnValue(false);
     vi.advanceTimersByTime(INTERVALO_COTIZACIONES_MS);
     lote('AAPL').flush({ cotizaciones: [ms03('AAPL')], noEncontrados: [], noDisponibles: [] });
+    expect(servicio.de('AAPL')()?.precio).toBe(227.48);
     oculto.mockRestore();
   });
 

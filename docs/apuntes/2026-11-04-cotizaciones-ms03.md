@@ -48,3 +48,12 @@ Rama: `feat/frontend/mercado/cotizaciones-ms03`. Tareas: S3-12 (dashboard por in
   - una consulta con los 12 tickers y la siguiente a los 15,0 s;
   - nota de IEX visible;
   - en la consola, solo el `POST` de renovación de sesión que el gateway de prueba no implementa.
+
+## Corrección pedida por SonarQube (PR #7)
+
+- Tres pruebas solo verificaban con `expectOne` o `expectNone` de `HttpTestingController`, que Sonar no cuenta como aserción. Ahora tienen `expect` explícitos, que además comprueban más:
+  - con otra pantalla siguiendo el ticker, el estado sigue en `listo` y llega el precio nuevo; al cerrar ambas, `inactivo`;
+  - con la pestaña oculta no sale ninguna petición en dos ciclos, y al mostrarla llega el precio;
+  - la segunda suscripción al catálogo recibe el mismo arreglo sin otra petición.
+- `sort()` de los tickers ahora usa `localeCompare`.
+- Se revisó que las 27 pruebas de los archivos tocados tengan al menos un `expect`. `make calidad DOCKER=1`: 184 pruebas en verde, cobertura del 94,5 %.

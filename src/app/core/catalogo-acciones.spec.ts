@@ -65,10 +65,20 @@ describe('CatalogoAcciones', () => {
   });
 
   it('pide el catálogo una sola vez por sesión', () => {
-    catalogo.todas().subscribe();
-    backend.expectOne('/api/mercados').flush([]);
-    catalogo.todas().subscribe();
-    backend.expectNone('/api/mercados');
+    const recibidos: (readonly Accion[])[] = [];
+    catalogo.todas().subscribe((a) => recibidos.push(a));
+    backend.expectOne('/api/mercados').flush([{ codigo: 'NASDAQ' }]);
+    pagina('NASDAQ', 1).flush({
+      count: 1,
+      next: null,
+      results: [accion('AAPL', 'TECNOLOGIA', 'NASDAQ')],
+    });
+
+    catalogo.todas().subscribe((a) => recibidos.push(a));
+    expect(backend.match('/api/mercados')).toHaveLength(0);
+    expect(recibidos).toHaveLength(2);
+    expect(recibidos[1]).toBe(recibidos[0]);
+    expect(recibidos[1].map((a) => a.ticker)).toEqual(['AAPL']);
   });
 
   it('si falla, el siguiente intento lo vuelve a pedir', () => {
