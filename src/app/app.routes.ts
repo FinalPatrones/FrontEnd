@@ -89,16 +89,35 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/inversionista/mercados').then((m) => m.MercadosInversionista),
     },
-    pantalla('acciones/:ticker', 'UI-INV-03', 'Detalle de la acción', 'S3'),
-    pantalla('operar', 'UI-INV-04', 'Operar', 'S4'),
-    pantalla('operar/condicional', 'UI-INV-07', 'Stop Loss / Take Profit', 'S5'),
+    {
+      path: 'acciones/:ticker',
+      title: 'Detalle de la acción · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/inversionista/accion-detalle').then((m) => m.AccionDetalle),
+    },
+    {
+      path: 'operar',
+      title: 'Operar · Acciones UD',
+      loadComponent: () => import('./paginas/inversionista/operar').then((m) => m.Operar),
+    },
+    {
+      path: 'operar/condicional',
+      title: 'Orden condicional · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/inversionista/orden-condicional').then((m) => m.OrdenCondicional),
+    },
     {
       path: 'ordenes',
       title: 'Mis órdenes · Acciones UD',
       loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes),
     },
     pantalla('ordenes/revision', 'UI-INV-11', 'Órdenes en revisión', 'S6'),
-    pantalla('ordenes/:id', 'UI-INV-09', 'Detalle de la orden', 'S5'),
+    {
+      path: 'ordenes/:id',
+      title: 'Detalle de la orden · Acciones UD',
+      loadComponent: () =>
+        import('./paginas/inversionista/orden-detalle').then((m) => m.OrdenDetalle),
+    },
     pantalla('portafolio', 'UI-INV-12', 'Portafolio', 'S4'),
     pantalla('portafolio/pyg', 'UI-INV-15', 'Ganancias y pérdidas'),
     pantalla('fondos', 'UI-INV-13', 'Saldo y movimientos', 'S4'),
