@@ -1,76 +1,211 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { Subscription, forkJoin } from 'rxjs';
 import { Cotizacion } from './modelos';
 
-// Provisional: precios simulados con un paseo aleatorio cada 3 s, para construir
-// las pantallas antes de que existan ms03 y ms13. Al conectarlos, este servicio
-// se suscribe a /ws (ticks.{ticker}) y cae a GET /api/cotizaciones cada 15 s si
-// el socket no está disponible (HU-22 CA2). La API pública no cambia.
-const BASE: Record<string, { empresa: string; precio: number; volumen: number }> = {
-  AAPL: { empresa: 'Apple Inc.', precio: 175.42, volumen: 52_300_000 },
-  MSFT: { empresa: 'Microsoft Corp.', precio: 412.08, volumen: 18_900_000 },
-  NVDA: { empresa: 'NVIDIA Corp.', precio: 118.77, volumen: 310_400_000 },
-  GOOGL: { empresa: 'Alphabet Inc.', precio: 164.31, volumen: 21_700_000 },
-  JPM: { empresa: 'JPMorgan Chase', precio: 208.55, volumen: 8_100_000 },
-  BAC: { empresa: 'Bank of America', precio: 40.12, volumen: 35_600_000 },
-  GS: { empresa: 'Goldman Sachs', precio: 498.3, volumen: 2_000_000 },
-  V: { empresa: 'Visa Inc.', precio: 279.64, volumen: 5_400_000 },
-};
+/** Cada cuánto se vuelven a pedir los precios (HU-22 CA2: respaldo de /ws cada 15 s). */
+export const INTERVALO_COTIZACIONES_MS = 15_000;
+/** Máximo de tickers por petición en ms03 (contratos.md). */
+export const MAX_TICKERS_POR_LOTE = 50;
 
+/**
+ * Cotización tal como la responde ms03 (contratos.md): los montos llegan como texto
+ * con 2 decimales y las horas en RFC 3339 (UTC).
+ */
+export interface CotizacionMs03 {
+  ticker: string;
+  ultimoPrecio: string;
+  precioEn: string;
+  bid: string | null;
+  ask: string | null;
+  spread: string | null;
+  volumen: number;
+  cierreAnterior: string | null;
+  variacion: string | null;
+  variacionPct: string | null;
+  capitalizacion: string | null;
+  fuente: string;
+  obtenidoEn: string;
+  desactualizado: boolean;
+}
+
+interface LoteMs03 {
+  cotizaciones: CotizacionMs03[];
+  noEncontrados: string[];
+  noDisponibles: string[];
+}
+
+/**
+ * - `inactivo`: nadie sigue tickers.
+ * - `cargando`: primera consulta en curso.
+ * - `listo`: la última consulta respondió.
+ * - `proveedor-caido`: ms03 no tiene datos del proveedor (503); se muestran los últimos guardados.
+ * - `error`: ms03 o inf01 no respondieron.
+ */
+export type EstadoCotizaciones = 'inactivo' | 'cargando' | 'listo' | 'proveedor-caido' | 'error';
+
+/**
+ * Cotizaciones de ms03 (GET /api/cotizaciones?tickers=A,B,C). Cada pantalla sigue los
+ * tickers que muestra mientras vive; el servicio los pide todos juntos, en lotes de 50,
+ * cada 15 s y solo con la pestaña visible. ms03 los sirve de su caché (db04), así que
+ * varias pestañas o usuarios no gastan la cuota del proveedor.
+ *
+ * Cuando ms13 (/ws, ticks.{ticker}) exista, este servicio se suscribe al socket y deja
+ * la consulta periódica como respaldo; las pantallas no cambian.
+ */
 @Injectable({ providedIn: 'root' })
 export class Cotizaciones {
-  private readonly precios = signal<Record<string, Cotizacion>>(inicial());
+  private readonly http = inject(HttpClient);
 
-  /** Indica a la interfaz que los precios no son reales todavía. */
-  readonly simuladas = true;
+  private readonly precios = signal<Readonly<Record<string, Cotizacion>>>({});
+  private readonly estadoActual = signal<EstadoCotizaciones>('inactivo');
+  private readonly noEncontradosActual = signal<readonly string[]>([]);
+  /** Ticker → nombre de la empresa (catálogo de ms02), ver nombrar(). */
+  private empresas: Readonly<Record<string, string>> = {};
+  /** Ticker → cuántas pantallas lo siguen. */
+  private readonly seguidos = new Map<string, number>();
+  private temporizador?: ReturnType<typeof setInterval>;
+  private enCurso?: Subscription;
+
+  readonly estado = this.estadoActual.asReadonly();
+  /** Tickers que el proveedor no conoce. */
+  readonly noEncontrados = this.noEncontradosActual.asReadonly();
 
   constructor() {
-    const id = setInterval(() => this.precios.update(mover), 3_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(id));
+    inject(DestroyRef).onDestroy(() => this.detener());
   }
 
+  /**
+   * Sigue estos tickers hasta que se destruya `destroyRef` (por defecto, el del
+   * componente o servicio que llama, así que debe llamarse en su contexto de inyección).
+   */
+  seguir(tickers: readonly string[], destroyRef: DestroyRef = inject(DestroyRef)): void {
+    const propios = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
+    if (propios.length === 0) {
+      return;
+    }
+    const nuevos = propios.filter((t) => !this.seguidos.has(t));
+    for (const t of propios) {
+      this.seguidos.set(t, (this.seguidos.get(t) ?? 0) + 1);
+    }
+    destroyRef.onDestroy(() => this.dejar(propios));
+    if (nuevos.length > 0) {
+      this.consultar();
+    }
+    this.temporizador ??= setInterval(() => this.consultar(), INTERVALO_COTIZACIONES_MS);
+  }
+
+  /** La última cotización conocida de un ticker. */
   de(ticker: string): Signal<Cotizacion | undefined> {
-    return computed(() => this.precios()[ticker]);
+    const clave = ticker.toUpperCase();
+    return computed(() => this.precios()[clave]);
+  }
+
+  /** Pide ya los precios, sin esperar al próximo ciclo. */
+  actualizar(): void {
+    this.consultar();
+  }
+
+  private dejar(tickers: readonly string[]): void {
+    for (const t of tickers) {
+      const n = (this.seguidos.get(t) ?? 1) - 1;
+      if (n > 0) {
+        this.seguidos.set(t, n);
+      } else {
+        this.seguidos.delete(t);
+      }
+    }
+    if (this.seguidos.size === 0) {
+      this.detener();
+      this.estadoActual.set('inactivo');
+    }
+  }
+
+  private detener(): void {
+    clearInterval(this.temporizador);
+    this.temporizador = undefined;
+    this.enCurso?.unsubscribe();
+  }
+
+  private consultar(): void {
+    const tickers = [...this.seguidos.keys()].sort();
+    if (tickers.length === 0 || (typeof document !== 'undefined' && document.hidden)) {
+      return;
+    }
+    if (Object.keys(this.precios()).length === 0) {
+      this.estadoActual.set('cargando');
+    }
+    const lotes: string[][] = [];
+    for (let i = 0; i < tickers.length; i += MAX_TICKERS_POR_LOTE) {
+      lotes.push(tickers.slice(i, i + MAX_TICKERS_POR_LOTE));
+    }
+    this.enCurso?.unsubscribe();
+    this.enCurso = forkJoin(
+      lotes.map((lote) =>
+        this.http.get<LoteMs03>('/api/cotizaciones', { params: { tickers: lote.join(',') } }),
+      ),
+    ).subscribe({
+      next: (respuestas) => this.aplicar(respuestas),
+      error: (error: unknown) => this.fallo(error),
+    });
+  }
+
+  private aplicar(respuestas: LoteMs03[]): void {
+    const nuevos: Record<string, Cotizacion> = {};
+    for (const r of respuestas) {
+      for (const c of r.cotizaciones) {
+        nuevos[c.ticker] = aCotizacion(c, this.empresas[c.ticker] ?? '');
+      }
+    }
+    this.precios.update((actuales) => ({ ...actuales, ...nuevos }));
+    this.noEncontradosActual.set(respuestas.flatMap((r) => r.noEncontrados));
+    this.estadoActual.set('listo');
+  }
+
+  /** 503: el proveedor no responde y ms03 no tiene datos guardados de lo pedido. */
+  private fallo(error: unknown): void {
+    const sinProveedor = error instanceof HttpErrorResponse && error.status === 503;
+    this.precios.update((actuales) =>
+      Object.fromEntries(
+        Object.entries(actuales).map(([t, c]) => [t, { ...c, desactualizada: true }]),
+      ),
+    );
+    this.estadoActual.set(sinProveedor ? 'proveedor-caido' : 'error');
+  }
+
+  /** Completa el nombre de la empresa (catálogo de ms02) en lo ya recibido y en lo que llegue. */
+  nombrar(empresas: Readonly<Record<string, string>>): void {
+    this.empresas = { ...this.empresas, ...empresas };
+    this.precios.update((actuales) =>
+      Object.fromEntries(
+        Object.entries(actuales).map(([t, c]) => [
+          t,
+          { ...c, empresa: this.empresas[t] ?? c.empresa },
+        ]),
+      ),
+    );
   }
 }
 
-function inicial(): Record<string, Cotizacion> {
-  const ahora = new Date();
-  return Object.fromEntries(
-    Object.entries(BASE).map(([ticker, b]) => {
-      const cierreAnterior = redondear(b.precio / (1 + (Math.random() - 0.5) / 25));
-      return [
-        ticker,
-        {
-          ticker,
-          empresa: b.empresa,
-          ...puntas(b.precio),
-          cierreAnterior,
-          volumen: b.volumen,
-          actualizado: ahora,
-          desactualizada: false,
-        },
-      ];
-    }),
-  );
+/** Traduce el formato de ms03 al modelo de la interfaz (números y fechas). */
+export function aCotizacion(c: CotizacionMs03, empresa = ''): Cotizacion {
+  return {
+    ticker: c.ticker,
+    empresa,
+    precio: Number(c.ultimoPrecio),
+    cierreAnterior: numero(c.cierreAnterior),
+    variacionPct: numero(c.variacionPct),
+    bid: numero(c.bid),
+    ask: numero(c.ask),
+    spread: numero(c.spread),
+    volumen: c.volumen,
+    actualizado: new Date(c.precioEn),
+    obtenido: new Date(c.obtenidoEn),
+    fuente: c.fuente,
+    desactualizada: c.desactualizado,
+  };
 }
 
-function mover(actuales: Record<string, Cotizacion>): Record<string, Cotizacion> {
-  const ahora = new Date();
-  return Object.fromEntries(
-    Object.entries(actuales).map(([ticker, c]) => {
-      if (Math.random() < 0.5) {
-        return [ticker, c];
-      }
-      const precio = redondear(c.precio * (1 + (Math.random() - 0.5) / 200));
-      return [ticker, { ...c, ...puntas(precio), actualizado: ahora }];
-    }),
-  );
-}
-
-function puntas(precio: number) {
-  return { precio, bid: redondear(precio - 0.02), ask: redondear(precio + 0.02) };
-}
-
-function redondear(valor: number): number {
-  return Math.round(valor * 100) / 100;
+function numero(texto: string | null): number | null {
+  return texto === null ? null : Number(texto);
 }

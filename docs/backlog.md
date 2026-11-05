@@ -12,6 +12,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [x] 26-oct · Registro (UI-PUB-02, paso de datos personales), login (UI-PUB-05) y MFA (UI-PUB-06) contra ms01.
 - [x] 26-oct · Sesión con token en memoria, interceptor de autorización y vencimiento a UI-SIS-03.
 - [x] 26-oct · ESLint + Prettier, `Makefile`, `calidad.yml` y prueba de navegador (`make e2e`).
+- [x] 04-nov · Dashboard (UI-INV-01) con cotizaciones reales de ms03 cada 15 s, catálogo de ms02 e intereses de ms01; respaldo ante 503 (HU-20 CA3). Apunte `2026-11-04-cotizaciones-ms03.md`.
 
 ## Pendiente
 
@@ -27,4 +28,6 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] `make e2e` exige una base nueva (el administrador inicial sin contraseña); automatizar el arranque del stack local (ms01, ms08 simulado, Postgres, Redis, inf01) en un script o compose de pruebas.
 - [ ] Prueba con varias pestañas reales del refresco serializado (Web Locks) y del cierre por `BroadcastChannel`; hoy está cubierto en unitarias.
 - [ ] Llevar `make e2e` a CI (necesita levantar ms01, ms08, bases e inf01 en el runner).
-- [ ] Dashboard por intereses con cotizaciones reales (ms03, ms13) en lugar de simuladas.
+- [ ] Cotizaciones por /ws (ms13, `ticks.{ticker}`) cuando exista; hoy se consultan a ms03 cada 15 s.
+- [ ] Registro y perfil: tomar los sectores de ms02 en lugar de `catalogos-registro.ts` (FINANZAS frente a FINANCIERO; INDUSTRIA, COMUNICACIONES e INMOBILIARIO no tienen acciones).
+- [ ] UI-INV-03 (detalle de la acción) con `GET /api/cotizaciones/{ticker}` y `/api/acciones/{ticker}/indicadores`.

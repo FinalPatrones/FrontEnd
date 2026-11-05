@@ -1,17 +1,47 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { CatalogoAcciones, sectorMs02 } from '../../core/catalogo-acciones';
+import { SECTORES as SECTORES_REGISTRO } from '../../core/catalogos-registro';
 import { Cotizaciones } from '../../core/cotizaciones';
+import { Cuenta } from '../../core/cuenta';
+import { Accion } from '../../core/modelos';
 import { Sesion } from '../../core/sesion';
 
-// TODO(ms01): sectores de GET /api/usuarios/me/intereses; tickers de ms02.
-const SECTORES = [
-  { nombre: 'Tecnología', tickers: ['AAPL', 'MSFT', 'NVDA', 'GOOGL'] },
-  { nombre: 'Finanzas', tickers: ['JPM', 'BAC', 'GS', 'V'] },
-];
+/** Acciones por sector en el dashboard. */
+const POR_SECTOR = 6;
+/** Sin intereses guardados en ms01 se muestran estos (códigos de ms02). */
+const SECTORES_POR_DEFECTO = ['TECNOLOGIA', 'FINANCIERO'];
+/** Si ms02 no responde: la lista fija de antes, para que el dashboard siga teniendo precios. */
+const RESPALDO: readonly Accion[] = [
+  ['AAPL', 'TECNOLOGIA'],
+  ['MSFT', 'TECNOLOGIA'],
+  ['NVDA', 'TECNOLOGIA'],
+  ['GOOGL', 'TECNOLOGIA'],
+  ['JPM', 'FINANCIERO'],
+  ['BAC', 'FINANCIERO'],
+  ['GS', 'FINANCIERO'],
+  ['V', 'FINANCIERO'],
+].map(([ticker, sector]) => ({ ticker, empresa: '', sector, codigoMercado: '', habilitada: true }));
 
-/** UI-INV-01 · Dashboard inicial según intereses (versión S3: cotizaciones por sector). */
+/** Nombre de un sector de ms02 a partir del catálogo del registro (FINANCIERO → Finanzas). */
+const NOMBRE_SECTOR: Readonly<Record<string, string>> = Object.fromEntries(
+  SECTORES_REGISTRO.map((s) => [sectorMs02(s.codigo), s.nombre]),
+);
+
+interface SectorTablero {
+  codigo: string;
+  nombre: string;
+  acciones: Accion[];
+}
+
+/**
+ * UI-INV-01 · Dashboard según intereses: sectores de interés (ms01), acciones del
+ * catálogo (ms02) y cotizaciones (ms03, cada 15 s).
+ */
 @Component({
   selector: 'aud-inicio-inversionista',
   imports: [CotizacionEnVivo, FocoLuz, Revelar, RouterLink],
@@ -19,7 +49,15 @@ const SECTORES = [
     <div class="encabezado" audRevelar>
       <div>
         <h1>Hola, {{ primerNombre() }}</h1>
-        <p class="texto-suave">Tus sectores de interés: {{ nombresSectores }}</p>
+        @if (sectores().length > 0) {
+          <p class="texto-suave">
+            {{ conIntereses() ? 'Tus sectores de interés' : 'Sectores destacados' }}:
+            {{ nombresSectores() }}
+            @if (!conIntereses()) {
+              · <a routerLink="/app/perfil">elige los tuyos</a>
+            }
+          </p>
+        }
       </div>
       <div class="acciones">
         <a class="boton" routerLink="/app/operar" [queryParams]="{ lado: 'venta' }">Vender</a>
@@ -28,26 +66,59 @@ const SECTORES = [
         >
       </div>
     </div>
-    @if (cotizaciones.simuladas) {
-      <div class="aviso">
-        Precios simulados: se reemplazan por los de ms03 y /ws (ms13) al conectarlos.
+
+    @switch (cotizaciones.estado()) {
+      @case ('proveedor-caido') {
+        <div class="aviso" role="status">
+          El proveedor de datos de mercado no responde: se muestran los últimos precios guardados.
+        </div>
+      }
+      @case ('error') {
+        <div class="aviso" role="status">
+          No se pudieron consultar las cotizaciones. Se reintenta cada 15 segundos.
+        </div>
+      }
+    }
+    @if (catalogoCaido()) {
+      <div class="aviso" role="status">
+        El catálogo de acciones no responde: se muestran acciones de ejemplo.
       </div>
     }
-    @for (s of sectores; track s.nombre) {
+
+    @if (cargando()) {
+      <p class="texto-suave cargando" role="status">Cargando tus sectores…</p>
+    }
+    @for (s of sectores(); track s.codigo) {
       <h2 audRevelar>{{ s.nombre }}</h2>
       <div class="cuadricula">
-        @for (c of s.cotizaciones(); track c.ticker; let i = $index) {
+        @for (a of s.acciones; track a.ticker; let i = $index) {
+          @let c = cotizacion(a.ticker)();
           <a
             class="tarjeta"
             audFocoLuz
             audRevelar
             [style.--retraso]="i * 60 + 'ms'"
-            [routerLink]="['/app/acciones', c.ticker]"
+            [routerLink]="['/app/acciones', a.ticker]"
           >
-            <aud-cotizacion-en-vivo [cotizacion]="c" />
+            @if (c) {
+              <aud-cotizacion-en-vivo [cotizacion]="c" />
+            } @else {
+              <strong>{{ a.ticker }}</strong>
+              <div class="texto-suave">{{ a.empresa }}</div>
+              <p class="texto-suave sin-dato">
+                {{ noEncontrado(a.ticker) ? 'Sin cotización en el proveedor' : 'Cargando precio…' }}
+              </p>
+            }
           </a>
         }
       </div>
+    }
+
+    @if (fuenteIex()) {
+      <p class="texto-suave nota">
+        Precios de IEX (Alpaca, plan gratuito): una sola bolsa, no el consolidado de todo el
+        mercado. Se actualizan cada 15 segundos.
+      </p>
     }
   `,
   styles: `
@@ -65,8 +136,17 @@ const SECTORES = [
     h2 {
       margin: 24px 0 12px;
     }
-    .aviso {
+    .aviso,
+    .cargando {
       margin-top: 16px;
+    }
+    .sin-dato {
+      margin: 10px 0 0;
+      font-size: 0.85rem;
+    }
+    .nota {
+      margin-top: 24px;
+      font-size: 0.8rem;
     }
     a.tarjeta {
       text-decoration: none;
@@ -85,16 +165,85 @@ const SECTORES = [
 export class InicioInversionista {
   protected readonly cotizaciones = inject(Cotizaciones);
   private readonly sesion = inject(Sesion);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly cargando = signal(true);
+  protected readonly catalogoCaido = signal(false);
+  protected readonly conIntereses = signal(false);
+  protected readonly sectores = signal<SectorTablero[]>([]);
 
   protected readonly primerNombre = computed(
     () => this.sesion.usuario()?.nombre.split(' ')[0] ?? '',
   );
-  protected readonly nombresSectores = SECTORES.map((s) => s.nombre).join(' y ');
-  protected readonly sectores = SECTORES.map((s) => {
-    const senales = s.tickers.map((t) => this.cotizaciones.de(t));
-    return {
-      nombre: s.nombre,
-      cotizaciones: computed(() => senales.map((c) => c()).filter((c) => !!c)),
-    };
-  });
+  protected readonly nombresSectores = computed(() =>
+    this.sectores()
+      .map((s) => s.nombre)
+      .join(', '),
+  );
+  protected readonly fuenteIex = computed(() =>
+    this.sectores().some((s) =>
+      s.acciones.some((a) => this.cotizacion(a.ticker)()?.fuente.includes('iex')),
+    ),
+  );
+
+  private readonly senales = new Map<string, ReturnType<Cotizaciones['de']>>();
+
+  constructor() {
+    const intereses = inject(Cuenta)
+      .intereses()
+      .pipe(
+        map((i) => i.interesesSector.map(sectorMs02)),
+        catchError(() => of([] as string[])),
+      );
+    const catalogo = inject(CatalogoAcciones)
+      .todas()
+      .pipe(
+        map((acciones) => ({ acciones, caido: false })),
+        catchError(() => of({ acciones: RESPALDO, caido: true })),
+      );
+    forkJoin({ intereses, catalogo })
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ intereses: elegidos, catalogo: { acciones, caido } }) =>
+        this.armar(elegidos, acciones, caido),
+      );
+  }
+
+  protected cotizacion(ticker: string) {
+    let s = this.senales.get(ticker);
+    if (!s) {
+      s = this.cotizaciones.de(ticker);
+      this.senales.set(ticker, s);
+    }
+    return s;
+  }
+
+  protected noEncontrado(ticker: string): boolean {
+    return this.cotizaciones.noEncontrados().includes(ticker);
+  }
+
+  private armar(elegidos: string[], acciones: readonly Accion[], caido: boolean): void {
+    const conDatos = elegidos.filter((codigo) => acciones.some((a) => a.sector === codigo));
+    const codigos = conDatos.length > 0 ? conDatos : SECTORES_POR_DEFECTO;
+    const sectores = [...new Set(codigos)]
+      .map((codigo) => ({
+        codigo,
+        nombre: NOMBRE_SECTOR[codigo] ?? codigo,
+        acciones: acciones.filter((a) => a.sector === codigo).slice(0, POR_SECTOR),
+      }))
+      .filter((s) => s.acciones.length > 0);
+
+    this.conIntereses.set(conDatos.length > 0);
+    this.catalogoCaido.set(caido);
+    this.sectores.set(sectores);
+    this.cargando.set(false);
+
+    const visibles = sectores.flatMap((s) => s.acciones);
+    this.cotizaciones.nombrar(
+      Object.fromEntries(visibles.filter((a) => a.empresa).map((a) => [a.ticker, a.empresa])),
+    );
+    this.cotizaciones.seguir(
+      visibles.map((a) => a.ticker),
+      this.destroyRef,
+    );
+  }
 }
