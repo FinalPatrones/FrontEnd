@@ -1,147 +1,29 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
+import { CatalogoMercados, EventoCalendario } from '../../core/catalogo-mercados';
+import { CotizacionesApi, PrecioMercado } from '../../core/cotizaciones-api';
+import { AccionMercado, Mercado } from '../../core/modelos';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 
-interface AccionDemo {
-  ticker: string;
-  empresa: string;
-  sector: string;
-  precio: number;
-  variacion: number;
-  variacionPorcentaje: number;
-  volumen: number;
-  capitalizacion: number;
+/** Acción del catálogo (ms02) ya combinada con su precio de ms03, para la tabla. */
+interface FilaAccion extends AccionMercado {
+  precio: number | null;
+  variacion: number | null;
+  variacionPct: number | null;
+  volumen: number | null;
+  capitalizacion: number | null;
+  desactualizado: boolean;
 }
 
-interface Feriado {
-  fecha: string;
-  evento: string;
-  horario: string;
-}
+type Codigo = 'NYSE' | 'NASDAQ';
 
-const ACCIONES_NYSE: AccionDemo[] = [
-  {
-    ticker: 'JPM',
-    empresa: 'JPMorgan Chase & Co.',
-    sector: 'Finanzas',
-    precio: 198.45,
-    variacion: 2.34,
-    variacionPorcentaje: 1.19,
-    volumen: 8420000,
-    capitalizacion: 571000000000,
-  },
-  {
-    ticker: 'BAC',
-    empresa: 'Bank of America Corp.',
-    sector: 'Finanzas',
-    precio: 38.92,
-    variacion: -0.24,
-    variacionPorcentaje: -0.61,
-    volumen: 65200000,
-    capitalizacion: 306000000000,
-  },
-  {
-    ticker: 'GS',
-    empresa: 'Goldman Sachs Group Inc.',
-    sector: 'Finanzas',
-    precio: 485.76,
-    variacion: 5.23,
-    variacionPorcentaje: 1.09,
-    volumen: 2350000,
-    capitalizacion: 155000000000,
-  },
-  {
-    ticker: 'V',
-    empresa: 'Visa Inc.',
-    sector: 'Finanzas',
-    precio: 278.34,
-    variacion: 1.87,
-    variacionPorcentaje: 0.68,
-    volumen: 6780000,
-    capitalizacion: 571000000000,
-  },
-];
-
-const ACCIONES_NASDAQ: AccionDemo[] = [
-  {
-    ticker: 'AAPL',
-    empresa: 'Apple Inc.',
-    sector: 'Tecnología',
-    precio: 189.95,
-    variacion: 3.45,
-    variacionPorcentaje: 1.85,
-    volumen: 52800000,
-    capitalizacion: 2950000000000,
-  },
-  {
-    ticker: 'MSFT',
-    empresa: 'Microsoft Corporation',
-    sector: 'Tecnología',
-    precio: 378.85,
-    variacion: 4.12,
-    variacionPorcentaje: 1.1,
-    volumen: 24500000,
-    capitalizacion: 2810000000000,
-  },
-  {
-    ticker: 'NVDA',
-    empresa: 'NVIDIA Corporation',
-    sector: 'Tecnología',
-    precio: 875.28,
-    variacion: 28.45,
-    variacionPorcentaje: 3.36,
-    volumen: 42500000,
-    capitalizacion: 2160000000000,
-  },
-  {
-    ticker: 'AMZN',
-    empresa: 'Amazon.com Inc.',
-    sector: 'Consumo Discrecional',
-    precio: 145.24,
-    variacion: 2.87,
-    variacionPorcentaje: 2.01,
-    volumen: 35600000,
-    capitalizacion: 1510000000000,
-  },
-  {
-    ticker: 'META',
-    empresa: 'Meta Platforms, Inc.',
-    sector: 'Tecnología',
-    precio: 487.32,
-    variacion: 8.76,
-    variacionPorcentaje: 1.83,
-    volumen: 18900000,
-    capitalizacion: 1240000000000,
-  },
-  {
-    ticker: 'TSLA',
-    empresa: 'Tesla, Inc.',
-    sector: 'Consumo Discrecional',
-    precio: 248.42,
-    variacion: -5.23,
-    variacionPorcentaje: -2.06,
-    volumen: 98200000,
-    capitalizacion: 790000000000,
-  },
-  {
-    ticker: 'AMGN',
-    empresa: 'Amgen Inc.',
-    sector: 'Salud',
-    precio: 284.65,
-    variacion: 2.18,
-    variacionPorcentaje: 0.77,
-    volumen: 2450000,
-    capitalizacion: 152000000000,
-  },
-];
-
-const FERIADOS: Feriado[] = [
-  { fecha: '26 nov 2024', evento: 'Thanksgiving', horario: 'Cerrado' },
-  { fecha: '25 dic 2024', evento: 'Navidad', horario: 'Cerrado' },
-  { fecha: '01 ene 2025', evento: 'Año Nuevo', horario: 'Cerrado' },
-];
-
+/**
+ * UI-INV-02 · Mercados y catálogo de acciones. Combina ms02 (catálogo estático:
+ * bolsas, estado y acciones habilitadas) con ms03 (precio, variación, volumen y
+ * capitalización, HU-16 CA2). El JWT lo adjunta el interceptor; inf01 lo valida.
+ */
 @Component({
   selector: 'aud-mercados-inversionista',
   standalone: true,
@@ -150,158 +32,190 @@ const FERIADOS: Feriado[] = [
     <div class="encabezado" audRevelar>
       <div>
         <h1>Mercados</h1>
-        <p class="texto-suave">
-          Catálogo de acciones · <span class="demo-badge">DATOS DE DEMOSTRACIÓN</span>
-        </p>
+        <p class="texto-suave">Catálogo de acciones de NYSE y NASDAQ</p>
       </div>
     </div>
 
-    <div class="metricas" audRevelar>
-      <div class="tarjeta-metrica" audFocoLuz>
-        <div class="metrica-etiqueta">Zona horaria</div>
-        <div class="metrica-valor">America/New_York (ET)</div>
+    @if (cargandoMercados()) {
+      <p class="texto-suave" aria-live="polite">Cargando mercados…</p>
+    } @else if (errorMercados()) {
+      <div class="aviso-error" role="alert">
+        {{ errorMercados() }}
+        <button class="boton boton--texto" type="button" (click)="recargar()">Reintentar</button>
       </div>
-      <div class="tarjeta-metrica" audFocoLuz>
-        <div class="metrica-etiqueta">Horario regular</div>
-        <div class="metrica-valor">9:30 – 16:00 ET</div>
-      </div>
-      <div class="tarjeta-metrica" audFocoLuz>
-        <div class="metrica-etiqueta">Estado</div>
-        <div class="metrica-valor metrica-valor--abierto">Abierto - cierra en 5 h 18 min</div>
-      </div>
-      <div class="tarjeta-metrica" audFocoLuz>
-        <div class="metrica-etiqueta">Próximo feriado</div>
-        <div class="metrica-valor">26 nov - Thanksgiving</div>
-      </div>
-    </div>
+    } @else {
+      @let m = mercadoSeleccionado();
 
-    <div class="pestañas-mercados">
-      <button
-        class="pestaña"
-        [class.activa]="mercadoActivo === 'NYSE'"
-        (click)="cambiarMercado('NYSE')"
-        type="button"
-      >
-        NYSE
-      </button>
-      <button
-        class="pestaña"
-        [class.activa]="mercadoActivo === 'NASDAQ'"
-        (click)="cambiarMercado('NASDAQ')"
-        type="button"
-      >
-        NASDAQ
-      </button>
-    </div>
+      <div class="metricas" audRevelar>
+        <div class="tarjeta-metrica" audFocoLuz>
+          <div class="metrica-etiqueta">Zona horaria</div>
+          <div class="metrica-valor">{{ m ? m.zonaHoraria : '—' }}</div>
+        </div>
+        <div class="tarjeta-metrica" audFocoLuz>
+          <div class="metrica-etiqueta">Horario regular</div>
+          <div class="metrica-valor">{{ m ? m.apertura + ' – ' + m.cierre + ' ET' : '—' }}</div>
+        </div>
+        <div class="tarjeta-metrica" audFocoLuz>
+          <div class="metrica-etiqueta">Estado</div>
+          <div
+            class="metrica-valor"
+            [class.metrica-valor--abierto]="m?.estado === 'abierto'"
+            [class.metrica-valor--cerrado]="m?.estado === 'cerrado'"
+          >
+            {{ m?.estado === 'abierto' ? 'Abierto' : 'Cerrado' }}
+          </div>
+        </div>
+        <div class="tarjeta-metrica" audFocoLuz>
+          <div class="metrica-etiqueta">Precios</div>
+          <div class="metrica-valor">{{ etiquetaPrecios() }}</div>
+        </div>
+      </div>
 
-    <div class="barra-filtros">
-      <input
-        class="input-busqueda"
-        type="text"
-        placeholder="Código o nombre de la empresa..."
-        [(ngModel)]="busqueda"
-      />
-      <select class="select-filtro" [(ngModel)]="sectorFiltro">
-        <option value="Todos">Todos los sectores</option>
-        <option value="Tecnología">Tecnología</option>
-        <option value="Finanzas">Finanzas</option>
-        <option value="Consumo Discrecional">Consumo Discrecional</option>
-        <option value="Salud">Salud</option>
-      </select>
-      <button class="boton boton--texto" type="button" (click)="limpiarFiltros()">
-        Limpiar filtros
-      </button>
-    </div>
+      <div class="pestañas-mercados">
+        @for (mer of mercados(); track mer.codigo) {
+          <button
+            class="pestaña"
+            [class.activa]="activo() === mer.codigo"
+            (click)="cambiarMercado(mer.codigo)"
+            type="button"
+          >
+            {{ mer.codigo }}
+          </button>
+        }
+      </div>
 
-    <div class="tabla-contenedor" audRevelar>
-      <table class="tabla">
-        <thead>
-          <tr>
-            <th>Acción</th>
-            <th>Sector</th>
-            <th class="num">Precio</th>
-            <th class="num">Variación</th>
-            <th class="num">Volumen</th>
-            <th class="num">Capitalización</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (accion of accionesFiltradas; track accion.ticker) {
-            <tr>
-              <td>
-                <div class="accion-info">
-                  <div class="ticker">{{ accion.ticker }}</div>
-                  <div class="empresa-nombre texto-suave">{{ accion.empresa }}</div>
-                </div>
-              </td>
-              <td class="texto-suave">{{ accion.sector }}</td>
-              <td class="num precio">{{ formatearPrecio(accion.precio) }}</td>
-              <td
-                class="num variacion"
-                [class.positivo]="accion.variacion >= 0"
-                [class.negativo]="accion.variacion < 0"
-              >
-                <div>
-                  {{ accion.variacion >= 0 ? '+' : '' }}{{ formatearPrecio(accion.variacion) }}
-                </div>
-                <div class="variacion-pct">
-                  {{ accion.variacionPorcentaje >= 0 ? '+' : ''
-                  }}{{ accion.variacionPorcentaje.toFixed(2) }}%
-                </div>
-              </td>
-              <td class="num texto-suave">{{ accion.volumen.toLocaleString() }}</td>
-              <td class="num texto-suave">{{ formatearCapitalizacion(accion.capitalizacion) }}</td>
-              <td class="accion">
-                <a
-                  class="boton boton--primario"
-                  [routerLink]="['/app/operar']"
-                  [queryParams]="{ ticker: accion.ticker, lado: 'compra' }"
-                  >Operar</a
-                >
-              </td>
-            </tr>
+      <div class="barra-filtros">
+        <input
+          class="input-busqueda"
+          type="text"
+          placeholder="Código o nombre de la empresa..."
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+        />
+        <select
+          class="select-filtro"
+          [ngModel]="sectorFiltro()"
+          (ngModelChange)="sectorFiltro.set($event)"
+        >
+          <option value="Todos">Todos los sectores</option>
+          @for (s of sectores(); track s) {
+            <option [value]="s">{{ s }}</option>
           }
-        </tbody>
-      </table>
-    </div>
+        </select>
+        <button class="boton boton--texto" type="button" (click)="limpiarFiltros()">
+          Limpiar filtros
+        </button>
+      </div>
 
-    <section class="seccion-calendario" audRevelar>
-      <h2>Calendario de feriados y horarios especiales</h2>
-      <div class="tabla-contenedor">
-        <table class="tabla tabla-calendario">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Evento</th>
-              <th>Horario</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (feriado of feriados; track feriado.fecha) {
+      @if (cargandoAcciones()) {
+        <p class="texto-suave" aria-live="polite">Cargando acciones…</p>
+      } @else if (errorAcciones()) {
+        <div class="aviso-error" role="alert">{{ errorAcciones() }}</div>
+      } @else {
+        <div class="tabla-contenedor" audRevelar>
+          <table class="tabla">
+            <thead>
               <tr>
-                <td>{{ feriado.fecha }}</td>
-                <td>{{ feriado.evento }}</td>
-                <td class="texto-suave">{{ feriado.horario }}</td>
+                <th>Acción</th>
+                <th>Sector</th>
+                <th class="num">Precio</th>
+                <th class="num">Variación</th>
+                <th class="num">Volumen</th>
+                <th class="num">Capitalización</th>
+                <th></th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
+            </thead>
+            <tbody>
+              @for (accion of accionesFiltradas(); track accion.ticker) {
+                <tr>
+                  <td>
+                    <div class="accion-info">
+                      <div class="ticker">{{ accion.ticker }}</div>
+                      <div class="empresa-nombre texto-suave">{{ accion.empresa }}</div>
+                    </div>
+                  </td>
+                  <td class="texto-suave">{{ accion.sectorNombre }}</td>
+                  <td class="num precio">{{ formatearPrecio(accion.precio) }}</td>
+                  <td
+                    class="num variacion"
+                    [class.positivo]="(accion.variacion ?? 0) >= 0"
+                    [class.negativo]="(accion.variacion ?? 0) < 0"
+                  >
+                    @if (accion.variacion !== null && accion.variacionPct !== null) {
+                      <div>
+                        {{ accion.variacion >= 0 ? '+' : ''
+                        }}{{ formatearPrecio(accion.variacion) }}
+                      </div>
+                      <div class="variacion-pct">
+                        {{ accion.variacionPct >= 0 ? '+' : ''
+                        }}{{ accion.variacionPct.toFixed(2) }}%
+                      </div>
+                    } @else {
+                      <span class="texto-suave">—</span>
+                    }
+                  </td>
+                  <td class="num texto-suave">{{ formatearVolumen(accion.volumen) }}</td>
+                  <td class="num texto-suave">
+                    {{ formatearCapitalizacion(accion.capitalizacion) }}
+                  </td>
+                  <td class="accion">
+                    <a
+                      class="boton boton--primario"
+                      [routerLink]="['/app/operar']"
+                      [queryParams]="{ ticker: accion.ticker, lado: 'compra' }"
+                      >Operar</a
+                    >
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="texto-suave vacio">
+                    No hay acciones que coincidan con el filtro.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
-    <footer class="pie-pagina">
-      <div class="pie-notas">
-        <p class="texto-suave">
-          LSE y TSE dependen de la decisión D1. Los horarios se basan en el huso horario
-          America/New_York (ET).
-        </p>
-        <p class="texto-suave">
-          Endpoints: GET /api/mercados, GET /api/mercados/&#123;codigo&#125;/acciones, GET
-          /api/cotizaciones
-        </p>
-      </div>
-    </footer>
+      <section class="seccion-calendario" audRevelar>
+        <h2>Calendario de feriados y horarios especiales</h2>
+        @if (feriados().length === 0) {
+          <p class="texto-suave">Sin feriados ni horarios especiales registrados.</p>
+        } @else {
+          <div class="tabla-contenedor">
+            <table class="tabla tabla-calendario">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Evento</th>
+                  <th>Horario</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (feriado of feriados(); track feriado.fecha) {
+                  <tr>
+                    <td>{{ feriado.fecha }}</td>
+                    <td>{{ feriado.evento }}</td>
+                    <td class="texto-suave">{{ feriado.horario }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <footer class="pie-pagina">
+        <div class="pie-notas">
+          <p class="texto-suave">
+            El catálogo y el estado del mercado vienen de ms02; el precio, el volumen y la
+            capitalización, de ms03. LSE, TSE y ASX dependen de la decisión de alcance (PV-01).
+          </p>
+        </div>
+      </footer>
+    }
   `,
   styles: [
     `
@@ -313,16 +227,17 @@ const FERIADOS: Feriado[] = [
         flex-wrap: wrap;
         margin-bottom: 24px;
       }
-      .demo-badge {
-        display: inline-flex;
+      .aviso-error {
+        display: flex;
         align-items: center;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: rgba(245, 158, 11, 0.12);
-        color: #f59e0b;
-        font-size: 0.75rem;
-        font-weight: 600;
-        border: 1px solid rgba(245, 158, 11, 0.4);
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        margin-bottom: 24px;
+        border-radius: 12px;
+        background: var(--negativo-fondo);
+        border: 1px solid var(--negativo);
+        color: var(--texto);
       }
       .metricas {
         display: grid;
@@ -358,6 +273,9 @@ const FERIADOS: Feriado[] = [
       }
       .metrica-valor--abierto {
         color: var(--positivo);
+      }
+      .metrica-valor--cerrado {
+        color: var(--texto-suave);
       }
       .pestañas-mercados {
         display: flex;
@@ -441,6 +359,10 @@ const FERIADOS: Feriado[] = [
       .tabla th.num,
       .tabla td.num {
         text-align: right;
+      }
+      .vacio {
+        text-align: center;
+        padding: 24px 16px;
       }
       .accion-info {
         display: flex;
@@ -535,46 +457,193 @@ const FERIADOS: Feriado[] = [
   ],
 })
 export class MercadosInversionista {
-  mercadoActivo: 'NYSE' | 'NASDAQ' = 'NYSE';
-  busqueda = '';
-  sectorFiltro = 'Todos';
-  feriados = FERIADOS;
+  private readonly catalogo = inject(CatalogoMercados);
+  private readonly cotizaciones = inject(CotizacionesApi);
 
-  get accionesFiltradas(): AccionDemo[] {
-    let acciones = this.mercadoActivo === 'NYSE' ? ACCIONES_NYSE : ACCIONES_NASDAQ;
-    if (this.sectorFiltro !== 'Todos') {
-      acciones = acciones.filter((a) => a.sector === this.sectorFiltro);
+  protected readonly mercados = signal<Mercado[]>([]);
+  protected readonly cargandoMercados = signal(true);
+  protected readonly errorMercados = signal<string | null>(null);
+
+  protected readonly activo = signal<Codigo>('NYSE');
+  protected readonly busqueda = signal('');
+  protected readonly sectorFiltro = signal('Todos');
+
+  protected readonly acciones = signal<FilaAccion[]>([]);
+  protected readonly cargandoAcciones = signal(false);
+  protected readonly errorAcciones = signal<string | null>(null);
+  /** true cuando ms03 respondió al menos un precio; false si no hubo precios. */
+  protected readonly hayPrecios = signal(false);
+
+  protected readonly feriados = signal<EventoCalendario[]>([]);
+
+  protected readonly mercadoSeleccionado = computed(() =>
+    this.mercados().find((m) => m.codigo === this.activo()),
+  );
+
+  protected readonly sectores = computed(() => {
+    const nombres = new Set(this.acciones().map((a) => a.sectorNombre));
+    return [...nombres].sort((a, b) => a.localeCompare(b));
+  });
+
+  protected readonly accionesFiltradas = computed(() => {
+    let filas = this.acciones();
+    const sector = this.sectorFiltro();
+    if (sector !== 'Todos') {
+      filas = filas.filter((a) => a.sectorNombre === sector);
     }
-    if (this.busqueda.trim()) {
-      const termino = this.busqueda.toLowerCase().trim();
-      acciones = acciones.filter(
+    const termino = this.busqueda().toLowerCase().trim();
+    if (termino) {
+      filas = filas.filter(
         (a) =>
           a.ticker.toLowerCase().includes(termino) || a.empresa.toLowerCase().includes(termino),
       );
     }
-    return acciones;
+    return filas;
+  });
+
+  protected readonly etiquetaPrecios = computed(() =>
+    this.hayPrecios() ? 'En tiempo real (ms03)' : 'No disponibles',
+  );
+
+  constructor() {
+    this.recargar();
   }
 
-  cambiarMercado(mercado: 'NYSE' | 'NASDAQ'): void {
-    this.mercadoActivo = mercado;
-    this.sectorFiltro = 'Todos';
+  recargar(): void {
+    this.cargandoMercados.set(true);
+    this.errorMercados.set(null);
+    this.catalogo
+      .mercados()
+      .pipe(catchError(() => of(null)))
+      .subscribe((lista) => {
+        this.cargandoMercados.set(false);
+        if (lista === null) {
+          this.errorMercados.set('No se pudieron cargar los mercados. Inténtalo de nuevo.');
+          return;
+        }
+        this.mercados.set(lista);
+        if (!lista.some((m) => m.codigo === this.activo()) && lista.length > 0) {
+          this.activo.set(lista[0].codigo as Codigo);
+        }
+        this.cargarMercadoActivo();
+      });
+  }
+
+  cambiarMercado(codigo: string): void {
+    if (codigo === this.activo()) {
+      return;
+    }
+    this.activo.set(codigo as Codigo);
+    this.sectorFiltro.set('Todos');
+    this.busqueda.set('');
+    this.cargarMercadoActivo();
   }
 
   limpiarFiltros(): void {
-    this.busqueda = '';
-    this.sectorFiltro = 'Todos';
+    this.busqueda.set('');
+    this.sectorFiltro.set('Todos');
   }
 
-  formatearPrecio(valor: number): string {
-    return '$' + valor.toFixed(2);
+  private cargarMercadoActivo(): void {
+    const codigo = this.activo();
+    this.cargarAcciones(codigo);
+    this.cargarCalendario(codigo);
   }
 
-  formatearCapitalizacion(valor: number): string {
-    if (valor >= 1000000000000) {
-      return 'USD ' + (valor / 1000000000000).toFixed(2) + ' bill.';
-    } else if (valor >= 1000000000) {
-      return 'USD ' + (valor / 1000000000).toFixed(2) + ' mil mill.';
+  private cargarAcciones(codigo: string): void {
+    this.cargandoAcciones.set(true);
+    this.errorAcciones.set(null);
+    this.hayPrecios.set(false);
+    this.catalogo
+      .acciones(codigo)
+      .pipe(catchError(() => of(null)))
+      .subscribe((lista) => {
+        if (lista === null) {
+          this.cargandoAcciones.set(false);
+          this.acciones.set([]);
+          this.errorAcciones.set('No se pudieron cargar las acciones de este mercado.');
+          return;
+        }
+        // Se muestran las acciones de inmediato (ms02); los precios de ms03
+        // llegan después y, si fallan, la tabla queda sin precio pero usable.
+        this.acciones.set(lista.map((a) => sinPrecio(a)));
+        this.cargandoAcciones.set(false);
+        this.enriquecerConPrecios(codigo, lista);
+      });
+  }
+
+  private enriquecerConPrecios(codigo: string, lista: AccionMercado[]): void {
+    const tickers = lista.map((a) => a.ticker);
+    this.cotizaciones
+      .precios(tickers)
+      .pipe(catchError(() => of(new Map<string, PrecioMercado>())))
+      .subscribe((precios) => {
+        // Si el mercado cambió mientras llegaba la respuesta, se descarta.
+        if (this.activo() !== codigo) {
+          return;
+        }
+        this.hayPrecios.set(precios.size > 0);
+        this.acciones.set(lista.map((a) => combinar(a, precios.get(a.ticker))));
+      });
+  }
+
+  private cargarCalendario(codigo: string): void {
+    this.feriados.set([]);
+    this.catalogo
+      .calendario(codigo)
+      .pipe(catchError(() => of([] as EventoCalendario[])))
+      .subscribe((eventos) => {
+        if (this.activo() === codigo) {
+          this.feriados.set(eventos);
+        }
+      });
+  }
+
+  formatearPrecio(valor: number | null): string {
+    return valor == null ? '—' : '$' + valor.toFixed(2);
+  }
+
+  formatearVolumen(valor: number | null): string {
+    return valor == null ? '—' : valor.toLocaleString('es-CO');
+  }
+
+  formatearCapitalizacion(valor: number | null): string {
+    if (valor == null) {
+      return '—';
     }
-    return 'USD ' + (valor / 1000000).toFixed(2) + ' mill.';
+    if (valor >= 1_000_000_000_000) {
+      return 'USD ' + (valor / 1_000_000_000_000).toFixed(2) + ' bill.';
+    }
+    if (valor >= 1_000_000_000) {
+      return 'USD ' + (valor / 1_000_000_000).toFixed(2) + ' mil mill.';
+    }
+    return 'USD ' + (valor / 1_000_000).toFixed(2) + ' mill.';
   }
+}
+
+function sinPrecio(a: AccionMercado): FilaAccion {
+  return {
+    ...a,
+    precio: null,
+    variacion: null,
+    variacionPct: null,
+    volumen: null,
+    capitalizacion: null,
+    desactualizado: false,
+  };
+}
+
+function combinar(a: AccionMercado, precio: PrecioMercado | undefined): FilaAccion {
+  if (!precio) {
+    return sinPrecio(a);
+  }
+  return {
+    ...a,
+    precio: precio.precio,
+    variacion: precio.variacion,
+    variacionPct: precio.variacionPct,
+    volumen: precio.volumen,
+    capitalizacion: precio.capitalizacion,
+    desactualizado: precio.desactualizado,
+  };
 }
