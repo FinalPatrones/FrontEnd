@@ -258,7 +258,9 @@ import {
 })
 export class Fondos {
   /** Desde la ruta (fondos/depositar o fondos/retirar). */
-  readonly operacion = input<OperacionFondos>('DEPOSITO');
+  // Con withComponentInputBinding, un parámetro ausente en la URL llega como undefined
+  // (no toma el valor por defecto): entrar directo al menú no debe romper la pantalla.
+  readonly operacion = input<OperacionFondos | undefined>('DEPOSITO');
 
   private readonly api = inject(FondosApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -267,7 +269,9 @@ export class Fondos {
   protected readonly movimientos = signal<Movimiento[]>([]);
   protected readonly detalle = signal<DetalleMovimiento | null>(null);
   private readonly elegida = signal<OperacionFondos | null>(null);
-  protected readonly operacionActual = computed(() => this.elegida() ?? this.operacion());
+  protected readonly operacionActual = computed(
+    () => this.elegida() ?? this.operacion() ?? 'DEPOSITO',
+  );
   protected readonly monto = signal(100);
   protected readonly codigo = signal('');
   protected readonly desafio = signal<DesafioOtp | null>(null);

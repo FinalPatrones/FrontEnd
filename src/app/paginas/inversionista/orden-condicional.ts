@@ -407,7 +407,9 @@ interface NivelesGrafica {
   `,
 })
 export class OrdenCondicional {
-  readonly ticker = input('AAPL');
+  // Con withComponentInputBinding, un parámetro ausente en la URL llega como undefined
+  // (no toma el valor por defecto): entrar directo al menú no debe romper la pantalla.
+  readonly ticker = input<string | undefined>('AAPL');
 
   private readonly cotizaciones = inject(Cotizaciones);
   private readonly transloco = inject(TranslocoService);
@@ -418,7 +420,7 @@ export class OrdenCondicional {
   protected readonly cantidad = signal(25);
   protected readonly mensajeRevision = signal('');
 
-  protected readonly activo = computed(() => this.ticker().toUpperCase());
+  protected readonly activo = computed(() => (this.ticker() || 'AAPL').toUpperCase());
   protected readonly precioActual = computed(
     () => this.cotizaciones.de(this.activo())()?.precio ?? 175.42,
   );
