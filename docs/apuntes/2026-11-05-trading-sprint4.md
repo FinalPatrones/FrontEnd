@@ -24,3 +24,12 @@ Verificado: `make calidad DOCKER=1` (tsc, ESLint, Prettier, 230 pruebas, cobertu
 Ahora arma un UUID v4 con `crypto.getRandomValues`, que es seguro y, a diferencia de
 `crypto.randomUUID`, existe también fuera de HTTPS (la app se sirve hoy por la IP con HTTP).
 La prueba verifica el formato v4. `make calidad DOCKER=1` en verde (230 pruebas).
+
+## Corrección (5-nov): Operar vacío al entrar desde el menú
+Con `withComponentInputBinding`, un parámetro que no está en la URL llega al input como
+`undefined` (no toma el valor por defecto de `input('AAPL')`). Al entrar a Operar desde el menú,
+`ticker().toUpperCase()` lanzaba `TypeError` y la pantalla quedaba a medias (lista de acciones
+vacía); desde Mercados funcionaba porque el enlace trae `?ticker=`. Lo mismo pasaba en Orden
+condicional (`ticker`) y en Fondos (`operacion` de los datos de la ruta). Ahora los tres inputs
+admiten `undefined` y usan su valor por defecto. `entrada-directa.spec.ts` reproduce el error
+(falla con el código anterior) y pasa con la corrección. `make calidad DOCKER=1`: 233 pruebas.

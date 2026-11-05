@@ -527,8 +527,10 @@ const ACTIVOS: ActivoOperable[] = [
   `,
 })
 export class Operar {
-  readonly ticker = input('AAPL');
-  readonly lado = input('compra');
+  // Con withComponentInputBinding, un parámetro ausente en la URL llega como undefined
+  // (no toma el valor por defecto): entrar directo al menú no debe romper la pantalla.
+  readonly ticker = input<string | undefined>('AAPL');
+  readonly lado = input<string | undefined>('compra');
 
   private readonly cotizaciones = inject(Cotizaciones);
   private readonly transloco = inject(TranslocoService);
@@ -544,7 +546,7 @@ export class Operar {
   protected readonly saldoDisponible = signal<number | null>(null);
   private readonly libres = signal<Record<string, number>>({});
 
-  protected readonly activo = linkedSignal(() => this.ticker().toUpperCase());
+  protected readonly activo = linkedSignal(() => (this.ticker() || 'AAPL').toUpperCase());
   protected readonly sentido = linkedSignal<Sentido>(() =>
     this.lado() === 'venta' ? 'venta' : 'compra',
   );
