@@ -366,12 +366,9 @@ export const EN: Traduccion = {
       declaracion: 'Answer yes or no.',
       sector: 'Choose at least one sector.',
       acuerdo: 'You must accept the customer agreement to open the account.',
-<<<<<<< HEAD
       habeas: 'You must authorize the processing of your personal data (Habeas Data).',
-=======
       autorizacionDatos:
         'You must authorize the processing of your personal data to continue registration.',
->>>>>>> origin/main
       documentoExiste: 'An account with that ID document already exists.',
       correoExiste: 'An account with that email already exists. Do you want to sign in?',
       revisa: 'Check the highlighted fields.',

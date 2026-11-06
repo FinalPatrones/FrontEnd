@@ -361,19 +361,6 @@ export const ES = {
       contrasena: 'Debe tener entre 10 y 72 caracteres, con letras y números.',
       confirmacion: 'Las contraseñas no coinciden.',
       documento: 'De 4 a 20 letras o números, sin espacios ni puntos.',
-<<<<<<< HEAD
-      nacimiento: 'Escribe tu fecha de nacimiento.',
-      edad: 'Debes tener al menos 18 años.',
-      direccion: 'Escribe tu dirección.',
-      ciudad: 'Escribe tu ciudad.',
-      departamento: 'Escribe tu departamento o estado.',
-      codigoPostal: 'Escribe tu código postal (3 a 12 caracteres).',
-      origen: 'Elige al menos un origen de los fondos.',
-      declaracion: 'Responde sí o no.',
-      sector: 'Elige al menos un sector.',
-      acuerdo: 'Debes aceptar el acuerdo de cliente para abrir la cuenta.',
-      habeas: 'Debes autorizar el tratamiento de tus datos personales (Habeas Data).',
-=======
       nacimiento: 'Ingrese su fecha de nacimiento.',
       edad: 'Debe tener al menos 18 años.',
       direccion: 'Ingrese su dirección.',
@@ -384,9 +371,9 @@ export const ES = {
       declaracion: 'Responda sí o no.',
       sector: 'Seleccione al menos un sector.',
       acuerdo: 'Debe aceptar el acuerdo de cliente para abrir la cuenta.',
+      habeas: 'Debe autorizar el tratamiento de sus datos personales (Habeas Data).',
       autorizacionDatos:
         'Para continuar con el proceso de registro, es necesario autorizar el tratamiento de sus datos personales.',
->>>>>>> origin/main
       documentoExiste: 'Ya existe una cuenta con ese documento de identidad.',
       correoExiste: 'Ya existe una cuenta con ese correo. ¿Desea iniciar sesión?',
       revisa: 'Revise los datos marcados.',
