@@ -337,10 +337,12 @@ export const EN: Traduccion = {
     acuerdoA:
       'Your investment account is opened by our broker, Alpaca Securities. To create it you must accept its',
     acuerdoEnlace: 'customer agreement',
-    acuerdo: 'You must accept the customer agreement to open the account.',
-    habeas: 'You must authorize the processing of your personal data (Habeas Data).',
+    acuerdoB: '. The date and IP address of your acceptance are recorded.',
+    acepto: "I have read and accept the broker's customer agreement.",
     autorizacionDatos:
-      'You must authorize the processing of your personal data to continue registration.',
+      'I have read and expressly authorize Acciones UD to process my personal data in accordance with its Personal Data Processing Policy and current personal data protection regulations.',
+    autorizo:
+      "I authorize the processing of my personal data in accordance with Acciones UD's privacy policy and Law 1581 of 2012 (Habeas Data).",
     consultarPoliticaDatos: 'View the Personal Data Processing Policy',
     avisoPoliticaPendiente: 'Document pending institutional approval.',
     atras: 'Back',
