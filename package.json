@@ -10,9 +10,10 @@
     "test:cov": "ng test --watch=false --coverage",
     "lint": "npm run lint:eslint && npm run lint:prettier",
     "lint:eslint": "eslint .",
-    "lint:prettier": "prettier --check \"src/**/*.{ts,html,scss}\"",
-    "formato": "prettier --write \"src/**/*.{ts,html,scss}\"",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit"
+    "lint:prettier": "prettier --check .",
+    "formato": "prettier --write .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

@@ -5,6 +5,7 @@ import { Autenticacion } from '../core/autenticacion';
 import { Mercados } from '../core/mercados';
 import { Reloj, horaEn } from '../core/reloj';
 import { RUTA_INICIAL, Sesion } from '../core/sesion';
+import { BotonTema } from './boton-tema';
 import { SelectorIdioma } from './selector-idioma';
 
 /**
@@ -14,7 +15,7 @@ import { SelectorIdioma } from './selector-idioma';
  */
 @Component({
   selector: 'aud-barra-superior',
-  imports: [RouterLink, SelectorIdioma, TranslocoPipe],
+  imports: [BotonTema, RouterLink, SelectorIdioma, TranslocoPipe],
   template: `
     <button
       class="boton boton--texto menu"
@@ -35,6 +36,7 @@ import { SelectorIdioma } from './selector-idioma';
         >{{ horaEt() }} ET · {{ horaBogota() }} {{ 'barra.bogota' | transloco }}</span
       >
     </div>
+    <aud-boton-tema />
     @if (sesion.usuario(); as u) {
       <div class="usuario">
         <!-- TODO(CMP-02): contador y toasts desde /ws (ms13). -->

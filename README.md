@@ -1,14 +1,14 @@
 # FrontEnd — Acciones UD
 
-Aplicación web de **Acciones UD**, plataforma de day trading del proyecto final de *Diseño Arquitectural de Software y Patrones* (Universidad Distrital).
+Aplicación web de **Acciones UD**, plataforma de day trading del proyecto final de _Diseño Arquitectural de Software y Patrones_ (Universidad Distrital).
 
-| Campo | Valor |
-|---|---|
-| Framework | Angular 22 (standalone, enrutamiento, SCSS) · npm |
-| Node.js | ≥ 22.22.3 o ≥ 24.15 (lo exige Angular CLI 22) |
-| Backend | `/api/<ruta>` y `/ws` a través de inf01 (mismo origen, sin CORS) |
-| Despliegue | Contenedor `acciones-ud/frontend` en `127.0.0.1:8100`, detrás del Nginx del host |
-| Estado | Base de layouts, rutas y guardas + **autenticación real con ms01**: registro (UI-PUB-02), login (UI-PUB-05) y segundo factor (UI-PUB-06) |
+| Campo      | Valor                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework  | Angular 22 (standalone, enrutamiento, SCSS) · npm                                                                                        |
+| Node.js    | ≥ 22.22.3 o ≥ 24.15 (lo exige Angular CLI 22)                                                                                            |
+| Backend    | `/api/<ruta>` y `/ws` a través de inf01 (mismo origen, sin CORS)                                                                         |
+| Despliegue | Contenedor `acciones-ud/frontend` en `127.0.0.1:8100`, detrás del Nginx del host                                                         |
+| Estado     | Base de layouts, rutas y guardas + **autenticación real con ms01**: registro (UI-PUB-02), login (UI-PUB-05) y segundo factor (UI-PUB-06) |
 
 ## Desarrollo
 
@@ -22,18 +22,20 @@ make e2e           # navegador (Playwright) contra inf01 local: registro → log
 
 `make calidad` corre también en `.github/workflows/calidad.yml` en cada PR hacia `main` (servidores de GitHub).
 
+Prettier cubre todo el proyecto (salvo `docs/` y artefactos indicados en `.prettierignore`): `npm run formato` lo corrige y `npm run lint:prettier` lo verifica. Al instalar dependencias queda activo `.githooks/pre-push`, que ejecuta esa verificación antes de subir cambios.
+
 ## Estructura
 
 Sigue `docs/frontend/inventario-pantallas.md` (IDs `UI-*` y `CMP-*`) y `docs/frontend/mockups.drawio`.
 
-| Carpeta | Contenido |
-|---|---|
+| Carpeta                 | Contenido                                                                                                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/app.routes.ts` | Todas las rutas del inventario por división (`/app`, `/asesor`, `/admin`, `/cumplimiento`, `/junta`), cada una protegida por `requiereRol`. Las pantallas sin construir usan `EnConstruccion` con su ID, título y sprint: al implementar una, se cambia su `loadComponent` y se conserva la ruta. |
-| `src/app/core/` | Sesión, guardas, interceptor HTTP (401 → UI-SIS-03), menús por rol, mercados, cotizaciones, reloj y modelos. |
-| `src/app/compartido/` | Componentes transversales: `barra-superior` (CMP-01), `insignia-estado-orden` (CMP-05), `cotizacion-en-vivo` (CMP-07) y el pipe `dinero` (RNF-11). |
-| `src/app/layouts/` | Layout público y layout por rol (menú lateral; barra inferior en celular, RNF-08). |
-| `src/app/paginas/` | Pantallas: landing (UI-PUB-01), login, inicio del inversionista (UI-INV-01), mis órdenes (UI-INV-08) y las de sistema (UI-SIS-01 a 05). |
-| `src/styles.scss` | Tokens (colores, radios) y clases base (`tarjeta`, `boton`, `pastilla`, `tabla`, `cuadricula`, `aviso`). |
+| `src/app/core/`         | Sesión, guardas, interceptor HTTP (401 → UI-SIS-03), menús por rol, mercados, cotizaciones, reloj y modelos.                                                                                                                                                                                      |
+| `src/app/compartido/`   | Componentes transversales: `barra-superior` (CMP-01), `insignia-estado-orden` (CMP-05), `cotizacion-en-vivo` (CMP-07) y el pipe `dinero` (RNF-11).                                                                                                                                                |
+| `src/app/layouts/`      | Layout público y layout por rol (menú lateral; barra inferior en celular, RNF-08).                                                                                                                                                                                                                |
+| `src/app/paginas/`      | Pantallas: landing (UI-PUB-01), login, inicio del inversionista (UI-INV-01), mis órdenes (UI-INV-08) y las de sistema (UI-SIS-01 a 05).                                                                                                                                                           |
+| `src/styles.scss`       | Tokens (colores, radios) y clases base (`tarjeta`, `boton`, `pastilla`, `tabla`, `cuadricula`, `aviso`).                                                                                                                                                                                          |
 
 **Autenticación (conectada a ms01 por inf01):**
 
@@ -52,9 +54,9 @@ Convenciones: componentes standalone con signals (`input()`, `computed()`), sin 
 
 ## Ramas
 
-| Rama | Uso |
-|---|---|
-| `dev` | Integración del equipo; los PR de features van aquí. |
+| Rama   | Uso                                                        |
+| ------ | ---------------------------------------------------------- |
+| `dev`  | Integración del equipo; los PR de features van aquí.       |
 | `main` | Producción: cada push despliega automáticamente en la VPS. |
 
 ## Despliegue

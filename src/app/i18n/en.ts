@@ -14,6 +14,10 @@ export const EN: Traduccion = {
     crearCuenta: 'Create account',
     logo: 'Acciones UD logo',
   },
+  tema: {
+    claro: 'Switch to light mode',
+    oscuro: 'Switch to dark mode',
+  },
   publico: {
     navPrincipal: 'Main',
     mercados: 'Markets',
@@ -334,10 +338,11 @@ export const EN: Traduccion = {
       'Your investment account is opened by our broker, Alpaca Securities. To create it you must accept its',
     acuerdoEnlace: 'customer agreement',
     acuerdoB: '. The date and IP address of your acceptance are recorded.',
-    acepto:
-      "I have read and accept the broker's customer agreement and the processing of my personal data.",
+    acepto: "I have read and accept the broker's customer agreement.",
     autorizacionDatos:
-      'I have read and expressly and knowingly authorize Acciones UD to process my personal data in accordance with its Personal Data Processing Policy and applicable data protection regulations.',
+      'I have read and expressly authorize Acciones UD to process my personal data in accordance with its Personal Data Processing Policy and current personal data protection regulations.',
+    autorizo:
+      "I authorize the processing of my personal data in accordance with Acciones UD's privacy policy and Law 1581 of 2012 (Habeas Data).",
     consultarPoliticaDatos: 'View the Personal Data Processing Policy',
     avisoPoliticaPendiente: 'Document pending institutional approval.',
     atras: 'Back',
@@ -363,6 +368,7 @@ export const EN: Traduccion = {
       declaracion: 'Answer yes or no.',
       sector: 'Choose at least one sector.',
       acuerdo: 'You must accept the customer agreement to open the account.',
+      habeas: 'You must authorize the processing of your personal data (Habeas Data).',
       autorizacionDatos:
         'You must authorize the processing of your personal data to continue registration.',
       documentoExiste: 'An account with that ID document already exists.',

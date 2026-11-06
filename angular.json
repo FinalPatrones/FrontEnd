@@ -35,9 +35,7 @@
                 "output": "assets"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ]
+            "styles": ["src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -82,12 +80,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "providersFile": "src/app/pruebas/proveedores.ts",
-            "coverageInclude": [
-              "src/app/**/*.ts"
-            ],
-            "coverageExclude": [
-              "src/app/pruebas/**"
-            ],
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["src/app/pruebas/**"],
             "coverageThresholds": {
               "lines": 80
             }

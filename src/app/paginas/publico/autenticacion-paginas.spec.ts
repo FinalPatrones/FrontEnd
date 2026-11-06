@@ -419,6 +419,15 @@ describe('Páginas de autenticación', () => {
       backend.expectNone('/api/auth/registro');
     });
 
+    it('exige autorizar el tratamiento de datos personales', async () => {
+      const fixture = await hastaElAcuerdo();
+      await marcar(fixture, 'aceptaAcuerdoCliente');
+      await enviar(fixture);
+
+      expect(texto(fixture)).toContain('Habeas Data');
+      backend.expectNone('/api/auth/registro');
+    });
+
     it('Atrás conserva lo escrito', async () => {
       const fixture = TestBed.createComponent(Registro);
       await fixture.whenStable();

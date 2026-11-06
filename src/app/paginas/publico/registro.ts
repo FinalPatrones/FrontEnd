@@ -52,10 +52,8 @@ const PASO_DE: Record<string, number> = {
   declaraciones: 2,
   perfil: 2,
   aceptaAcuerdoCliente: 3,
-  // Sin esta entrada el error caía en el paso 1 y nadie podía avanzar del primero.
   autorizaTratamientoDatos: 3,
 };
-
 function pasoDe(campo: string): number {
   return PASO_DE[campo.split('.')[0].replace(/\[\d+\]$/, '')] ?? 0;
 }
@@ -450,14 +448,19 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 />
                 <span>{{ 'registro.autorizacionDatos' | transloco }}</span>
               </label>
+
               <a [href]="urlPoliticaDatos" target="_blank" rel="noopener noreferrer">
                 {{ 'registro.consultarPoliticaDatos' | transloco }}
               </a>
-              <span class="texto-suave">{{ 'registro.avisoPoliticaPendiente' | transloco }}</span>
+
+              <span class="texto-suave">
+                {{ 'registro.avisoPoliticaPendiente' | transloco }}
+              </span>
+
               @if (mostrar('autorizaTratamientoDatos')) {
-                <span class="error-campo">{{
-                  mensaje('autorizaTratamientoDatos') | transloco
-                }}</span>
+                <span class="error-campo">
+                  {{ mensaje('autorizaTratamientoDatos') | transloco }}
+                </span>
               }
             </div>
           }
@@ -571,8 +574,10 @@ export class Registro {
   private readonly errorServidor = signal<Record<string, string>>({});
 
   /** Validación local, con los mismos criterios que ms01. */
+  /** Validación local, con los mismos criterios que ms01. */
   private readonly errores = computed<Record<string, string>>(() => {
     const e: Record<string, string> = {};
+
     if (!this.nombre().trim()) e['nombre'] = 'registro.err.nombre';
     if (!this.apellido().trim()) e['apellido'] = 'registro.err.apellido';
     if (!esCorreo(this.correo().trim())) e['correo'] = 'registro.err.correo';
@@ -582,26 +587,37 @@ export class Registro {
 
     if (!DOCUMENTO.test(this.numeroDocumento().trim()))
       e['identificacion.numeroDocumento'] = 'registro.err.documento';
-    if (!this.fechaNacimiento()) e['identificacion.fechaNacimiento'] = 'registro.err.nacimiento';
-    else if (!esMayorDeEdad(this.fechaNacimiento()))
+
+    if (!this.fechaNacimiento()) {
+      e['identificacion.fechaNacimiento'] = 'registro.err.nacimiento';
+    } else if (!esMayorDeEdad(this.fechaNacimiento())) {
       e['identificacion.fechaNacimiento'] = 'registro.err.edad';
+    }
+
     if (!this.linea().trim()) e['direccion.linea'] = 'registro.err.direccion';
     if (!this.ciudad().trim()) e['direccion.ciudad'] = 'registro.err.ciudad';
     if (!this.departamento().trim()) e['direccion.departamento'] = 'registro.err.departamento';
+
     if (!CODIGO_POSTAL.test(this.codigoPostal().trim()))
       e['direccion.codigoPostal'] = 'registro.err.codigoPostal';
 
     if (this.origenFondos().length === 0) e['origenFondos'] = 'registro.err.origen';
+
     for (const d of DECLARACIONES) {
       if (this.respuestas()[d.clave] === null)
         e['declaraciones.' + d.clave] = 'registro.err.declaracion';
     }
+
     if (this.interesesSector().length === 0) e['perfil.interesesSector'] = 'registro.err.sector';
 
-    if (!this.aceptaAcuerdo()) e['aceptaAcuerdoCliente'] = 'registro.err.acuerdo';
-    if (!this.autorizaTratamientoDatos()) {
-      e['autorizaTratamientoDatos'] = 'registro.err.autorizacionDatos';
+    if (!this.aceptaAcuerdo()) {
+      e['aceptaAcuerdoCliente'] = 'registro.err.acuerdo';
     }
+
+    if (!this.autorizaTratamientoDatos()) {
+      e['autorizaTratamientoDatos'] = 'registro.err.habeas';
+    }
+
     return e;
   });
 
