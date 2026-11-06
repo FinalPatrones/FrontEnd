@@ -1,12 +1,13 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { BotonTema } from '../compartido/boton-tema';
 import { Fondo } from '../compartido/fondo';
 import { SelectorIdioma } from '../compartido/selector-idioma';
 
 @Component({
   selector: 'aud-layout-publico',
-  imports: [RouterLink, RouterOutlet, Fondo, SelectorIdioma, TranslocoPipe],
+  imports: [BotonTema, RouterLink, RouterOutlet, Fondo, SelectorIdioma, TranslocoPipe],
   template: `
     <aud-fondo />
     <header>
@@ -22,6 +23,7 @@ import { SelectorIdioma } from '../compartido/selector-idioma';
         <a routerLink="/" fragment="planes">{{ 'publico.premium' | transloco }}</a>
         <a routerLink="/" fragment="como-funciona">{{ 'publico.comoFunciona' | transloco }}</a>
       </nav>
+      <aud-boton-tema />
       <aud-selector-idioma />
       <a class="boton boton--texto" routerLink="/login">{{ 'comun.iniciarSesion' | transloco }}</a>
       <a class="boton boton--primario" routerLink="/registro">{{

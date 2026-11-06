@@ -27,7 +27,9 @@ const verificar = (condicion, mensaje) => {
 /** Último código enviado a `destino` después de `desde` (ms). */
 async function codigoDe(destino, desde) {
   for (let i = 0; i < 20; i++) {
-    const r = await fetch(`${MS08}/interno/envios/simulados?destino=${encodeURIComponent(destino)}`);
+    const r = await fetch(
+      `${MS08}/interno/envios/simulados?destino=${encodeURIComponent(destino)}`,
+    );
     const envios = (await r.json())
       .filter((e) => Date.parse(e.enviadoEn) >= desde - 1000)
       .sort((a, b) => Date.parse(b.enviadoEn) - Date.parse(a.enviadoEn));
@@ -63,11 +65,27 @@ async function crearInversionista() {
       paisNacimiento: 'COL',
       paisResidenciaFiscal: 'COL',
     },
-    direccion: { linea: 'Carrera 7 # 40-62', ciudad: 'Bogotá', departamento: 'Cundinamarca', codigoPostal: '110311', pais: 'COL' },
+    direccion: {
+      linea: 'Carrera 7 # 40-62',
+      ciudad: 'Bogotá',
+      departamento: 'Cundinamarca',
+      codigoPostal: '110311',
+      pais: 'COL',
+    },
     origenFondos: ['AHORROS'],
-    declaraciones: { personaControl: false, afiliadoBolsaFinra: false, politicamenteExpuesto: false, familiarExpuesto: false },
-    perfil: { nivelExperiencia: 'PRINCIPIANTE', interesesMercado: ['NASDAQ'], interesesSector: ['TECNOLOGIA'] },
+    declaraciones: {
+      personaControl: false,
+      afiliadoBolsaFinra: false,
+      politicamenteExpuesto: false,
+      familiarExpuesto: false,
+    },
+    perfil: {
+      nivelExperiencia: 'PRINCIPIANTE',
+      interesesMercado: ['NASDAQ'],
+      interesesSector: ['TECNOLOGIA'],
+    },
     aceptaAcuerdoCliente: true,
+    autorizaTratamientoDatos: true,
   });
   await api('/api/auth/registro/verificar', {
     correo: inversionista.correo,
@@ -139,10 +157,16 @@ await admin.waitForURL(/\/admin\/inicio/);
 // La sesión sobrevive a la recarga gracias a la cookie HttpOnly.
 await admin.goto(`${BASE}/admin/usuarios`);
 await admin.waitForSelector('text=admin@ejemplo.com');
-verificar(admin.url().endsWith('/admin/usuarios'), 'la recarga conserva la sesión del administrador');
+verificar(
+  admin.url().endsWith('/admin/usuarios'),
+  'la recarga conserva la sesión del administrador',
+);
 const cookies = await ctxAdmin.cookies();
 const refresh = cookies.find((c) => c.name === 'ud_refresh');
-verificar(refresh && refresh.httpOnly && refresh.path === '/api/auth' && refresh.sameSite === 'Strict', 'cookie ud_refresh HttpOnly, SameSite=Strict, Path=/api/auth');
+verificar(
+  refresh && refresh.httpOnly && refresh.path === '/api/auth' && refresh.sameSite === 'Strict',
+  'cookie ud_refresh HttpOnly, SameSite=Strict, Path=/api/auth',
+);
 const guardado = await admin.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }));
 verificar(guardado === '{}', 'nada en sessionStorage ni localStorage');
 const legible = await admin.evaluate(() => document.cookie);
@@ -204,7 +228,10 @@ await inv.waitForSelector('text=Guardamos cómo ver tu portafolio');
 // Lo guardado vuelve de ms01 al recargar (y la sesión sigue).
 await inv.goto(`${BASE}/app/perfil/preferencias?pestana=operaciones`);
 await inv.waitForSelector('[name=limiteDiarioUsd]');
-verificar((await inv.inputValue('[name=limiteDiarioUsd]')) === '5000', 'las preferencias de operación persisten');
+verificar(
+  (await inv.inputValue('[name=limiteDiarioUsd]')) === '5000',
+  'las preferencias de operación persisten',
+);
 await pasoInv('4-operaciones');
 await enCelular(inv, '/app/perfil', '4b-perfil', pasoInv);
 await enCelular(inv, '/app/perfil/preferencias', '4c-notificaciones', pasoInv);

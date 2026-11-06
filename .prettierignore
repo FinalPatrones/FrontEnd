@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.angular/
+coverage/
+package-lock.json
+
+# Documentación generada o de referencia: no forma parte del build del frontend.
+docs/

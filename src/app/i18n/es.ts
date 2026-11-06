@@ -16,6 +16,10 @@ export const ES = {
     crearCuenta: 'Crear cuenta',
     logo: 'Logo Acciones UD',
   },
+  tema: {
+    claro: 'Cambiar a modo claro',
+    oscuro: 'Cambiar a modo oscuro',
+  },
   publico: {
     navPrincipal: 'Principal',
     mercados: 'Mercados',
@@ -337,8 +341,9 @@ export const ES = {
       'Tu cuenta de inversión la abre nuestro bróker, Alpaca Securities. Para crearla debes aceptar su',
     acuerdoEnlace: 'acuerdo de cliente',
     acuerdoB: '. La fecha y la dirección IP de tu aceptación quedan registradas.',
-    acepto:
-      'Leí y acepto el acuerdo de cliente del bróker y el tratamiento de mis datos personales.',
+    acepto: 'Leí y acepto el acuerdo de cliente del bróker.',
+    autorizo:
+      'Autorizo el tratamiento de mis datos personales conforme a la política de privacidad de Acciones UD y la Ley 1581 de 2012 (Habeas Data).',
     atras: 'Atrás',
     continuar: 'Continuar',
     creando: 'Creando cuenta…',
@@ -362,6 +367,7 @@ export const ES = {
       declaracion: 'Responde sí o no.',
       sector: 'Elige al menos un sector.',
       acuerdo: 'Debes aceptar el acuerdo de cliente para abrir la cuenta.',
+      habeas: 'Debes autorizar el tratamiento de tus datos personales (Habeas Data).',
       documentoExiste: 'Ya existe una cuenta con ese documento de identidad.',
       correoExiste: 'Ya existe una cuenta con ese correo. ¿Quieres iniciar sesión?',
       revisa: 'Revisa los datos marcados.',

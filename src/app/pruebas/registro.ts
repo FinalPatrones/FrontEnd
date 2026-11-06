@@ -36,5 +36,6 @@ export function registroDePrueba(): DatosRegistro {
       interesesSector: ['TECNOLOGIA'],
     },
     aceptaAcuerdoCliente: true,
+    autorizaTratamientoDatos: true,
   };
 }

@@ -51,6 +51,7 @@ const PASO_DE: Record<string, number> = {
   declaraciones: 2,
   perfil: 2,
   aceptaAcuerdoCliente: 3,
+  autorizaTratamientoDatos: 3,
 };
 
 function pasoDe(campo: string): number {
@@ -438,6 +439,13 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
             @if (mostrar('aceptaAcuerdoCliente')) {
               <span class="error-campo">{{ mensaje('aceptaAcuerdoCliente') | transloco }}</span>
             }
+            <label class="casilla">
+              <input name="autorizaTratamientoDatos" type="checkbox" [(ngModel)]="autorizaDatos" />
+              {{ 'registro.autorizo' | transloco }}
+            </label>
+            @if (mostrar('autorizaTratamientoDatos')) {
+              <span class="error-campo">{{ mensaje('autorizaTratamientoDatos') | transloco }}</span>
+            }
           }
         }
         <div class="acciones">
@@ -527,6 +535,7 @@ export class Registro {
   protected readonly interesesMercado = signal<string[]>([]);
   // Paso 4 · acuerdo
   protected readonly aceptaAcuerdo = signal(false);
+  protected readonly autorizaDatos = signal(false);
 
   protected readonly enviando = signal(false);
   /** Pasos en los que ya se intentó continuar: solo ahí se muestran los errores locales. */
@@ -564,6 +573,7 @@ export class Registro {
     if (this.interesesSector().length === 0) e['perfil.interesesSector'] = 'registro.err.sector';
 
     if (!this.aceptaAcuerdo()) e['aceptaAcuerdoCliente'] = 'registro.err.acuerdo';
+    if (!this.autorizaDatos()) e['autorizaTratamientoDatos'] = 'registro.err.habeas';
     return e;
   });
 
@@ -649,6 +659,7 @@ export class Registro {
         interesesSector: [...this.interesesSector()],
       },
       aceptaAcuerdoCliente: true,
+      autorizaTratamientoDatos: true,
     };
   }
 
