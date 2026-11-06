@@ -201,8 +201,7 @@ export const ES = {
     },
     declaracion: {
       personaControl: {
-        pregunta:
-          '¿Es directivo o accionista con más del 10 % de una empresa que cotiza en bolsa?',
+        pregunta: '¿Es directivo o accionista con más del 10 % de una empresa que cotiza en bolsa?',
         ayuda: 'Por ejemplo: miembro de la junta directiva o gerente de una empresa listada.',
       },
       afiliadoBolsaFinra: {
@@ -796,6 +795,7 @@ export const ES = {
     titulo: 'Portafolio',
     subtitulo: 'Sus posiciones valorizadas con el último precio y su saldo',
     verFondos: 'Fondos',
+    verPyg: 'Ganancias y pérdidas',
     operar: 'Operar',
     error: 'No fue posible cargar el portafolio. Inténtelo nuevamente en unos segundos.',
     cargando: 'Cargando portafolio…',
@@ -855,6 +855,57 @@ export const ES = {
       VENTA: 'Venta',
     },
   },
+  pyg: {
+    titulo: 'Ganancias y pérdidas',
+    subtitulo: 'Resultado de tus ventas en el periodo y de tus posiciones abiertas',
+    verPortafolio: 'Portafolio',
+    desde: 'Desde',
+    hasta: 'Hasta',
+    consultar: 'Consultar',
+    error: 'No se pudo consultar la ganancia o pérdida. Intente de nuevo.',
+    realizada: 'Realizada',
+    realizadaAyuda: 'Ventas del periodo, con comisión.',
+    noRealizada: 'No realizada',
+    noRealizadaAyuda: 'Posiciones abiertas al precio actual.',
+    total: 'Total',
+  },
+  comisionesAdmin: {
+    titulo: 'Parámetros de comisión',
+    subtitulo:
+      'Porcentaje por mercado y división con el comisionista. Los cambios rigen desde ahora.',
+    mercado: 'Mercado',
+    porcentaje: 'Porcentaje',
+    vigente: 'Vigente desde',
+    porDefecto: 'Por defecto (*)',
+    division: 'Con comisionista: {{ ud }} % Acciones UD y {{ comisionista }} % comisionista.',
+    cambiar: 'Cambiar parámetros',
+    mercadoCampo: 'Mercado (vacío o * = por defecto)',
+    porcentajeCampo: 'Porcentaje de comisión (0 a 10)',
+    udCampo: 'Parte de Acciones UD con comisionista (%)',
+    guardar: 'Guardar',
+    guardado: 'Parámetros actualizados.',
+    errorCarga: 'No se pudieron cargar los parámetros.',
+    errorGuardar: 'No se pudieron guardar los parámetros.',
+  },
+  integraciones: {
+    titulo: 'Integraciones',
+    subtitulo: 'Estado de los proveedores externos y de sus credenciales',
+    broker: 'Cuentas, órdenes y transferencias (ms05).',
+    mercado: 'Cotizaciones en tiempo real (ms03).',
+    conectado: 'Conectado',
+    desconectado: 'Sin conexión',
+    credenciales: 'Credenciales (API keys)',
+    configuradas: 'Configuradas',
+    faltan: 'Faltan',
+    detalle: 'Detalle',
+    cuentas: 'Cuentas por estado',
+    ordenes: 'Órdenes por estado',
+    transferencias: 'Transferencias pendientes',
+    sinRespuesta: 'ms05 no respondió.',
+    consultando: 'Consultando…',
+    ultimaCotizacion: 'Última cotización:',
+    nota: 'Las credenciales se guardan en Infisical y nunca se muestran; aquí solo se ve si están configuradas y funcionan.',
+  },
   preferencias: {
     pestanas: {
       notificaciones: 'Notificaciones',
@@ -892,7 +943,8 @@ export const ES = {
   },
   operar: {
     validaciones: {
-      saldo: 'Saldo insuficiente: su saldo es inferior en USD {{ faltante }} (incluida la comisión).',
+      saldo:
+        'Saldo insuficiente: su saldo es inferior en USD {{ faltante }} (incluida la comisión).',
       disponibles: 'No puede vender más acciones de las disponibles ({{ n }}).',
       corto: 'Las ventas en corto no están permitidas.',
       restringida: 'Su cuenta tiene operaciones restringidas.',

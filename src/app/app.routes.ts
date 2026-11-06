@@ -140,7 +140,11 @@ export const routes: Routes = [
       title: 'titulos.portafolio',
       loadComponent: () => import('./paginas/inversionista/portafolio').then((m) => m.Portafolio),
     },
-    pantalla('portafolio/pyg', 'UI-INV-15', 'titulos.pyg'),
+    {
+      path: 'portafolio/pyg',
+      title: 'titulos.pyg',
+      loadComponent: () => import('./paginas/inversionista/pyg').then((m) => m.Pyg),
+    },
     {
       path: 'fondos',
       title: 'titulos.fondos',
@@ -222,11 +226,21 @@ export const routes: Routes = [
     },
     { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
     pantalla('mercados/:codigo', 'UI-ADM-03', 'titulos.configMercados', 'S6'),
-    pantalla('comisiones', 'UI-ADM-04', 'titulos.parametrosComision'),
+    {
+      path: 'comisiones',
+      title: 'titulos.parametrosComision',
+      loadComponent: () =>
+        import('./paginas/administrador/comisiones').then((m) => m.ComisionesAdmin),
+    },
     pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
     pantalla('notificaciones', 'UI-ADM-06', 'titulos.plantillas'),
     pantalla('alarmas', 'UI-ADM-07', 'titulos.alarmas'),
-    pantalla('integraciones', 'UI-ADM-08', 'titulos.integraciones'),
+    {
+      path: 'integraciones',
+      title: 'titulos.integraciones',
+      loadComponent: () =>
+        import('./paginas/administrador/integraciones').then((m) => m.Integraciones),
+    },
     pantalla('reglas-anomalia', 'UI-ADM-09', 'titulos.reglas', 'S6'),
     miCuenta,
   ]),
