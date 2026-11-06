@@ -1,0 +1,367 @@
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Dinero } from '../../compartido/dinero';
+import { FocoLuz, Revelar } from '../../compartido/efectos';
+import {
+  DesafioOtp,
+  DetalleMovimiento,
+  FondosApi,
+  Movimiento,
+  OperacionFondos,
+  Saldo,
+  claveIdempotencia,
+  detalleError,
+} from '../../core/trading';
+
+/**
+ * UI-INV-13 y UI-INV-14 · Fondos (CU-22 · HU-33 · HU-35): saldo disponible, reservado y
+ * total, depósito o retiro con el código de un solo uso de ms01 y el libro de
+ * movimientos con su desglose de comisión.
+ */
+@Component({
+  selector: 'aud-fondos',
+  imports: [DatePipe, Dinero, FocoLuz, FormsModule, Revelar, RouterLink, TranslocoPipe],
+  template: `
+    <div class="encabezado" audRevelar>
+      <div>
+        <h1>{{ 'fondos.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'fondos.subtitulo' | transloco }}</p>
+      </div>
+      <a class="boton" routerLink="/app/portafolio">{{ 'fondos.verPortafolio' | transloco }}</a>
+    </div>
+
+    <div class="metricas" audRevelar>
+      <article class="tarjeta metrica" audFocoLuz>
+        <span class="etiqueta">{{ 'fondos.disponible' | transloco }}</span>
+        <strong>{{ saldo()?.disponible | dinero }}</strong>
+      </article>
+      <article class="tarjeta metrica" audFocoLuz>
+        <span class="etiqueta">{{ 'fondos.reservado' | transloco }}</span>
+        <strong>{{ saldo()?.reservado | dinero }}</strong>
+      </article>
+      <article class="tarjeta metrica" audFocoLuz>
+        <span class="etiqueta">{{ 'fondos.total' | transloco }}</span>
+        <strong>{{ saldo()?.total | dinero }}</strong>
+      </article>
+    </div>
+
+    <section class="tarjeta formulario" audRevelar>
+      <div class="selector" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="sentido"
+          [class.activo]="operacionActual() === 'DEPOSITO'"
+          [attr.aria-selected]="operacionActual() === 'DEPOSITO'"
+          (click)="cambiar('DEPOSITO')"
+        >
+          {{ 'fondos.depositar' | transloco }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="sentido"
+          [class.activo]="operacionActual() === 'RETIRO'"
+          [attr.aria-selected]="operacionActual() === 'RETIRO'"
+          (click)="cambiar('RETIRO')"
+        >
+          {{ 'fondos.retirar' | transloco }}
+        </button>
+      </div>
+
+      <div class="campo">
+        <label for="monto">{{ 'fondos.monto' | transloco }}</label>
+        <input
+          id="monto"
+          name="monto"
+          type="number"
+          min="0.01"
+          step="0.01"
+          [disabled]="!!desafio()"
+          [ngModel]="monto()"
+          (ngModelChange)="monto.set(+$event)"
+        />
+      </div>
+
+      @if (!desafio()) {
+        <button
+          class="boton boton--primario"
+          type="button"
+          [disabled]="ocupado() || !montoValido()"
+          (click)="pedirCodigo()"
+        >
+          {{ 'fondos.pedirCodigo' | transloco }}
+        </button>
+      } @else {
+        <p class="texto-suave" role="status">
+          {{ 'fondos.codigoEnviado' | transloco: { destino: desafio()!.destino } }}
+        </p>
+        <div class="campo">
+          <label for="codigo">{{ 'fondos.codigo' | transloco }}</label>
+          <input
+            id="codigo"
+            name="codigo"
+            inputmode="numeric"
+            maxlength="6"
+            autocomplete="one-time-code"
+            [ngModel]="codigo()"
+            (ngModelChange)="codigo.set($event)"
+          />
+        </div>
+        <div class="acciones">
+          <button class="boton" type="button" (click)="reiniciar()">
+            {{ 'fondos.cancelar' | transloco }}
+          </button>
+          <button
+            class="boton boton--primario"
+            type="button"
+            [disabled]="ocupado() || codigo().length !== 6"
+            (click)="confirmar()"
+          >
+            {{
+              (operacionActual() === 'DEPOSITO'
+                ? 'fondos.confirmarDeposito'
+                : 'fondos.confirmarRetiro'
+              ) | transloco
+            }}
+          </button>
+        </div>
+      }
+      @if (mensaje()) {
+        <div class="aviso aviso--exito" role="status">{{ mensaje() | transloco }}</div>
+      }
+      @if (error()) {
+        <div class="aviso aviso--error" role="alert">{{ error() | transloco }}</div>
+      }
+      <p class="nota texto-suave">{{ 'fondos.nota' | transloco }}</p>
+    </section>
+
+    <section audRevelar>
+      <h2>{{ 'fondos.movimientos' | transloco }}</h2>
+      @if (movimientos().length === 0) {
+        <p class="texto-suave">{{ 'fondos.sinMovimientos' | transloco }}</p>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>{{ 'fondos.fecha' | transloco }}</th>
+                <th>{{ 'fondos.tipo' | transloco }}</th>
+                <th>{{ 'fondos.detalle' | transloco }}</th>
+                <th class="num">{{ 'fondos.montoCol' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of movimientos(); track m.id) {
+                <tr class="fila" (click)="verDetalle(m)">
+                  <td>{{ m.ocurridoEn | date: 'short' }}</td>
+                  <td>{{ 'fondos.tipos.' + m.tipo | transloco }}</td>
+                  <td>
+                    @if (m.ticker) {
+                      {{ m.cantidad }} {{ m.ticker }} · {{ m.precio | dinero }}
+                    }
+                  </td>
+                  <td class="num" [class.positivo]="m.monto > 0" [class.negativo]="m.monto < 0">
+                    {{ m.monto | dinero }}
+                  </td>
+                </tr>
+                @if (detalle()?.movimiento?.id === m.id && detalle()!.comision; as c) {
+                  <tr class="desglose">
+                    <td colspan="4">
+                      {{ 'fondos.valor' | transloco }}: {{ detalle()!.valor | dinero }} ·
+                      {{ 'fondos.comision' | transloco: { pct: c.porcentaje } }}:
+                      {{ c.total | dinero }} ({{ 'fondos.parteUd' | transloco }}
+                      {{ c.parteAccionesUd | dinero }} ·
+                      {{ 'fondos.parteComisionista' | transloco }}
+                      {{ c.parteComisionista | dinero }})
+                      @if (detalle()!.pygRealizada; as p) {
+                        · {{ 'fondos.pygRealizada' | transloco }}: {{ p.resultado | dinero }}
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  `,
+  styles: `
+    .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .metricas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .metrica {
+      display: grid;
+      gap: 6px;
+    }
+    .metrica strong {
+      font-size: 1.25rem;
+    }
+    .formulario {
+      display: grid;
+      gap: 12px;
+      max-width: 480px;
+      margin-bottom: 24px;
+    }
+    .selector {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .sentido.activo {
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .campo {
+      display: grid;
+      gap: 6px;
+    }
+    .acciones {
+      display: flex;
+      gap: 8px;
+    }
+    .tabla-contenedor {
+      overflow-x: auto;
+    }
+    .fila {
+      cursor: pointer;
+    }
+    .desglose td {
+      font-size: 0.85rem;
+      color: var(--texto-suave);
+    }
+    .num {
+      text-align: right;
+    }
+    .positivo {
+      color: var(--positivo);
+    }
+    .negativo {
+      color: var(--negativo);
+    }
+  `,
+})
+export class Fondos {
+  /** Desde la ruta (fondos/depositar o fondos/retirar). */
+  // Con withComponentInputBinding, un parámetro ausente en la URL llega como undefined
+  // (no toma el valor por defecto): entrar directo al menú no debe romper la pantalla.
+  readonly operacion = input<OperacionFondos | undefined>('DEPOSITO');
+
+  private readonly api = inject(FondosApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly saldo = signal<Saldo | null>(null);
+  protected readonly movimientos = signal<Movimiento[]>([]);
+  protected readonly detalle = signal<DetalleMovimiento | null>(null);
+  private readonly elegida = signal<OperacionFondos | null>(null);
+  protected readonly operacionActual = computed(
+    () => this.elegida() ?? this.operacion() ?? 'DEPOSITO',
+  );
+  protected readonly monto = signal(100);
+  protected readonly codigo = signal('');
+  protected readonly desafio = signal<DesafioOtp | null>(null);
+  protected readonly ocupado = signal(false);
+  protected readonly mensaje = signal('');
+  protected readonly error = signal('');
+  protected readonly montoValido = computed(() => this.monto() >= 0.01);
+  private clave = claveIdempotencia();
+
+  constructor() {
+    this.recargar();
+  }
+
+  private recargar(): void {
+    this.api
+      .saldo()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (s) => this.saldo.set(s),
+        error: () => this.error.set('fondos.errorCarga'),
+      });
+    this.api
+      .movimientos()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (m) => this.movimientos.set(m), error: () => this.movimientos.set([]) });
+  }
+
+  protected cambiar(operacion: OperacionFondos): void {
+    this.elegida.set(operacion);
+    this.reiniciar();
+  }
+
+  protected reiniciar(): void {
+    this.desafio.set(null);
+    this.codigo.set('');
+    this.error.set('');
+  }
+
+  /** POST /api/fondos/otp: el código queda atado a la operación y al monto. */
+  protected pedirCodigo(): void {
+    this.ocupado.set(true);
+    this.mensaje.set('');
+    this.error.set('');
+    const monto = Math.round(this.monto() * 100) / 100;
+    this.api
+      .pedirCodigo(this.operacionActual(), monto)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (d) => {
+          this.ocupado.set(false);
+          this.monto.set(monto);
+          this.clave = claveIdempotencia();
+          this.desafio.set(d);
+        },
+        error: (e: unknown) => {
+          this.ocupado.set(false);
+          this.error.set(detalleError(e) ?? 'fondos.errorGenerico');
+        },
+      });
+  }
+
+  protected confirmar(): void {
+    this.ocupado.set(true);
+    this.error.set('');
+    this.api
+      .mover(this.operacionActual(), this.monto(), this.codigo(), this.clave)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.ocupado.set(false);
+          this.mensaje.set(
+            this.operacionActual() === 'DEPOSITO' ? 'fondos.depositoHecho' : 'fondos.retiroHecho',
+          );
+          this.reiniciar();
+          this.recargar();
+        },
+        error: (e: unknown) => {
+          this.ocupado.set(false);
+          this.error.set(detalleError(e) ?? 'fondos.errorGenerico');
+        },
+      });
+  }
+
+  protected verDetalle(m: Movimiento): void {
+    if (m.tipo !== 'COMPRA' && m.tipo !== 'VENTA') {
+      return;
+    }
+    this.api
+      .detalle(m.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (d) => this.detalle.set(d), error: () => this.detalle.set(null) });
+  }
+}

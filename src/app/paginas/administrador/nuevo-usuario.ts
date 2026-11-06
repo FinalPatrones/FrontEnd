@@ -28,7 +28,7 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
  * UI-ADM-02 · Alta de un usuario interno (HU-09, CU-26) con POST /api/admin/usuarios:
  * comisionista (con certificación), oficial de cumplimiento, junta directiva o
  * administrador. ms01 lo crea ACTIVO y sin contraseña: la persona la define desde
- * "¿Olvidaste tu contraseña?" (UI-PUB-07). Se usa en el panel de /admin/usuarios y
+ * "¿Olvidó su contraseña?" (UI-PUB-07). Se usa en el panel de /admin/usuarios y
  * como página en /admin/usuarios/nuevo.
  */
 @Component({

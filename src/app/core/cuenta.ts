@@ -40,7 +40,19 @@ export type EventoNotificable =
   | 'RESUMEN_DIARIO'
   | 'ALERTA_PRECIO';
 
-export type CanalNotificacion = 'EMAIL' | 'SMS' | 'WHATSAPP';
+export type CanalNotificacion = 'EMAIL' | 'SMS' | 'WHATSAPP' | 'TELEGRAM';
+
+/** Vinculación con Telegram; `activo` es falso si el canal está apagado en ms01. */
+export interface EstadoTelegram {
+  activo: boolean;
+  vinculado: boolean;
+}
+
+/** Enlace de un solo uso que abre el bot. */
+export interface EnlaceTelegram {
+  enlace: string;
+  expiraEnSegundos: number;
+}
 
 export interface PreferenciasNotificacion {
   /** false mientras rigen las predeterminadas (todo por EMAIL). */
@@ -83,6 +95,7 @@ export const CANALES_NOTIFICACION: Opcion<CanalNotificacion>[] = [
   { codigo: 'EMAIL', nombre: 'cat.canal.EMAIL' },
   { codigo: 'SMS', nombre: 'cat.canal.SMS' },
   { codigo: 'WHATSAPP', nombre: 'cat.canal.WHATSAPP' },
+  { codigo: 'TELEGRAM', nombre: 'cat.canal.TELEGRAM' },
 ];
 
 export const TIPOS_ORDEN: Opcion<TipoOrden>[] = [
@@ -196,6 +209,18 @@ export class Cuenta {
     return this.http.put<PreferenciasNotificacion>('/api/usuarios/me/preferencias/notificaciones', {
       notificaciones,
     });
+  }
+
+  telegram(): Observable<EstadoTelegram> {
+    return this.http.get<EstadoTelegram>('/api/usuarios/me/telegram');
+  }
+
+  enlaceTelegram(): Observable<EnlaceTelegram> {
+    return this.http.post<EnlaceTelegram>('/api/usuarios/me/telegram/enlace', {});
+  }
+
+  desvincularTelegram(): Observable<void> {
+    return this.http.delete<void>('/api/usuarios/me/telegram');
   }
 
   operaciones(): Observable<PreferenciasOperacion> {

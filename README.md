@@ -61,6 +61,8 @@ Convenciones: componentes standalone con signals (`input()`, `computed()`), sin 
 
 ## Despliegue
 
+**Interruptores sin recompilar:** `TELEGRAM_ACTIVO=true` en el contenedor muestra Telegram; `false` o sin definir lo oculta. El contenedor publica el valor en `/config.json` al arrancar (`nginx.conf` es una plantilla). En la VPS llega de Infisical `/compartidos` a `frontend.env`. Con `ng serve` se usa `public/config.json`.
+
 ```
 push a main ──► GitHub Actions ──► runner self-hosted en la VPS (etiqueta acciones-ud)
                                       ├─ docker build -t acciones-ud/frontend:latest .

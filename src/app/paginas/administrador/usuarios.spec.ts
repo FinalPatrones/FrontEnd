@@ -68,7 +68,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     ]);
     expect(texto(fixture)).toContain('Camila Díaz');
     expect(texto(fixture)).toContain('Oficial de cumplimiento');
-    expect(texto(fixture)).toContain('(tú)');
+    expect(texto(fixture)).toContain('(cuenta actual)');
     expect(texto(fixture)).toContain('Sin verificar');
     expect(texto(fixture)).toContain('1–3 de 3');
   });
@@ -230,7 +230,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       });
       peticion.flush(usuario({ nombre: 'Andrés', apellido: 'Rojas', correo: 'andres@x.co' }));
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('¿Olvidaste tu contraseña?');
+      expect(texto(fixture)).toContain('¿Olvidó su contraseña?');
       expect(creados).toHaveLength(1);
     });
 

@@ -1,4 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Orden, OrdenesApi, detalleError } from '../../core/trading';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
 import { Dinero } from '../../compartido/dinero';
@@ -20,6 +23,7 @@ interface OrdenFila {
   fecha: string;
   fechaIso: string;
   cancelable: boolean;
+  final: boolean;
 }
 
 interface Filtros {
@@ -29,103 +33,52 @@ interface Filtros {
   hasta: string;
 }
 
-const ORDENES_ACTIVAS: OrdenFila[] = [
-  {
-    id: 'ORD-20481',
-    ticker: 'AAPL',
-    empresa: 'Apple Inc.',
-    lado: 'Compra',
-    tipo: 'Limit',
-    cantidad: 10,
-    precio: 170,
-    estado: 'ordenes.estados.pendienteEncolada',
-    tono: 'aviso',
-    fecha: '17/10 10:41',
-    fechaIso: '2026-10-17T10:41',
-    cancelable: true,
-  },
-  {
-    id: 'ORD-20477',
-    ticker: 'AAPL',
-    empresa: 'Apple Inc.',
-    lado: 'Venta',
-    tipo: 'Stop Loss',
-    cantidad: 25,
-    precio: 160,
-    estado: 'ordenes.estados.enviada',
-    tono: 'info',
-    fecha: '16/10 15:02',
-    fechaIso: '2026-10-16T15:02',
-    cancelable: true,
-  },
-  {
-    id: 'ORD-20480',
-    ticker: 'MSFT',
-    empresa: 'Microsoft',
-    lado: 'Compra',
-    tipo: 'Market',
-    cantidad: 5,
-    precio: null,
-    estado: 'ordenes.estados.enEjecucion',
-    tono: 'info',
-    fecha: '17/10 10:40',
-    fechaIso: '2026-10-17T10:40',
-    cancelable: true,
-  },
-  {
-    id: 'ORD-20462',
-    ticker: 'NVDA',
-    empresa: 'NVIDIA',
-    lado: 'Compra',
-    tipo: 'Limit',
-    cantidad: 20,
-    precio: 115,
-    estado: 'ordenes.estados.enRevision',
-    tono: 'aviso',
-    fecha: '15/10 11:20',
-    fechaIso: '2026-10-15T11:20',
-    cancelable: true,
-  },
-  {
-    id: 'ORD-20479',
-    ticker: 'JPM',
-    empresa: 'JPMorgan',
-    lado: 'Compra',
-    tipo: 'Limit',
-    cantidad: 8,
-    precio: 205,
-    estado: 'ordenes.estados.pendComisionista',
-    tono: 'info',
-    fecha: '17/10 09:55',
-    fechaIso: '2026-10-17T09:55',
-    cancelable: true,
-  },
-  {
-    id: 'ORD-20455',
-    ticker: 'TSLA',
-    empresa: 'Tesla',
-    lado: 'Venta',
-    tipo: 'Market',
-    cantidad: 4,
-    precio: null,
-    estado: 'ordenes.estados.detenida',
-    tono: 'aviso',
-    fecha: '14/10 13:12',
-    fechaIso: '2026-10-14T13:12',
-    cancelable: false,
-  },
-];
+const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FALLIDA']);
+const TONOS: Record<string, Tono> = {
+  EJECUTADA: 'positivo',
+  RECHAZADA: 'negativo',
+  FALLIDA: 'negativo',
+  ENVIADA: 'info',
+  EN_EJECUCION: 'info',
+  EN_REVISION: 'aviso',
+  DETENIDA: 'aviso',
+};
+
+/** Fila de la tabla a partir de la orden de ms04. */
+function aFila(o: Orden): OrdenFila {
+  const fecha = new Date(o.creadaEn);
+  return {
+    id: o.id,
+    ticker: o.ticker,
+    empresa: o.mercadoCodigo,
+    lado: o.lado === 'COMPRA' ? 'Compra' : 'Venta',
+    tipo: o.tipo === 'MARKET' ? 'Market' : 'Limit',
+    cantidad: o.cantidad,
+    precio: o.precioPromedio ?? o.precioLimite,
+    estado: o.encolada ? 'ordenes.estados.pendienteEncolada' : `estadoOrden.${o.estado}.texto`,
+    tono: o.encolada ? 'aviso' : (TONOS[o.estado] ?? 'neutro'),
+    fecha: fecha.toLocaleString(undefined, {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    fechaIso: o.creadaEn,
+    cancelable: o.estado === 'PENDIENTE',
+    final: FINALES.has(o.estado),
+  };
+}
 
 const FILTROS_INICIALES: Filtros = {
   estado: 'ordenes.todos',
   activo: 'ordenes.todos',
-  desde: '2026-10-01',
-  hasta: '2026-10-17',
+  desde: '',
+  hasta: '',
 };
 
 @Component({
   selector: 'aud-ordenes',
-  imports: [TranslocoPipe, Dinero, FormsModule, Revelar],
+  imports: [TranslocoPipe, Dinero, FormsModule, Revelar, RouterLink],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -143,7 +96,7 @@ const FILTROS_INICIALES: Filtros = {
         [attr.aria-selected]="pestana() === 'activas'"
         (click)="pestana.set('activas')"
       >
-        {{ 'ordenes.activas' | transloco: { n: ordenes().length } }}
+        {{ 'ordenes.activas' | transloco: { n: activas() } }}
       </button>
       <button
         class="pestana"
@@ -157,12 +110,12 @@ const FILTROS_INICIALES: Filtros = {
       </button>
     </div>
 
-    @if (pestana() === 'activas') {
+    @if (pestana() === 'activas' || ordenes().length > 0) {
       <section class="tarjeta filtros" audRevelar>
         <label class="campo">
           <span class="etiqueta">{{ 'ordenes.estado' | transloco }}</span>
           <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
-            @for (e of estados; track e) {
+            @for (e of estados(); track e) {
               <option [value]="e">{{ e | transloco }}</option>
             }
           </select>
@@ -170,7 +123,7 @@ const FILTROS_INICIALES: Filtros = {
         <label class="campo">
           <span class="etiqueta">{{ 'ordenes.activo' | transloco }}</span>
           <select [ngModel]="activoFiltro()" (ngModelChange)="activoFiltro.set($event)">
-            @for (a of activos; track a) {
+            @for (a of activos(); track a) {
               <option [value]="a">{{ a | transloco }}</option>
             }
           </select>
@@ -211,7 +164,9 @@ const FILTROS_INICIALES: Filtros = {
               <tr>
                 <td>
                   <div class="activo-datos">
-                    <strong>{{ orden.ticker }}</strong>
+                    <a [routerLink]="['/app/ordenes', orden.id]"
+                      ><strong>{{ orden.ticker }}</strong></a
+                    >
                     <span class="texto-suave">{{ orden.empresa }}</span>
                   </div>
                 </td>
@@ -425,7 +380,9 @@ const FILTROS_INICIALES: Filtros = {
 export class Ordenes {
   private readonly transloco = inject(TranslocoService);
   protected readonly pestana = signal<Pestana>('activas');
-  protected readonly ordenes = signal(ORDENES_ACTIVAS);
+  private readonly api = inject(OrdenesApi);
+  protected readonly ordenes = signal<OrdenFila[]>([]);
+  protected readonly activas = computed(() => this.ordenes().filter((o) => !o.final).length);
   protected readonly estado = signal(FILTROS_INICIALES.estado);
   protected readonly activoFiltro = signal(FILTROS_INICIALES.activo);
   protected readonly desde = signal(FILTROS_INICIALES.desde);
@@ -433,18 +390,37 @@ export class Ordenes {
   protected readonly aplicados = signal(FILTROS_INICIALES);
   protected readonly mensaje = signal('');
 
-  protected readonly estados = [
+  protected readonly estados = computed(() => [
     'ordenes.todos',
-    ...Array.from(new Set(ORDENES_ACTIVAS.map((o) => o.estado))),
-  ];
-  protected readonly activos = [
+    ...Array.from(new Set(this.ordenes().map((o) => o.estado))),
+  ]);
+  protected readonly activos = computed(() => [
     'ordenes.todos',
-    ...Array.from(new Set(ORDENES_ACTIVAS.map((o) => o.ticker))),
-  ];
+    ...Array.from(new Set(this.ordenes().map((o) => o.ticker))),
+  ]);
+
+  constructor() {
+    this.cargar();
+  }
+
+  /** GET /api/ordenes (ms04): las del usuario, de la más reciente a la más vieja. */
+  private cargar(): void {
+    this.api
+      .historial()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (lista) => this.ordenes.set(lista.map(aFila)),
+        error: (e: unknown) => this.mensaje.set(detalleError(e) ?? 'ordenes.errorCarga'),
+      });
+  }
 
   protected readonly ordenesFiltradas = computed(() => {
     const filtros = this.aplicados();
+    const historial = this.pestana() === 'historial';
     return this.ordenes().filter((orden) => {
+      if (orden.final !== historial) {
+        return false;
+      }
       if (filtros.estado !== 'ordenes.todos' && orden.estado !== filtros.estado) {
         return false;
       }
@@ -466,9 +442,15 @@ export class Ordenes {
     this.mensaje.set('');
   }
 
+  /** POST /api/ordenes/{id}/cancelar: solo antes de llegar al broker. */
   protected cancelar(orden: OrdenFila): void {
-    this.ordenes.update((lista) => lista.filter((o) => o.id !== orden.id));
-    this.mensaje.set(this.transloco.translate('ordenes.cancelada', { ticker: orden.ticker }));
+    this.api.cancelar(orden.id).subscribe({
+      next: (o) => {
+        this.ordenes.update((lista) => lista.map((x) => (x.id === o.id ? aFila(o) : x)));
+        this.mensaje.set(this.transloco.translate('ordenes.cancelada', { ticker: orden.ticker }));
+      },
+      error: (e: unknown) => this.mensaje.set(detalleError(e) ?? 'ordenes.errorCarga'),
+    });
   }
 
   protected claseEstado(tono: Tono): string {

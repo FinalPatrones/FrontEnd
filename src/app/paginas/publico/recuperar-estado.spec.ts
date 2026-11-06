@@ -91,11 +91,11 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
         await fixture.whenStable();
       };
       await intentar({ intentosRestantes: 1 }, 401);
-      expect(texto(fixture)).toContain('Te queda 1 intento');
+      expect(texto(fixture)).toContain('Le queda 1 intento');
       await intentar({ detail: 'vencido' }, 401);
       expect(texto(fixture)).toContain('venció o ya se usó');
       await intentar({}, 429);
-      expect(texto(fixture)).toContain('Agotaste los intentos');
+      expect(texto(fixture)).toContain('Ha agotado los intentos');
       await intentar({ errores: { contrasenaNueva: 'débil' } }, 400);
       expect(texto(fixture)).toContain('débil');
       await intentar({ detail: 'Servicio caído' }, 500);
@@ -111,7 +111,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
         .expectOne('/api/auth/contrasena/recuperar')
         .flush({ reintentarEn: 45 }, { status: 429, statusText: 'Too Many Requests' });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Espera 45 s');
+      expect(texto(fixture)).toContain('Espere 45 s');
       expect(texto(fixture)).toContain('Recuperar contraseña');
     });
 
@@ -126,7 +126,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
     it('sin sesión invita a iniciar sesión y volver aquí', async () => {
       const fixture = TestBed.createComponent(EstadoCuenta);
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Inicia sesión para ver');
+      expect(texto(fixture)).toContain('Inicie sesión para ver');
     });
 
     it('con la cuenta lista lo dice sin volver a consultar', async () => {
@@ -135,7 +135,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       await fixture.whenStable();
       backend.expectOne('/api/usuarios/me').flush({ perfil: { cuentaBrokerEstado: 'ACTIVE' } });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Tu cuenta en el bróker está lista');
+      expect(texto(fixture)).toContain('Su cuenta en el bróker está lista');
       expect(texto(fixture)).toContain('ACTIVE');
     });
 
@@ -146,7 +146,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       fixture.detectChanges();
       backend.expectOne('/api/usuarios/me').flush({ perfil: {} });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('Creando tu cuenta en el bróker');
+      expect(texto(fixture)).toContain('Creando su cuenta en el bróker');
       expect(texto(fixture)).toContain('Consultando de nuevo');
 
       vi.advanceTimersByTime(INTERVALO_CONSULTA_MS);
@@ -170,7 +170,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       }
       backend.expectNone('/api/usuarios/me');
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('Sigue en proceso');
+      expect(texto(fixture)).toContain('El proceso continúa');
       (
         [...fixture.nativeElement.querySelectorAll('button')].find((b: Element) =>
           b.textContent?.includes('Consultar de nuevo'),
@@ -178,7 +178,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       ).click();
       backend.expectOne('/api/usuarios/me').flush({ perfil: { cuentaBrokerEstado: 'REJECTED' } });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('no aceptó tus datos');
+      expect(texto(fixture)).toContain('no aceptó sus datos');
     });
 
     it('si ms01 falla, permite reintentar', async () => {
@@ -187,7 +187,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       await fixture.whenStable();
       backend.expectOne('/api/usuarios/me').flush(null, { status: 502, statusText: 'Bad' });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('No pudimos consultar');
+      expect(texto(fixture)).toContain('No fue posible consultar');
       await boton(fixture, 'Reintentar');
       backend.expectOne('/api/usuarios/me').flush({ perfil: { cuentaBrokerEstado: 'ACTIVE' } });
       await fixture.whenStable();

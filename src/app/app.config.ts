@@ -19,6 +19,7 @@ import {
 import { routes } from './app.routes';
 import { Autenticacion } from './core/autenticacion';
 import { autorizacion } from './core/autorizacion';
+import { ConfiguracionPublica } from './core/configuracion-publica';
 import { erroresHttp } from './core/errores-http';
 import { Idioma, proveerIdioma } from './core/idioma';
 import { Renovacion } from './core/renovacion';
@@ -52,7 +53,8 @@ export const appConfig: ApplicationConfig = {
         router.navigate(['/login'], { queryParams: { aviso: 'salida' } }),
       );
       const idioma = inject(Idioma).precargar();
-      return Promise.all([renovacion.restaurar(), idioma]).then(() => undefined);
+      const configuracion = inject(ConfiguracionPublica).cargar();
+      return Promise.all([renovacion.restaurar(), idioma, configuracion]).then(() => undefined);
     }),
     // El data y los parámetros de la ruta llegan como inputs de las pantallas.
     provideRouter(

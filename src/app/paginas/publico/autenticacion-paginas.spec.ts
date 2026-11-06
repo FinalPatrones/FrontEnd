@@ -140,7 +140,7 @@ describe('Páginas de autenticación', () => {
           { status: 403, statusText: 'Forbidden' },
         );
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Tu cuenta está inactiva');
+      expect(texto(fixture)).toContain('Su cuenta está inactiva');
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
@@ -164,7 +164,7 @@ describe('Páginas de autenticación', () => {
       const fixture = TestBed.createComponent(Login);
       fixture.componentRef.setInput('aviso', 'contrasena');
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Cambiaste tu contraseña');
+      expect(texto(fixture)).toContain('Ha cambiado su contraseña');
       fixture.componentRef.setInput('aviso', 'desconocido');
       await fixture.whenStable();
       expect(texto(fixture)).not.toContain('Cambiaste');
@@ -174,7 +174,7 @@ describe('Páginas de autenticación', () => {
       const fixture = TestBed.createComponent(Login);
       fixture.componentRef.setInput('registrado', '1');
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Tu cuenta quedó verificada');
+      expect(texto(fixture)).toContain('Su cuenta ha sido verificada');
     });
   });
 
@@ -213,7 +213,7 @@ describe('Páginas de autenticación', () => {
 
     it('pide esperar 60 s antes de reenviar y luego reenvía el código', async () => {
       const fixture = await conDesafio();
-      expect(texto(fixture)).toMatch(/Podrás pedir otro en \d+ s/);
+      expect(texto(fixture)).toMatch(/Puede solicitar otro en \d+ s/);
 
       const ahora = Date.now();
       vi.spyOn(Date, 'now').mockReturnValue(ahora + 61_000);
@@ -229,8 +229,8 @@ describe('Páginas de autenticación', () => {
       expect(peticion.request.body).toEqual({ correo: 'ana@x.co' });
       peticion.flush(null, { status: 202, statusText: 'Accepted' });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Te enviamos un código nuevo');
-      expect(texto(fixture)).toMatch(/Podrás pedir otro en/);
+      expect(texto(fixture)).toContain('Le enviamos un código nuevo');
+      expect(texto(fixture)).toMatch(/Puede solicitar otro en/);
       vi.restoreAllMocks();
     });
 
@@ -249,7 +249,7 @@ describe('Páginas de autenticación', () => {
         .expectOne('/api/auth/mfa/reenviar')
         .flush({ reintentarEn: 30 }, { status: 429, statusText: 'Too Many Requests' });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Espera 30 s');
+      expect(texto(fixture)).toContain('Espere 30 s');
     });
 
     it('muestra el canal, el destino enmascarado y el tiempo', async () => {
@@ -286,7 +286,7 @@ describe('Páginas de autenticación', () => {
         );
       await fixture.whenStable();
 
-      expect(texto(fixture)).toContain('Te queda 1 intento');
+      expect(texto(fixture)).toContain('Le queda 1 intento');
     });
 
     it('al agotar los intentos bloquea y pide volver a iniciar sesión', async () => {
@@ -299,7 +299,7 @@ describe('Páginas de autenticación', () => {
         .flush({ detail: 'Agotados' }, { status: 429, statusText: 'Too Many' });
       await fixture.whenStable();
 
-      expect(texto(fixture)).toContain('Agotaste los intentos');
+      expect(texto(fixture)).toContain('Ha agotado los intentos');
       expect(fixture.nativeElement.querySelector('form')).toBeNull();
       expect(TestBed.inject(Autenticacion).desafio()).toBeNull();
     });
@@ -405,7 +405,7 @@ describe('Páginas de autenticación', () => {
       await marcar(fixture, 'sector-TECNOLOGIA'); // la desmarca
       await enviar(fixture);
 
-      expect(texto(fixture)).toContain('Responde sí o no.');
+      expect(texto(fixture)).toContain('Responda sí o no.');
       expect(texto(fixture)).toContain('al menos un sector');
       backend.expectNone('/api/auth/registro');
     });
@@ -415,7 +415,7 @@ describe('Páginas de autenticación', () => {
       expect(texto(fixture)).toContain('acuerdo de cliente');
       await enviar(fixture);
 
-      expect(texto(fixture)).toContain('Debes aceptar el acuerdo');
+      expect(texto(fixture)).toContain('autorizar el tratamiento de sus datos personales');
       backend.expectNone('/api/auth/registro');
     });
 
@@ -543,14 +543,14 @@ describe('Páginas de autenticación', () => {
       const fixture = TestBed.createComponent(VerificarRegistro);
       await fixture.whenStable();
 
-      expect(texto(fixture)).toContain('Verifica tu correo');
+      expect(texto(fixture)).toContain('Verifique su correo');
       expect(texto(fixture)).toContain('por correo a an***@x.co');
       expect(texto(fixture)).not.toContain('sandbox');
     });
 
     it('con WhatsApp pide verificar el teléfono', async () => {
       const fixture = await trasRegistro();
-      expect(texto(fixture)).toContain('Verifica tu teléfono');
+      expect(texto(fixture)).toContain('Verifique su teléfono');
       expect(texto(fixture)).toContain('sandbox');
     });
 
@@ -586,7 +586,7 @@ describe('Páginas de autenticación', () => {
         );
       await fixture.whenStable();
 
-      expect(texto(fixture)).toContain('Te quedan 2 intentos');
+      expect(texto(fixture)).toContain('Le quedan 2 intentos');
     });
 
     it('con el código vencido o los intentos agotados pide uno nuevo', async () => {
@@ -597,7 +597,7 @@ describe('Páginas de autenticación', () => {
         .expectOne('/api/auth/registro/verificar')
         .flush({ detail: 'Vencido' }, { status: 401, statusText: 'Unauthorized' });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Pide uno nuevo');
+      expect(texto(fixture)).toContain('Solicite uno nuevo');
 
       await escribir(fixture, 'codigo', '000000');
       await enviar(fixture);
@@ -605,7 +605,7 @@ describe('Páginas de autenticación', () => {
         .expectOne('/api/auth/registro/verificar')
         .flush({ detail: 'Agotados' }, { status: 429, statusText: 'Too Many' });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Agotaste los intentos');
+      expect(texto(fixture)).toContain('Ha agotado los intentos');
     });
 
     it('reenvía el código y avisa sin revelar si la cuenta existe', async () => {
@@ -617,7 +617,7 @@ describe('Páginas de autenticación', () => {
         .flush(null, { status: 202, statusText: 'Accepted' });
       await fixture.whenStable();
 
-      expect(texto(fixture)).toContain('te enviamos un código nuevo');
+      expect(texto(fixture)).toContain('le enviaremos un código nuevo');
     });
 
     it('explica el límite de reenvíos', async () => {
@@ -629,7 +629,7 @@ describe('Páginas de autenticación', () => {
         .flush({ detail: 'Límite' }, { status: 429, statusText: 'Too Many' });
       await fixture.whenStable();
 
-      expect(texto(fixture)).toContain('Espera unos minutos');
+      expect(texto(fixture)).toContain('Espere unos minutos');
     });
 
     it('sin registro previo pide el correo y envía un código', async () => {
@@ -652,7 +652,7 @@ describe('Páginas de autenticación', () => {
       await fixture.whenStable();
 
       expect(texto(fixture)).toContain('ana@x.co');
-      expect(texto(fixture)).toContain('aún no está verificada');
+      expect(texto(fixture)).toContain('no está verificada');
     });
   });
 });

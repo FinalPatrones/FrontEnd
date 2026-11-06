@@ -194,6 +194,6 @@ describe('MercadosInversionista', () => {
       .flush({ detail: 'error' }, { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar los mercados');
+    expect(fixture.nativeElement.textContent).toContain('No fue posible cargar los mercados');
   });
 });

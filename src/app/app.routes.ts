@@ -135,11 +135,33 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/inversionista/orden-detalle').then((m) => m.OrdenDetalle),
     },
-    pantalla('portafolio', 'UI-INV-12', 'titulos.portafolio', 'S4'),
-    pantalla('portafolio/pyg', 'UI-INV-15', 'titulos.pyg'),
-    pantalla('fondos', 'UI-INV-13', 'titulos.fondos', 'S4'),
-    pantalla('fondos/depositar', 'UI-INV-14', 'titulos.depositar', 'S4'),
-    pantalla('fondos/retirar', 'UI-INV-14', 'titulos.retirar', 'S4'),
+    {
+      path: 'portafolio',
+      title: 'titulos.portafolio',
+      loadComponent: () => import('./paginas/inversionista/portafolio').then((m) => m.Portafolio),
+    },
+    {
+      path: 'portafolio/pyg',
+      title: 'titulos.pyg',
+      loadComponent: () => import('./paginas/inversionista/pyg').then((m) => m.Pyg),
+    },
+    {
+      path: 'fondos',
+      title: 'titulos.fondos',
+      loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
+    },
+    {
+      path: 'fondos/depositar',
+      title: 'titulos.depositar',
+      data: { operacion: 'DEPOSITO' },
+      loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
+    },
+    {
+      path: 'fondos/retirar',
+      title: 'titulos.retirar',
+      data: { operacion: 'RETIRO' },
+      loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
+    },
     pantalla('premium', 'UI-INV-16', 'titulos.planes', 'S6'),
     pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
     pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),
@@ -204,11 +226,21 @@ export const routes: Routes = [
     },
     { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
     pantalla('mercados/:codigo', 'UI-ADM-03', 'titulos.configMercados', 'S6'),
-    pantalla('comisiones', 'UI-ADM-04', 'titulos.parametrosComision'),
+    {
+      path: 'comisiones',
+      title: 'titulos.parametrosComision',
+      loadComponent: () =>
+        import('./paginas/administrador/comisiones').then((m) => m.ComisionesAdmin),
+    },
     pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
     pantalla('notificaciones', 'UI-ADM-06', 'titulos.plantillas'),
     pantalla('alarmas', 'UI-ADM-07', 'titulos.alarmas'),
-    pantalla('integraciones', 'UI-ADM-08', 'titulos.integraciones'),
+    {
+      path: 'integraciones',
+      title: 'titulos.integraciones',
+      loadComponent: () =>
+        import('./paginas/administrador/integraciones').then((m) => m.Integraciones),
+    },
     pantalla('reglas-anomalia', 'UI-ADM-09', 'titulos.reglas', 'S6'),
     miCuenta,
   ]),

@@ -6,6 +6,7 @@ import { Sesion } from '../../core/sesion';
 import { boton, elegir, enviar, escribir, pulsar, texto } from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
 import { Perfil } from '../inversionista/perfil';
+import { ConfiguracionPublica } from '../../core/configuracion-publica';
 import { Preferencias, dosDecimales, montoValido } from '../inversionista/preferencias';
 import { Seguridad } from './seguridad';
 
@@ -75,7 +76,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       expect(peticion.request.body).toEqual({ nivelExperiencia: 'AVANZADO' });
       peticion.flush({ ...YO, perfil: { ...YO.perfil, nivelExperiencia: 'AVANZADO' } });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tu nivel');
+      expect(texto(fixture)).toContain('Guardamos su nivel');
     });
 
     it('informa si no pudo guardar el nivel', async () => {
@@ -92,7 +93,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
     it('guarda los intereses y exige al menos un sector', async () => {
       const fixture = await abrir();
       await pulsar(fixture, 'sector-TECNOLOGIA');
-      expect(texto(fixture)).toContain('Elige al menos un sector');
+      expect(texto(fixture)).toContain('Seleccione al menos un sector');
       await pulsar(fixture, 'sector-SALUD');
       await pulsar(fixture, 'mercado-NYSE');
       await enviar(fixture, 1);
@@ -103,7 +104,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       });
       peticion.flush({ interesesMercado: ['NASDAQ', 'NYSE'], interesesSector: ['SALUD'] });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tus intereses');
+      expect(texto(fixture)).toContain('Guardamos sus intereses');
     });
 
     it('informa el error del PUT de intereses y el de la carga', async () => {
@@ -119,7 +120,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       await otra.whenStable();
       backend.expectOne('/api/usuarios/me').flush(null, { status: 503, statusText: 'x' });
       await otra.whenStable();
-      expect(texto(otra)).toContain('No pudimos enviar');
+      expect(texto(otra)).toContain('No fue posible enviar');
     });
   });
 
@@ -153,6 +154,124 @@ describe('Pantallas de la cuenta (ms01)', () => {
       return fixture;
     }
 
+    describe('Telegram', () => {
+      function encender(): void {
+        vi.spyOn(TestBed.inject(ConfiguracionPublica), 'telegramActivo').mockReturnValue(true);
+      }
+
+      async function abrirConTelegram(estado: { activo: boolean; vinculado: boolean }) {
+        encender();
+        const fixture = TestBed.createComponent(Preferencias);
+        await fixture.whenStable();
+        backend.expectOne('/api/usuarios/me/preferencias/notificaciones').flush({
+          personalizadas: true,
+          notificaciones: [
+            {
+              evento: 'ORDEN_EJECUTADA',
+              canales: estado.vinculado ? ['EMAIL', 'TELEGRAM'] : ['EMAIL'],
+            },
+          ],
+        });
+        backend.expectOne('/api/usuarios/me/telegram').flush(estado);
+        backend.expectOne('/api/usuarios/me/preferencias/operaciones').flush({
+          tipoOrdenDefecto: 'MERCADO',
+          limiteDiarioUsd: null,
+          dobleAutorizacion: false,
+          umbralDobleAutUsd: null,
+        });
+        backend.expectOne('/api/usuarios/me/preferencias/visualizacion').flush({
+          tipoVista: 'GRAFICO',
+          orden: 'PESO',
+          ocultarMenorPeso: false,
+          umbralPesoPct: null,
+        });
+        await fixture.whenStable();
+        return fixture;
+      }
+
+      function boton(fixture: { nativeElement: HTMLElement }, nombre: string): HTMLButtonElement {
+        const encontrado = [...fixture.nativeElement.querySelectorAll('.telegram button')].find(
+          (b) => b.textContent?.includes(nombre),
+        );
+        expect(encontrado, nombre).toBeTruthy();
+        return encontrado as HTMLButtonElement;
+      }
+
+      function casilla(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
+        return fixture.nativeElement.querySelector(
+          'input[name="ORDEN_EJECUTADA-TELEGRAM"]',
+        ) as HTMLInputElement;
+      }
+
+      it('apagado no aparece ni consulta a ms01', async () => {
+        const fixture = await abrir();
+        expect(texto(fixture)).not.toContain('Telegram');
+        expect(casilla(fixture)).toBeNull();
+      });
+
+      it('si ms01 lo tiene apagado tampoco aparece', async () => {
+        const fixture = await abrirConTelegram({ activo: false, vinculado: false });
+        expect(texto(fixture)).not.toContain('Telegram');
+      });
+
+      it('sin vincular, la casilla está deshabilitada', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: false });
+        expect(casilla(fixture).disabled).toBe(true);
+        expect(boton(fixture, 'Vincular Telegram').disabled).toBe(false);
+      });
+
+      it('vincula: pide el enlace, lo muestra y comprueba al volver', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: false });
+
+        boton(fixture, 'Vincular Telegram').click();
+        backend
+          .expectOne({ method: 'POST', url: '/api/usuarios/me/telegram/enlace' })
+          .flush({ enlace: 'https://t.me/AccionesUDbot?start=abc', expiraEnSegundos: 600 });
+        await fixture.whenStable();
+        const enlace = fixture.nativeElement.querySelector('.telegram a') as HTMLAnchorElement;
+        expect(enlace.href).toBe('https://t.me/AccionesUDbot?start=abc');
+        expect(enlace.rel).toContain('noopener');
+        expect(texto(fixture)).toContain('10 minutos');
+
+        boton(fixture, 'Ya lo pulsé').click();
+        backend.expectOne('/api/usuarios/me/telegram').flush({ activo: true, vinculado: false });
+        await fixture.whenStable();
+        expect(texto(fixture)).toContain('Todavía no vemos');
+
+        boton(fixture, 'Ya lo pulsé').click();
+        backend.expectOne('/api/usuarios/me/telegram').flush({ activo: true, vinculado: true });
+        await fixture.whenStable();
+        expect(texto(fixture)).toContain('quedó vinculado');
+        expect(casilla(fixture).disabled).toBe(false);
+      });
+
+      it('desvincula y quita el canal de la matriz', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: true });
+        expect(casilla(fixture).checked).toBe(true);
+
+        boton(fixture, 'Desvincular').click();
+        backend
+          .expectOne({ method: 'DELETE', url: '/api/usuarios/me/telegram' })
+          .flush(null, { status: 204, statusText: 'No Content' });
+        await fixture.whenStable();
+
+        expect(texto(fixture)).toContain('quedó desvinculado');
+        expect(casilla(fixture).checked).toBe(false);
+        expect(casilla(fixture).disabled).toBe(true);
+      });
+
+      it('muestra el error si ms01 no genera el enlace', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: false });
+        boton(fixture, 'Vincular Telegram').click();
+        backend
+          .expectOne('/api/usuarios/me/telegram/enlace')
+          .flush({ detail: 'Telegram no está disponible' }, { status: 404, statusText: 'x' });
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('.aviso--error')).toBeTruthy();
+        expect(boton(fixture, 'Vincular Telegram').disabled).toBe(false);
+      });
+    });
+
     it('guarda la matriz evento × canal con los ocho eventos', async () => {
       const fixture = await abrir();
       expect(texto(fixture)).toContain('predeterminadas');
@@ -171,7 +290,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       );
       peticion.flush({ personalizadas: true, notificaciones: lista });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tus notificaciones');
+      expect(texto(fixture)).toContain('Se guardaron sus notificaciones');
       expect(texto(fixture)).not.toContain('predeterminadas');
     });
 
@@ -182,7 +301,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       await escribir(fixture, 'limiteDiarioUsd', '1000');
       await pulsar(fixture, 'dobleAutorizacion');
       await escribir(fixture, 'umbralDobleAutUsd', '2000');
-      expect(texto(fixture)).toContain('No puede superar tu límite diario');
+      expect(texto(fixture)).toContain('No puede superar su límite diario');
       await escribir(fixture, 'umbralDobleAutUsd', '500.5');
       await enviar(fixture);
       const peticion = backend.expectOne({
@@ -197,7 +316,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       });
       peticion.flush(peticion.request.body);
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tus preferencias de operación');
+      expect(texto(fixture)).toContain('Se guardaron sus preferencias de operación');
     });
 
     it('guarda la visualización y muestra los errores por campo de ms01', async () => {
@@ -224,7 +343,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
 
     it('una pestaña desconocida abre la de notificaciones', async () => {
       const fixture = await abrir('otra');
-      expect(texto(fixture)).toContain('¿Qué te avisamos y por dónde?');
+      expect(texto(fixture)).toContain('¿Qué desea recibir y por qué canal?');
     });
 
     it('valida montos con dos decimales sin errores de redondeo', () => {
