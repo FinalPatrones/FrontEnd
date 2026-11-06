@@ -33,3 +33,25 @@ vacía); desde Mercados funcionaba porque el enlace trae `?ticker=`. Lo mismo pa
 condicional (`ticker`) y en Fondos (`operacion` de los datos de la ruta). Ahora los tres inputs
 admiten `undefined` y usan su valor por defecto. `entrada-directa.spec.ts` reproduce el error
 (falla con el código anterior) y pasa con la corrección. `make calidad DOCKER=1`: 233 pruebas.
+
+## Pantallas del backend ya hecho que faltaban (AUD-225, 6-nov)
+- **UI-INV-15 Ganancias y pérdidas** (`/app/portafolio/pyg`): realizada del periodo y no realizada
+  (ms06 `GET /api/pyg`), con enlace desde el portafolio.
+- **UI-ADM-04 Parámetros de comisión** (`/admin/comisiones`): porcentaje por mercado y división
+  60/40, con cambio que rige desde ahora (ms06 `/api/admin/comisiones/parametros`).
+- **UI-ADM-08 Integraciones** (`/admin/integraciones`): estado de Alpaca Broker API (ms05
+  `/api/admin/broker/estado`: credenciales configuradas, conexión, latencia, cuentas, órdenes y
+  transferencias) y de Alpaca Market Data (ms03, última cotización). Las API keys nunca se muestran.
+
+## `main` no pasaba sus pruebas tras "Actualización de lenguaje formal"
+Ese commit (directo a `main`, sin PR) pasó los textos a "usted" y dejó 26 pruebas esperando los
+textos anteriores. Se actualizaron las aserciones al texto formal vigente de `es.ts`, sin tocar
+pantallas ni textos. `make calidad`: 237 pruebas, cobertura 89,7 %, build OK.
+
+## Merge con "Agregado lo de politicas" (6-nov): el registro estaba roto en producción
+El commit agregó la casilla `autorizaTratamientoDatos` (paso 4) y su validación, pero no la
+registró en `PASO_DE` de `registro.ts`. Un error sin paso cae en el paso 1, así que el paso 1
+quedaba inválido hasta marcar una casilla del paso 4: **nadie podía pasar del primer paso del
+registro**. Se agregó `autorizaTratamientoDatos: 3`. Además: `es.ts` venía con finales de línea
+CRLF y `registro.ts`, `es.ts` y `en.ts` sin formatear (Prettier fallaba en `main`); la prueba de
+autenticación tenía 20 fallas en `main` (12 de textos y 8 del registro). `make calidad`: 237 pruebas.

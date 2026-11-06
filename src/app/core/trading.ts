@@ -251,3 +251,79 @@ export class PortafolioApi {
     return this.http.get<Portafolio>('/api/portafolio');
   }
 }
+
+/** GET /api/pyg (ms06): realizada en el periodo y no realizada de las posiciones abiertas. */
+export interface Pyg {
+  desde: string;
+  hasta: string;
+  realizada: number;
+  noRealizada: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PygApi {
+  private readonly http = inject(HttpClient);
+
+  periodo(desde: string, hasta: string): Observable<Pyg> {
+    return this.http.get<Pyg>('/api/pyg', { params: { desde, hasta } });
+  }
+}
+
+/** Parámetros de comisión vigentes (ms06, solo ADMINISTRADOR). */
+export interface ParametrosComision {
+  comisiones: { mercadoCodigo: string; porcentaje: number; vigenteDesde: string }[];
+  pctAccionesUd: number;
+  pctComisionista: number;
+}
+
+export interface CambioComision {
+  mercadoCodigo?: string | null;
+  porcentaje?: number | null;
+  pctAccionesUd?: number | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ComisionesApi {
+  private readonly http = inject(HttpClient);
+
+  parametros(): Observable<ParametrosComision> {
+    return this.http.get<ParametrosComision>('/api/admin/comisiones/parametros');
+  }
+
+  cambiar(cambio: CambioComision): Observable<ParametrosComision> {
+    return this.http.put<ParametrosComision>('/api/admin/comisiones/parametros', cambio);
+  }
+}
+
+/** GET /api/admin/broker/estado (ms05): salud de Alpaca sin exponer credenciales. */
+export interface EstadoBroker {
+  proveedor: string;
+  entorno: string;
+  backend: string;
+  credencialesConfiguradas: boolean;
+  conectado: boolean;
+  latenciaMs: number | null;
+  detalle: string;
+  cuentas: Record<string, number>;
+  ordenes: Record<string, number>;
+  transferenciasPendientes: number;
+  consultadoEn: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class IntegracionesApi {
+  private readonly http = inject(HttpClient);
+
+  broker(): Observable<EstadoBroker> {
+    return this.http.get<EstadoBroker>('/api/admin/broker/estado');
+  }
+
+  /** Datos de mercado (ms03): una cotización de referencia dice si Alpaca Market Data responde. */
+  datosMercado(): Observable<{
+    cotizaciones: { fuente: string; obtenidoEn: string; desactualizado: boolean }[];
+  }> {
+    return this.http.get<{
+      cotizaciones: { fuente: string; obtenidoEn: string; desactualizado: boolean }[];
+    }>('/api/cotizaciones', { params: { tickers: 'AAPL' } });
+  }
+}

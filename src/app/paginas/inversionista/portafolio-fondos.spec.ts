@@ -53,7 +53,7 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     const fixture = TestBed.createComponent(Portafolio);
     backend.expectOne('/api/portafolio').flush(null, { status: 503, statusText: 'x' });
     await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar el portafolio');
+    expect(fixture.nativeElement.textContent).toContain('No fue posible cargar el portafolio');
   });
 
   it('deposita con el código de verificación y recarga el saldo', async () => {

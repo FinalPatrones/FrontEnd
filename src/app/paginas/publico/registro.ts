@@ -52,6 +52,8 @@ const PASO_DE: Record<string, number> = {
   declaraciones: 2,
   perfil: 2,
   aceptaAcuerdoCliente: 3,
+  // Sin esta entrada el error caía en el paso 1 y nadie podía avanzar del primero.
+  autorizaTratamientoDatos: 3,
 };
 
 function pasoDe(campo: string): number {
@@ -453,7 +455,9 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
               </a>
               <span class="texto-suave">{{ 'registro.avisoPoliticaPendiente' | transloco }}</span>
               @if (mostrar('autorizaTratamientoDatos')) {
-                <span class="error-campo">{{ mensaje('autorizaTratamientoDatos') | transloco }}</span>
+                <span class="error-campo">{{
+                  mensaje('autorizaTratamientoDatos') | transloco
+                }}</span>
               }
             </div>
           }

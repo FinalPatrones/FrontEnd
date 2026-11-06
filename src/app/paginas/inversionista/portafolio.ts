@@ -22,6 +22,7 @@ import { Portafolio as PortafolioDatos, PortafolioApi } from '../../core/trading
       </div>
       <div class="acciones">
         <a class="boton" routerLink="/app/fondos">{{ 'portafolio.verFondos' | transloco }}</a>
+        <a class="boton" routerLink="/app/portafolio/pyg">{{ 'portafolio.verPyg' | transloco }}</a>
         <a class="boton boton--primario" routerLink="/app/operar">{{
           'portafolio.operar' | transloco
         }}</a>

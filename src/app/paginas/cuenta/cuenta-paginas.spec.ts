@@ -75,7 +75,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       expect(peticion.request.body).toEqual({ nivelExperiencia: 'AVANZADO' });
       peticion.flush({ ...YO, perfil: { ...YO.perfil, nivelExperiencia: 'AVANZADO' } });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tu nivel');
+      expect(texto(fixture)).toContain('Guardamos su nivel');
     });
 
     it('informa si no pudo guardar el nivel', async () => {
@@ -92,7 +92,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
     it('guarda los intereses y exige al menos un sector', async () => {
       const fixture = await abrir();
       await pulsar(fixture, 'sector-TECNOLOGIA');
-      expect(texto(fixture)).toContain('Elige al menos un sector');
+      expect(texto(fixture)).toContain('Seleccione al menos un sector');
       await pulsar(fixture, 'sector-SALUD');
       await pulsar(fixture, 'mercado-NYSE');
       await enviar(fixture, 1);
@@ -103,7 +103,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       });
       peticion.flush({ interesesMercado: ['NASDAQ', 'NYSE'], interesesSector: ['SALUD'] });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Se guardaron sus intereses');
+      expect(texto(fixture)).toContain('Guardamos sus intereses');
     });
 
     it('informa el error del PUT de intereses y el de la carga', async () => {
@@ -119,7 +119,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       await otra.whenStable();
       backend.expectOne('/api/usuarios/me').flush(null, { status: 503, statusText: 'x' });
       await otra.whenStable();
-      expect(texto(otra)).toContain('No pudimos enviar');
+      expect(texto(otra)).toContain('No fue posible enviar');
     });
   });
 
@@ -182,7 +182,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       await escribir(fixture, 'limiteDiarioUsd', '1000');
       await pulsar(fixture, 'dobleAutorizacion');
       await escribir(fixture, 'umbralDobleAutUsd', '2000');
-      expect(texto(fixture)).toContain('No puede superar tu límite diario');
+      expect(texto(fixture)).toContain('No puede superar su límite diario');
       await escribir(fixture, 'umbralDobleAutUsd', '500.5');
       await enviar(fixture);
       const peticion = backend.expectOne({
