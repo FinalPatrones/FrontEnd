@@ -6,10 +6,12 @@ import { Observable } from 'rxjs';
 import { Revelar } from '../../compartido/efectos';
 import { PestanasPerfil } from '../../compartido/pestanas-perfil';
 import { errorDeAutenticacion } from '../../core/autenticacion';
+import { ConfiguracionPublica } from '../../core/configuracion-publica';
 import {
   CANALES_NOTIFICACION,
   CanalNotificacion,
   Cuenta,
+  EnlaceTelegram,
   EVENTOS_NOTIFICACION,
   EventoNotificable,
   ORDENES_PORTAFOLIO,
@@ -99,13 +101,68 @@ function numero(valor: unknown): number | null {
             @if (!personalizadas()) {
               <p class="texto-suave">{{ 'preferencias.predeterminadas' | transloco }}</p>
             }
+            @if (telegramActivo()) {
+              <div class="telegram">
+                <h3>{{ 'preferencias.telegram.titulo' | transloco }}</h3>
+                @if (telegramVinculado()) {
+                  <p>{{ 'preferencias.telegram.vinculado' | transloco }}</p>
+                  <button
+                    class="boton"
+                    type="button"
+                    [disabled]="procesandoTelegram()"
+                    (click)="desvincularTelegram()"
+                  >
+                    {{ 'preferencias.telegram.desvincular' | transloco }}
+                  </button>
+                } @else if (enlaceTelegram(); as e) {
+                  <p>
+                    {{
+                      'preferencias.telegram.instrucciones'
+                        | transloco: { minutos: minutosEnlace(e) }
+                    }}
+                  </p>
+                  <div class="telegram__acciones">
+                    <a
+                      class="boton boton--primario"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [href]="e.enlace"
+                      >{{ 'preferencias.telegram.abrir' | transloco }}</a
+                    >
+                    <button
+                      class="boton"
+                      type="button"
+                      [disabled]="procesandoTelegram()"
+                      (click)="comprobarTelegram()"
+                    >
+                      {{ 'preferencias.telegram.comprobar' | transloco }}
+                    </button>
+                  </div>
+                } @else {
+                  <p class="texto-suave">{{ 'preferencias.telegram.sinVincular' | transloco }}</p>
+                  <button
+                    class="boton"
+                    type="button"
+                    [disabled]="procesandoTelegram()"
+                    (click)="vincularTelegram()"
+                  >
+                    {{
+                      (procesandoTelegram()
+                        ? 'preferencias.telegram.generando'
+                        : 'preferencias.telegram.vincular'
+                      ) | transloco
+                    }}
+                  </button>
+                }
+              </div>
+            }
             <form class="campos" (ngSubmit)="guardarNotificaciones()">
               <div class="tabla-contenedor">
                 <table class="tabla">
                   <thead>
                     <tr>
                       <th>{{ 'preferencias.evento' | transloco }}</th>
-                      @for (c of canales; track c.codigo) {
+                      @for (c of canales(); track c.codigo) {
                         <th>{{ c.nombre | transloco }}</th>
                       }
                     </tr>
@@ -114,7 +171,7 @@ function numero(valor: unknown): number | null {
                     @for (e of eventos; track e.codigo) {
                       <tr>
                         <td>{{ e.nombre | transloco }}</td>
-                        @for (c of canales; track c.codigo) {
+                        @for (c of canales(); track c.codigo) {
                           <td>
                             <input
                               type="checkbox"
@@ -125,6 +182,7 @@ function numero(valor: unknown): number | null {
                                     : { evento: e.nombre | transloco, canal: c.nombre | transloco }
                               "
                               [checked]="m[e.codigo].includes(c.codigo)"
+                              [disabled]="c.codigo === 'TELEGRAM' && !telegramVinculado()"
                               (change)="alternarCanal(e.codigo, c.codigo)"
                             />
                           </td>
@@ -303,6 +361,20 @@ function numero(valor: unknown): number | null {
     h2 {
       margin-bottom: 12px;
     }
+    .telegram {
+      display: grid;
+      gap: 8px;
+      justify-items: start;
+      max-width: 640px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .telegram__acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     form {
       display: grid;
       gap: 14px;
@@ -326,10 +398,10 @@ export class Preferencias implements OnInit {
   readonly pestana = input<string>();
 
   private readonly cuenta = inject(Cuenta);
+  private readonly configuracion = inject(ConfiguracionPublica);
 
   protected readonly pestanas = PESTANAS;
   protected readonly eventos = EVENTOS_NOTIFICACION;
-  protected readonly canales = CANALES_NOTIFICACION;
   protected readonly tiposOrden = TIPOS_ORDEN;
   protected readonly tiposVista = TIPOS_VISTA;
   protected readonly ordenes = ORDENES_PORTAFOLIO;
@@ -347,6 +419,18 @@ export class Preferencias implements OnInit {
   // Notificaciones
   protected readonly matriz = signal<Matriz | null>(null);
   protected readonly personalizadas = signal(false);
+
+  // Telegram: `TELEGRAM_ACTIVO` del contenedor lo muestra u oculta (y ms01 confirma).
+  protected readonly telegramActivo = computed(
+    () => this.configuracion.telegramActivo() && this.telegramDisponible(),
+  );
+  protected readonly canales = computed(() =>
+    CANALES_NOTIFICACION.filter((c) => c.codigo !== 'TELEGRAM' || this.telegramActivo()),
+  );
+  private readonly telegramDisponible = signal(true);
+  protected readonly telegramVinculado = signal(false);
+  protected readonly enlaceTelegram = signal<EnlaceTelegram | null>(null);
+  protected readonly procesandoTelegram = signal(false);
 
   // Operaciones
   protected readonly cargadoOperaciones = signal(false);
@@ -401,6 +485,15 @@ export class Preferencias implements OnInit {
       },
       error: fallo,
     });
+    if (this.configuracion.telegramActivo()) {
+      this.cuenta.telegram().subscribe({
+        next: (t) => {
+          this.telegramDisponible.set(t.activo);
+          this.telegramVinculado.set(t.vinculado);
+        },
+        error: fallo,
+      });
+    }
     this.cuenta.operaciones().subscribe({
       next: (p) => {
         this.tipoOrden.set(p.tipoOrdenDefecto);
@@ -454,6 +547,61 @@ export class Preferencias implements OnInit {
       },
       'preferencias.okNotificaciones',
     );
+  }
+
+  protected minutosEnlace(enlace: EnlaceTelegram): number {
+    return Math.ceil(enlace.expiraEnSegundos / 60);
+  }
+
+  protected vincularTelegram(): void {
+    this.conTelegram(this.cuenta.enlaceTelegram(), (enlace) => this.enlaceTelegram.set(enlace));
+  }
+
+  /** Telegram no avisa a la página: el usuario vuelve y pide comprobar. */
+  protected comprobarTelegram(): void {
+    this.conTelegram(this.cuenta.telegram(), (estado) => {
+      this.telegramVinculado.set(estado.vinculado);
+      if (estado.vinculado) {
+        this.enlaceTelegram.set(null);
+        this.aviso.set('preferencias.telegram.okVinculado');
+      } else {
+        this.error.set('preferencias.telegram.sigueSinVincular');
+      }
+    });
+  }
+
+  protected desvincularTelegram(): void {
+    this.conTelegram(this.cuenta.desvincularTelegram(), () => {
+      this.telegramVinculado.set(false);
+      // ms01 ya quitó el canal; se refleja para que un guardado posterior no lo envíe.
+      this.matriz.update(
+        (m) =>
+          m &&
+          (Object.fromEntries(
+            Object.entries(m).map(([evento, canales]) => [
+              evento,
+              canales.filter((c) => c !== 'TELEGRAM'),
+            ]),
+          ) as Matriz),
+      );
+      this.aviso.set('preferencias.telegram.okDesvinculado');
+    });
+  }
+
+  private conTelegram<T>(peticion: Observable<T>, alTerminar: (respuesta: T) => void): void {
+    this.procesandoTelegram.set(true);
+    this.aviso.set(null);
+    this.error.set(null);
+    peticion.subscribe({
+      next: (respuesta) => {
+        this.procesandoTelegram.set(false);
+        alTerminar(respuesta);
+      },
+      error: (e: unknown) => {
+        this.procesandoTelegram.set(false);
+        this.error.set(errorDeAutenticacion(e).mensaje);
+      },
+    });
   }
 
   protected guardarOperaciones(): void {
