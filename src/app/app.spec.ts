@@ -33,7 +33,7 @@ describe('Rutas', () => {
   it('manda al 403 a un rol que no corresponde', async () => {
     TestBed.inject(Sesion).iniciar({ nombre: 'Ana', rol: 'junta', premium: false });
     const harness = await RouterTestingHarness.create('/admin/usuarios');
-    expect(harness.routeNativeElement?.textContent).toContain('No tienes acceso');
+    expect(harness.routeNativeElement?.textContent).toContain('No tiene acceso');
   });
 
   it('muestra la pantalla de usuarios internos y roles en /admin/usuarios', async () => {
@@ -70,7 +70,7 @@ describe('Rutas', () => {
     const harness = await RouterTestingHarness.create('/recuperar?correo=ana@x.co');
     expect(harness.routeNativeElement?.textContent).toContain('Recuperar contraseña');
     await harness.navigateByUrl('/registro/estado');
-    expect(harness.routeNativeElement?.textContent).toContain('Inicia sesión para ver');
+    expect(harness.routeNativeElement?.textContent).toContain('Inicie sesión para ver');
   });
 
   it('responde 404 a una ruta inexistente', async () => {

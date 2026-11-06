@@ -87,7 +87,7 @@ describe('InicioInversionista (UI-INV-01)', () => {
       });
     await fixture.whenStable();
 
-    expect(texto()).toContain('Tus sectores de interés');
+    expect(texto()).toContain('Sus sectores de interés');
     expect(texto()).toContain('Salud');
     // FINANZAS (ms01) se busca como FINANCIERO en ms02.
     expect(texto()).toContain('Finanzas');

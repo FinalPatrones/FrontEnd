@@ -89,7 +89,7 @@ export class Administracion {
     return this.http.get<UsuarioAdmin>(`/api/admin/usuarios/${encodeURIComponent(id)}`);
   }
 
-  /** 201 ACTIVO sin contraseña: la persona la define con "¿Olvidaste tu contraseña?". */
+  /** 201 ACTIVO sin contraseña: la persona la define con "¿Olvidó su contraseña?". */
   crear(datos: NuevoUsuarioInterno): Observable<UsuarioAdmin> {
     return this.http.post<UsuarioAdmin>('/api/admin/usuarios', datos);
   }

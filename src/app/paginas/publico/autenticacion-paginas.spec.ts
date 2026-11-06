@@ -140,7 +140,7 @@ describe('Páginas de autenticación', () => {
           { status: 403, statusText: 'Forbidden' },
         );
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Tu cuenta está inactiva');
+      expect(texto(fixture)).toContain('Su cuenta está inactiva');
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
@@ -174,7 +174,7 @@ describe('Páginas de autenticación', () => {
       const fixture = TestBed.createComponent(Login);
       fixture.componentRef.setInput('registrado', '1');
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Tu cuenta quedó verificada');
+      expect(texto(fixture)).toContain('Su cuenta ha sido verificada');
     });
   });
 

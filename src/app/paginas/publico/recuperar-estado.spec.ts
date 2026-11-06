@@ -126,7 +126,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
     it('sin sesión invita a iniciar sesión y volver aquí', async () => {
       const fixture = TestBed.createComponent(EstadoCuenta);
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Inicia sesión para ver');
+      expect(texto(fixture)).toContain('Inicie sesión para ver');
     });
 
     it('con la cuenta lista lo dice sin volver a consultar', async () => {
@@ -135,7 +135,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       await fixture.whenStable();
       backend.expectOne('/api/usuarios/me').flush({ perfil: { cuentaBrokerEstado: 'ACTIVE' } });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Tu cuenta en el bróker está lista');
+      expect(texto(fixture)).toContain('Su cuenta en el bróker está lista');
       expect(texto(fixture)).toContain('ACTIVE');
     });
 
@@ -146,7 +146,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       fixture.detectChanges();
       backend.expectOne('/api/usuarios/me').flush({ perfil: {} });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('Creando tu cuenta en el bróker');
+      expect(texto(fixture)).toContain('Creando su cuenta en el bróker');
       expect(texto(fixture)).toContain('Consultando de nuevo');
 
       vi.advanceTimersByTime(INTERVALO_CONSULTA_MS);
@@ -178,7 +178,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       ).click();
       backend.expectOne('/api/usuarios/me').flush({ perfil: { cuentaBrokerEstado: 'REJECTED' } });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('no aceptó tus datos');
+      expect(texto(fixture)).toContain('no aceptó sus datos');
     });
 
     it('si ms01 falla, permite reintentar', async () => {

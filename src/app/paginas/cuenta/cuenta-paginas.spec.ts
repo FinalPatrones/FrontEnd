@@ -103,7 +103,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       });
       peticion.flush({ interesesMercado: ['NASDAQ', 'NYSE'], interesesSector: ['SALUD'] });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tus intereses');
+      expect(texto(fixture)).toContain('Se guardaron sus intereses');
     });
 
     it('informa el error del PUT de intereses y el de la carga', async () => {
@@ -171,7 +171,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       );
       peticion.flush({ personalizadas: true, notificaciones: lista });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tus notificaciones');
+      expect(texto(fixture)).toContain('Se guardaron sus notificaciones');
       expect(texto(fixture)).not.toContain('predeterminadas');
     });
 
@@ -197,7 +197,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       });
       peticion.flush(peticion.request.body);
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos tus preferencias de operación');
+      expect(texto(fixture)).toContain('Se guardaron sus preferencias de operación');
     });
 
     it('guarda la visualización y muestra los errores por campo de ms01', async () => {
@@ -224,7 +224,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
 
     it('una pestaña desconocida abre la de notificaciones', async () => {
       const fixture = await abrir('otra');
-      expect(texto(fixture)).toContain('¿Qué te avisamos y por dónde?');
+      expect(texto(fixture)).toContain('¿Qué desea recibir y por qué canal?');
     });
 
     it('valida montos con dos decimales sin errores de redondeo', () => {

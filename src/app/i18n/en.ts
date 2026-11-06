@@ -1125,7 +1125,7 @@ export const EN: Traduccion = {
     rol: 'Role',
     estado: 'Status',
     acciones: 'Actions',
-    tu: '(you)',
+    tu: '(current account)',
     sinVerificar: 'Unverified',
     cambiarRol: 'Change role',
     desactivar: 'Deactivate',
