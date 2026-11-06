@@ -52,6 +52,7 @@ export interface DatosRegistro {
     interesesSector: string[];
   };
   aceptaAcuerdoCliente: true;
+  autorizaTratamientoDatos: true;
 }
 
 /** `verificacion` de la respuesta 201 del registro: a dónde se envió el código. */

@@ -352,6 +352,7 @@ describe('Páginas de autenticación', () => {
     async function completo() {
       const fixture = await hastaElAcuerdo();
       await marcar(fixture, 'aceptaAcuerdoCliente');
+      await marcar(fixture, 'autorizaTratamientoDatos');
       await enviar(fixture);
       return fixture;
     }
@@ -414,7 +415,7 @@ describe('Páginas de autenticación', () => {
       expect(texto(fixture)).toContain('acuerdo de cliente');
       await enviar(fixture);
 
-      expect(texto(fixture)).toContain('Debes aceptar el acuerdo');
+      expect(texto(fixture)).toContain('autorizar el tratamiento de sus datos personales');
       backend.expectNone('/api/auth/registro');
     });
 

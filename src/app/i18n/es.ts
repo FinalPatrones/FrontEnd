@@ -339,6 +339,9 @@ export const ES = {
     acuerdoB: '. La fecha y la dirección IP de su aceptación quedan registradas.',
     acepto:
       'Leí y acepto el acuerdo de cliente del bróker y el tratamiento de mis datos personales.',
+    autorizacionDatos: 'He leído y autorizo de manera previa, expresa e informada el tratamiento de mis datos personales por parte de Acciones UD, de conformidad con su Política de Tratamiento de Datos Personales y la normativa vigente sobre protección de datos personales.',
+    consultarPoliticaDatos: 'Consultar la Política de Tratamiento de Datos Personales',
+    avisoPoliticaPendiente: 'Documento pendiente de aprobación institucional.',
     atras: 'Atrás',
     continuar: 'Continuar',
     creando: 'Creando cuenta…',
@@ -362,6 +365,7 @@ export const ES = {
       declaracion: 'Responda sí o no.',
       sector: 'Seleccione al menos un sector.',
       acuerdo: 'Debe aceptar el acuerdo de cliente para abrir la cuenta.',
+      autorizacionDatos: 'Para continuar con el proceso de registro, es necesario autorizar el tratamiento de sus datos personales.',
       documentoExiste: 'Ya existe una cuenta con ese documento de identidad.',
       correoExiste: 'Ya existe una cuenta con ese correo. ¿Desea iniciar sesión?',
       revisa: 'Revise los datos marcados.',
