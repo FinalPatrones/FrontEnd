@@ -21,6 +21,7 @@ import {
   SECTORES,
   TIPOS_DOCUMENTO,
   URL_ACUERDO_CLIENTE,
+  URL_POLITICA_DATOS,
 } from '../../core/catalogos-registro';
 import { esCorreo } from '../../core/validacion';
 
@@ -51,6 +52,8 @@ const PASO_DE: Record<string, number> = {
   declaraciones: 2,
   perfil: 2,
   aceptaAcuerdoCliente: 3,
+  // Sin esta entrada el error caía en el paso 1 y nadie podía avanzar del primero.
+  autorizaTratamientoDatos: 3,
 };
 
 function pasoDe(campo: string): number {
@@ -438,6 +441,25 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
             @if (mostrar('aceptaAcuerdoCliente')) {
               <span class="error-campo">{{ mensaje('aceptaAcuerdoCliente') | transloco }}</span>
             }
+            <div class="autorizacion-datos">
+              <label class="casilla">
+                <input
+                  name="autorizaTratamientoDatos"
+                  type="checkbox"
+                  [(ngModel)]="autorizaTratamientoDatos"
+                />
+                <span>{{ 'registro.autorizacionDatos' | transloco }}</span>
+              </label>
+              <a [href]="urlPoliticaDatos" target="_blank" rel="noopener noreferrer">
+                {{ 'registro.consultarPoliticaDatos' | transloco }}
+              </a>
+              <span class="texto-suave">{{ 'registro.avisoPoliticaPendiente' | transloco }}</span>
+              @if (mostrar('autorizaTratamientoDatos')) {
+                <span class="error-campo">{{
+                  mensaje('autorizaTratamientoDatos') | transloco
+                }}</span>
+              }
+            </div>
           }
         }
         <div class="acciones">
@@ -474,6 +496,17 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
         width: auto;
         display: block;
       }
+      .autorizacion-datos {
+        display: grid;
+        gap: 8px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--borde);
+      }
+      .autorizacion-datos a {
+        color: var(--secundario);
+        font-weight: 600;
+      }
     `,
   ],
 })
@@ -491,6 +524,7 @@ export class Registro {
   protected readonly sectores = SECTORES;
   protected readonly mercados = MERCADOS;
   protected readonly urlAcuerdo = URL_ACUERDO_CLIENTE;
+  protected readonly urlPoliticaDatos = URL_POLITICA_DATOS;
 
   protected readonly paso = signal(0);
 
@@ -525,8 +559,9 @@ export class Registro {
   protected readonly nivelExperiencia = signal<NivelExperiencia>('PRINCIPIANTE');
   protected readonly interesesSector = signal<string[]>([]);
   protected readonly interesesMercado = signal<string[]>([]);
-  // Paso 4 · acuerdo
+  // Paso 4 · acuerdos y autorización de tratamiento de datos
   protected readonly aceptaAcuerdo = signal(false);
+  protected readonly autorizaTratamientoDatos = signal(false);
 
   protected readonly enviando = signal(false);
   /** Pasos en los que ya se intentó continuar: solo ahí se muestran los errores locales. */
@@ -564,6 +599,9 @@ export class Registro {
     if (this.interesesSector().length === 0) e['perfil.interesesSector'] = 'registro.err.sector';
 
     if (!this.aceptaAcuerdo()) e['aceptaAcuerdoCliente'] = 'registro.err.acuerdo';
+    if (!this.autorizaTratamientoDatos()) {
+      e['autorizaTratamientoDatos'] = 'registro.err.autorizacionDatos';
+    }
     return e;
   });
 
@@ -649,6 +687,7 @@ export class Registro {
         interesesSector: [...this.interesesSector()],
       },
       aceptaAcuerdoCliente: true,
+      autorizaTratamientoDatos: true,
     };
   }
 

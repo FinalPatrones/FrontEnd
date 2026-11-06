@@ -47,3 +47,11 @@ admiten `undefined` y usan su valor por defecto. `entrada-directa.spec.ts` repro
 Ese commit (directo a `main`, sin PR) pasó los textos a "usted" y dejó 26 pruebas esperando los
 textos anteriores. Se actualizaron las aserciones al texto formal vigente de `es.ts`, sin tocar
 pantallas ni textos. `make calidad`: 237 pruebas, cobertura 89,7 %, build OK.
+
+## Merge con "Agregado lo de politicas" (6-nov): el registro estaba roto en producción
+El commit agregó la casilla `autorizaTratamientoDatos` (paso 4) y su validación, pero no la
+registró en `PASO_DE` de `registro.ts`. Un error sin paso cae en el paso 1, así que el paso 1
+quedaba inválido hasta marcar una casilla del paso 4: **nadie podía pasar del primer paso del
+registro**. Se agregó `autorizaTratamientoDatos: 3`. Además: `es.ts` venía con finales de línea
+CRLF y `registro.ts`, `es.ts` y `en.ts` sin formatear (Prettier fallaba en `main`); la prueba de
+autenticación tenía 20 fallas en `main` (12 de textos y 8 del registro). `make calidad`: 237 pruebas.
