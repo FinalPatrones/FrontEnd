@@ -232,6 +232,7 @@ export const ES = {
       EMAIL: 'Correo',
       SMS: 'SMS',
       WHATSAPP: 'WhatsApp',
+      TELEGRAM: 'Telegram',
     },
     tipoOrden: {
       MERCADO: 'A mercado',
@@ -923,6 +924,22 @@ export const ES = {
     predeterminadas: 'Aún utiliza las opciones predeterminadas: todos los avisos por correo.',
     evento: 'Evento',
     eventoPorCanal: '{{ evento }} por {{ canal }}',
+    telegram: {
+      titulo: 'Telegram',
+      sinVincular: 'Vincule su cuenta para elegir Telegram en la tabla de avisos.',
+      vinculado: 'Su cuenta de Telegram está vinculada.',
+      vincular: 'Vincular Telegram',
+      generando: 'Generando enlace…',
+      abrir: 'Abrir Telegram',
+      instrucciones:
+        'Abra el enlace y pulse «Iniciar» en el bot. El enlace es de un solo uso y vence en {{minutos}} minutos.',
+      comprobar: 'Ya lo pulsé',
+      sigueSinVincular:
+        'Todavía no vemos la vinculación. Pulse «Iniciar» en el bot e inténtelo de nuevo.',
+      okVinculado: 'Telegram quedó vinculado. Ya puede elegirlo en la tabla.',
+      desvincular: 'Desvincular',
+      okDesvinculado: 'Telegram quedó desvinculado.',
+    },
     sinCanales:
       'Un evento sin canales no se notifica. Los avisos por SMS y WhatsApp llegan al teléfono de su cuenta.',
     guardando: 'Guardando…',

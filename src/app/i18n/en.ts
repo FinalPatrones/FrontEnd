@@ -229,6 +229,7 @@ export const EN: Traduccion = {
       EMAIL: 'Email',
       SMS: 'SMS',
       WHATSAPP: 'WhatsApp',
+      TELEGRAM: 'Telegram',
     },
     tipoOrden: {
       MERCADO: 'Market',
@@ -916,6 +917,21 @@ export const EN: Traduccion = {
     predeterminadas: 'You are still using the defaults: all notifications by email.',
     evento: 'Event',
     eventoPorCanal: '{{ evento }} by {{ canal }}',
+    telegram: {
+      titulo: 'Telegram',
+      sinVincular: 'Link your account to choose Telegram in the notifications table.',
+      vinculado: 'Your Telegram account is linked.',
+      vincular: 'Link Telegram',
+      generando: 'Generating link…',
+      abrir: 'Open Telegram',
+      instrucciones:
+        'Open the link and tap "Start" in the bot. The link works once and expires in {{minutos}} minutes.',
+      comprobar: 'I tapped it',
+      sigueSinVincular: 'We do not see the link yet. Tap "Start" in the bot and try again.',
+      okVinculado: 'Telegram is now linked. You can choose it in the table.',
+      desvincular: 'Unlink',
+      okDesvinculado: 'Telegram is now unlinked.',
+    },
     sinCanales:
       'An event without channels is not notified. SMS and WhatsApp notifications go to your account phone.',
     guardando: 'Saving…',

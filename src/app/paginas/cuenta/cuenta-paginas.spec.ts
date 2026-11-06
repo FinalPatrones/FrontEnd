@@ -6,6 +6,7 @@ import { Sesion } from '../../core/sesion';
 import { boton, elegir, enviar, escribir, pulsar, texto } from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
 import { Perfil } from '../inversionista/perfil';
+import { ConfiguracionPublica } from '../../core/configuracion-publica';
 import { Preferencias, dosDecimales, montoValido } from '../inversionista/preferencias';
 import { Seguridad } from './seguridad';
 
@@ -152,6 +153,124 @@ describe('Pantallas de la cuenta (ms01)', () => {
       await fixture.whenStable();
       return fixture;
     }
+
+    describe('Telegram', () => {
+      function encender(): void {
+        vi.spyOn(TestBed.inject(ConfiguracionPublica), 'telegramActivo').mockReturnValue(true);
+      }
+
+      async function abrirConTelegram(estado: { activo: boolean; vinculado: boolean }) {
+        encender();
+        const fixture = TestBed.createComponent(Preferencias);
+        await fixture.whenStable();
+        backend.expectOne('/api/usuarios/me/preferencias/notificaciones').flush({
+          personalizadas: true,
+          notificaciones: [
+            {
+              evento: 'ORDEN_EJECUTADA',
+              canales: estado.vinculado ? ['EMAIL', 'TELEGRAM'] : ['EMAIL'],
+            },
+          ],
+        });
+        backend.expectOne('/api/usuarios/me/telegram').flush(estado);
+        backend.expectOne('/api/usuarios/me/preferencias/operaciones').flush({
+          tipoOrdenDefecto: 'MERCADO',
+          limiteDiarioUsd: null,
+          dobleAutorizacion: false,
+          umbralDobleAutUsd: null,
+        });
+        backend.expectOne('/api/usuarios/me/preferencias/visualizacion').flush({
+          tipoVista: 'GRAFICO',
+          orden: 'PESO',
+          ocultarMenorPeso: false,
+          umbralPesoPct: null,
+        });
+        await fixture.whenStable();
+        return fixture;
+      }
+
+      function boton(fixture: { nativeElement: HTMLElement }, nombre: string): HTMLButtonElement {
+        const encontrado = [...fixture.nativeElement.querySelectorAll('.telegram button')].find(
+          (b) => b.textContent?.includes(nombre),
+        );
+        expect(encontrado, nombre).toBeTruthy();
+        return encontrado as HTMLButtonElement;
+      }
+
+      function casilla(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
+        return fixture.nativeElement.querySelector(
+          'input[name="ORDEN_EJECUTADA-TELEGRAM"]',
+        ) as HTMLInputElement;
+      }
+
+      it('apagado no aparece ni consulta a ms01', async () => {
+        const fixture = await abrir();
+        expect(texto(fixture)).not.toContain('Telegram');
+        expect(casilla(fixture)).toBeNull();
+      });
+
+      it('si ms01 lo tiene apagado tampoco aparece', async () => {
+        const fixture = await abrirConTelegram({ activo: false, vinculado: false });
+        expect(texto(fixture)).not.toContain('Telegram');
+      });
+
+      it('sin vincular, la casilla está deshabilitada', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: false });
+        expect(casilla(fixture).disabled).toBe(true);
+        expect(boton(fixture, 'Vincular Telegram').disabled).toBe(false);
+      });
+
+      it('vincula: pide el enlace, lo muestra y comprueba al volver', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: false });
+
+        boton(fixture, 'Vincular Telegram').click();
+        backend
+          .expectOne({ method: 'POST', url: '/api/usuarios/me/telegram/enlace' })
+          .flush({ enlace: 'https://t.me/AccionesUDbot?start=abc', expiraEnSegundos: 600 });
+        await fixture.whenStable();
+        const enlace = fixture.nativeElement.querySelector('.telegram a') as HTMLAnchorElement;
+        expect(enlace.href).toBe('https://t.me/AccionesUDbot?start=abc');
+        expect(enlace.rel).toContain('noopener');
+        expect(texto(fixture)).toContain('10 minutos');
+
+        boton(fixture, 'Ya lo pulsé').click();
+        backend.expectOne('/api/usuarios/me/telegram').flush({ activo: true, vinculado: false });
+        await fixture.whenStable();
+        expect(texto(fixture)).toContain('Todavía no vemos');
+
+        boton(fixture, 'Ya lo pulsé').click();
+        backend.expectOne('/api/usuarios/me/telegram').flush({ activo: true, vinculado: true });
+        await fixture.whenStable();
+        expect(texto(fixture)).toContain('quedó vinculado');
+        expect(casilla(fixture).disabled).toBe(false);
+      });
+
+      it('desvincula y quita el canal de la matriz', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: true });
+        expect(casilla(fixture).checked).toBe(true);
+
+        boton(fixture, 'Desvincular').click();
+        backend
+          .expectOne({ method: 'DELETE', url: '/api/usuarios/me/telegram' })
+          .flush(null, { status: 204, statusText: 'No Content' });
+        await fixture.whenStable();
+
+        expect(texto(fixture)).toContain('quedó desvinculado');
+        expect(casilla(fixture).checked).toBe(false);
+        expect(casilla(fixture).disabled).toBe(true);
+      });
+
+      it('muestra el error si ms01 no genera el enlace', async () => {
+        const fixture = await abrirConTelegram({ activo: true, vinculado: false });
+        boton(fixture, 'Vincular Telegram').click();
+        backend
+          .expectOne('/api/usuarios/me/telegram/enlace')
+          .flush({ detail: 'Telegram no está disponible' }, { status: 404, statusText: 'x' });
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('.aviso--error')).toBeTruthy();
+        expect(boton(fixture, 'Vincular Telegram').disabled).toBe(false);
+      });
+    });
 
     it('guarda la matriz evento × canal con los ocho eventos', async () => {
       const fixture = await abrir();
