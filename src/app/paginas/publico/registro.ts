@@ -615,7 +615,7 @@ export class Registro {
     }
 
     if (!this.autorizaTratamientoDatos()) {
-      e['autorizaTratamientoDatos'] = 'registro.err.autorizacionDatos';
+      e['autorizaTratamientoDatos'] = 'registro.err.habeas';
     }
 
     return e;
