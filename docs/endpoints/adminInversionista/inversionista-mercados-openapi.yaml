@@ -2,19 +2,45 @@ openapi: 3.0.3
 info:
   title: Acciones UD - API Incremento 1 (Inversionista Mercado)
   description: |
-    Documentación de endpoints necesarios para la pantalla de mercados del inversionista.
-    Basada en contratos existentes de ms02 (Mercados) y ms03 (Datos de Mercado).
-    Estado: preparado para integración futura. Microservicios no operativos en este entorno.
-  version: 1.0.1
+    Endpoints que consume la pantalla de mercados del inversionista
+    (UI-INV-02): catálogo y estado de los mercados y las acciones habilitadas
+    (ms02, catálogo estático) y los precios (ms03, Datos de Mercado).
+
+    Esta especificación refleja los **contratos reales** de ms02 y ms03 tal como
+    están implementados:
+    - ms02: `ms02-Mercados/docs/endpoints/openapi.yaml`.
+    - ms03: `ms03-DatosMercado/contratos.md` (cotizaciones, S3-11).
+
+    **Separación por tasa de cambio:** ms02 sirve lo estático (bolsas, horarios,
+    feriados, catálogo de acciones); ms03 sirve lo que cambia cada segundo
+    (precio, volumen, variación). La pantalla combina ambos por ticker. ms02 no
+    consume Alpaca; ms03 sí (Alpaca Market Data).
+
+    **Convenciones**
+    - Rutas públicas bajo `/api/<ruta>` a través de inf01 (Nginx), con el JWT de
+      ms01. El gateway mapea `/api/mercados` → ms02 y `/api/cotizaciones` → ms03.
+    - Montos monetarios de ms03 como **texto decimal** con 2 decimales
+      (`"227.48"`), nunca número de punto flotante (RNF-11).
+    - Fechas-hora en ISO 8601 UTC con sufijo `Z`; horas locales del mercado en
+      `HH:MM:SS`; fechas en `YYYY-MM-DD`.
+    - Errores en `application/problem+json` (RFC 7807/9457).
+  version: 2.0.0
+servers:
+  - url: /
+    description: inf01 (Nginx). Las rutas ya incluyen el prefijo /api.
 tags:
   - name: Mercados
+    description: Catálogo y estado de los mercados (ms02).
+  - name: Acciones
+    description: Catálogo estático de acciones habilitadas (ms02). Sin precios.
   - name: Cotizaciones
+    description: Precio, volumen y variación en tiempo real (ms03).
 paths:
   /api/mercados:
     get:
       tags: [Mercados]
-      summary: Listado de mercados
-      description: Lista de mercados con su estado actual (ms02). Requiere JWT.
+      summary: Listado de mercados con su estado actual
+      description: Catálogo de mercados con su estado abierto/cerrado y horario (ms02). Requiere JWT.
       security:
         - bearerAuth: []
       responses:
@@ -28,29 +54,113 @@ paths:
                   $ref: '#/components/schemas/Mercado'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/mercados/{codigo}/acciones:
+  /api/mercados/{codigo}:
     get:
       tags: [Mercados]
-      summary: Acciones habilitadas por mercado
-      description: Acciones habilitadas en el mercado (ms02). Usado por la pantalla InversionistaMercado para listar acciones por NYSE/NASDAQ.
+      summary: Detalle de un mercado
+      description: Zona horaria, horario regular, días de operación y restricciones vigentes (ms02).
       security:
         - bearerAuth: []
       parameters:
-        - name: codigo
-          in: path
-          required: true
-          schema:
-            type: string
-            enum: [NYSE, NASDAQ]
+        - $ref: '#/components/parameters/CodigoMercado'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AccionMercado'
+                $ref: '#/components/schemas/MercadoDetalle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/mercados/{codigo}/estado:
+    get:
+      tags: [Mercados]
+      summary: Estado actual y próxima apertura
+      description: Indica si el mercado está abierto o cerrado ahora, con la próxima apertura y el próximo cierre (ms02).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CodigoMercado'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoMercado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/mercados/{codigo}/calendario:
+    get:
+      tags: [Mercados]
+      summary: Feriados y horarios especiales del mercado
+      description: Calendario del mercado usado por la pantalla para la tabla de feriados (ms02).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CodigoMercado'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarioMercado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/mercados/{codigo}/acciones:
+    get:
+      tags: [Acciones]
+      summary: Acciones habilitadas por mercado (paginado)
+      description: |
+        Acciones habilitadas en el mercado (ms02). La respuesta está **paginada**
+        con el formato por defecto de Django REST Framework (`count`, `next`,
+        `previous`, `results`). La pantalla recorre todas las páginas siguiendo
+        `next`. Solo propiedades estáticas; el precio y el volumen los sirve ms03.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CodigoMercado'
+        - name: page
+          in: query
+          required: false
+          description: Número de página (paginación DRF).
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaAcciones'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/acciones/{ticker}:
+    get:
+      tags: [Acciones]
+      summary: Propiedades estáticas de una acción
+      description: Ticker, empresa, sector y mercado de una acción (ms02). No incluye cotización.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Ticker'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accion'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -58,41 +168,55 @@ paths:
   /api/cotizaciones:
     get:
       tags: [Cotizaciones]
-      summary: Cotizaciones de múltiples acciones
-      description: Cotizaciones de varias acciones (ms03). Opcional para enriquecer precios/variación en tiempo real.
+      summary: Cotizaciones de varias acciones
+      description: |
+        Precios de un lote de acciones (ms03). Máximo 50 tickers distintos por
+        petición; los repetidos se ignoran y el orden de la respuesta sigue al de
+        la petición. La pantalla la usa para enriquecer el catálogo con precio,
+        volumen y variación.
       security:
         - bearerAuth: []
       parameters:
         - name: tickers
           in: query
           required: true
+          description: Lista separada por comas, p. ej. `AAPL,MSFT,JPM`.
           schema:
             type: string
             example: AAPL,MSFT,JPM
       responses:
         '200':
-          description: OK
+          description: Hay al menos una cotización o el proveedor respondió.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Cotizacion'
+                $ref: '#/components/schemas/RespuestaCotizaciones'
+        '400':
+          description: |
+            Falta `tickers`, formato inválido o más de 50. ms03 responde con su
+            propio cuerpo `{error, mensaje}` (códigos `tickers_requeridos`,
+            `ticker_invalido`, `demasiados_tickers`), no en problem+json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMercado'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: El proveedor no responde y no hay ningún dato guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorNoDisponible'
   /api/cotizaciones/{ticker}:
     get:
       tags: [Cotizaciones]
       summary: Última cotización de una acción
-      description: Última cotización desde la caché (ms03).
+      description: Última cotización desde la caché de ms03.
       security:
         - bearerAuth: []
       parameters:
-        - name: ticker
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: '#/components/parameters/Ticker'
       responses:
         '200':
           description: OK
@@ -100,25 +224,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cotizacion'
+        '400':
+          description: Ticker con formato inválido (`ticker_invalido`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMercado'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
-          $ref: '#/components/responses/NotFound'
+          description: No hay cotización para el ticker (`ticker_no_encontrado`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMercado'
+        '503':
+          description: El proveedor no responde y no hay dato guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorNoDisponible'
+  /api/acciones/{ticker}/indicadores:
+    get:
+      tags: [Cotizaciones]
+      summary: Indicadores de una acción (volumen, variación, capitalización)
+      description: |
+        Volumen, variación y capitalización de una acción (ms03). Ojo con el
+        enrutamiento en inf01: `/api/acciones/{ticker}` (sin sufijo) es de ms02
+        (propiedades estáticas), mientras que `/api/acciones/{ticker}/indicadores`
+        es de ms03.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Ticker'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Indicadores'
+        '400':
+          description: Ticker con formato inválido (`ticker_invalido`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMercado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: No hay indicadores para el ticker (`ticker_no_encontrado`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorMercado'
+        '503':
+          description: El proveedor no responde y no hay dato guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProveedorNoDisponible'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    CodigoMercado:
+      name: codigo
+      in: path
+      required: true
+      description: Código de la bolsa. Alcance inicial NYSE y NASDAQ.
+      schema:
+        type: string
+        enum: [NYSE, NASDAQ]
+    Ticker:
+      name: ticker
+      in: path
+      required: true
+      description: Ticker de la acción. Se acepta en minúsculas y se responde en mayúsculas.
+      schema:
+        type: string
+        example: AAPL
   responses:
     Unauthorized:
-      description: No autorizado
+      description: Falta el JWT o no es válido.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
     NotFound:
-      description: No encontrado
+      description: El recurso no existe.
       content:
         application/problem+json:
           schema:
@@ -126,50 +323,418 @@ components:
   schemas:
     Mercado:
       type: object
+      description: Mercado con su estado actual (ms02).
+      required: [codigo, nombre, zonaHoraria, moneda, estado, apertura, cierre]
       properties:
         codigo:
           type: string
           enum: [NYSE, NASDAQ]
         nombre:
           type: string
+          example: New York Stock Exchange
+        pais:
+          type: string
+          description: País en ISO 3166-1 alfa-2.
+          example: US
         zonaHoraria:
           type: string
-        apertura:
+          example: America/New_York
+        moneda:
           type: string
-          format: time
-        cierre:
-          type: string
-          format: time
+          description: ISO 4217.
+          example: USD
         estado:
+          $ref: '#/components/schemas/EstadoApertura'
+        apertura:
+          $ref: '#/components/schemas/HoraLocal'
+        cierre:
+          $ref: '#/components/schemas/HoraLocal'
+        proximaApertura:
           type: string
-          enum: [abierto, cerrado]
-    AccionMercado:
+          format: date-time
+          nullable: true
+          description: Próxima apertura en UTC. Null si no hay una programada.
+          example: '2026-11-03T14:30:00Z'
+        proximoCierre:
+          type: string
+          format: date-time
+          nullable: true
+          description: Próximo cierre en UTC. Null si el mercado no está abierto.
+    MercadoDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Mercado'
+        - type: object
+          properties:
+            diasOperacion:
+              type: array
+              items:
+                $ref: '#/components/schemas/DiaOperacion'
+            horarioRegular:
+              $ref: '#/components/schemas/HorarioRegular'
+            restriccionesVigentes:
+              type: array
+              items:
+                $ref: '#/components/schemas/Restriccion'
+            actualizado:
+              type: string
+              format: date-time
+    HorarioRegular:
       type: object
       properties:
-        ticker:
+        apertura:
+          $ref: '#/components/schemas/HoraLocal'
+        cierre:
+          $ref: '#/components/schemas/HoraLocal'
+        zonaHoraria:
           type: string
-        empresa:
-          type: string
-        sector:
-          type: string
-    Cotizacion:
+          example: America/New_York
+        diasOperacion:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiaOperacion'
+    EstadoMercado:
       type: object
+      required: [codigo, estado, abierto, actualizado]
       properties:
-        ticker:
+        codigo:
           type: string
-        precio:
-          type: number
-        cambio:
-          type: number
-        cambioPorcentaje:
-          type: number
-        volumen:
-          type: number
+          enum: [NYSE, NASDAQ]
+        estado:
+          $ref: '#/components/schemas/EstadoApertura'
+        abierto:
+          type: boolean
+          description: True si el mercado acepta órdenes en este instante.
+        proximaApertura:
+          type: string
+          format: date-time
+          nullable: true
+        proximoCierre:
+          type: string
+          format: date-time
+          nullable: true
+        proximoEvento:
+          type: string
+          description: Texto listo para mostrar del próximo cambio de estado.
+          example: Apertura 09:30 ET
+        motivo:
+          type: string
+          enum: [horario_regular, horario_especial, feriado, restriccion]
         actualizado:
           type: string
           format: date-time
+    CalendarioMercado:
+      type: object
+      required: [codigo, zonaHoraria, feriados, horariosEspeciales]
+      properties:
+        codigo:
+          type: string
+          enum: [NYSE, NASDAQ]
+        zonaHoraria:
+          type: string
+          example: America/New_York
+        feriados:
+          type: array
+          description: Días en los que el mercado no opera.
+          items:
+            $ref: '#/components/schemas/EventoCalendario'
+        horariosEspeciales:
+          type: array
+          description: Días con apertura o cierre distinto al horario regular.
+          items:
+            $ref: '#/components/schemas/EventoCalendario'
+        actualizado:
+          type: string
+          format: date-time
+    EventoCalendario:
+      type: object
+      required: [id, codigoMercado, fecha, nombre, tipo, cerrado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigoMercado:
+          type: string
+          enum: [NYSE, NASDAQ]
+        fecha:
+          type: string
+          format: date
+          example: '2026-11-26'
+        nombre:
+          type: string
+          example: Día de Acción de Gracias
+        tipo:
+          type: string
+          enum: [feriado, horario_especial]
+        cerrado:
+          type: boolean
+          description: True si el mercado no opera ese día.
+        apertura:
+          $ref: '#/components/schemas/HoraLocalNullable'
+        cierre:
+          $ref: '#/components/schemas/HoraLocalNullable'
+        actualizado:
+          type: string
+          format: date-time
+    Restriccion:
+      type: object
+      required: [id, codigoMercado, alcance, tipo, descripcion, desde, hasta, activa]
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigoMercado:
+          type: string
+          enum: [NYSE, NASDAQ]
+        alcance:
+          type: string
+          enum: [mercado, accion]
+        ticker:
+          type: string
+          nullable: true
+          description: Presente solo cuando alcance es accion.
+        tipo:
+          type: string
+          enum: [suspension, limite_operacion, horario_restringido, otro]
+        descripcion:
+          type: string
+        desde:
+          type: string
+          format: date-time
+        hasta:
+          type: string
+          format: date-time
+        activa:
+          type: boolean
+        creada:
+          type: string
+          format: date-time
+    PaginaAcciones:
+      type: object
+      description: Página de acciones (paginación por defecto de DRF).
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          description: Total de acciones del mercado.
+          example: 18
+        next:
+          type: string
+          format: uri
+          nullable: true
+          description: URL de la página siguiente, o null en la última.
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          description: URL de la página anterior, o null en la primera.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Accion'
+    Accion:
+      type: object
+      description: Propiedades estáticas de una acción (ms02). Sin precio.
+      required: [ticker, empresa, sector, codigoMercado, moneda, estado, habilitada]
+      properties:
+        ticker:
+          type: string
+          example: AAPL
+        empresa:
+          type: string
+          example: Apple Inc.
+        sector:
+          type: string
+          description: Código del sector (S3-04), no el nombre legible.
+          enum: [TECNOLOGIA, SALUD, FINANCIERO, ENERGIA, CONSUMO]
+          example: TECNOLOGIA
+        codigoMercado:
+          type: string
+          enum: [NYSE, NASDAQ]
+        moneda:
+          type: string
+          example: USD
+        estado:
+          type: string
+          enum: [habilitada, deshabilitada]
+        habilitada:
+          type: boolean
+        actualizado:
+          type: string
+          format: date-time
+    RespuestaCotizaciones:
+      type: object
+      description: Respuesta de ms03 para un lote de cotizaciones.
+      required: [cotizaciones, noEncontrados, noDisponibles]
+      properties:
+        cotizaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cotizacion'
+        noEncontrados:
+          type: array
+          description: Tickers que el proveedor respondió pero no conoce.
+          items:
+            type: string
+          example: [ZZZZ]
+        noDisponibles:
+          type: array
+          description: Tickers que el proveedor no pudo traer y nunca se guardaron.
+          items:
+            type: string
+          example: []
+    Cotizacion:
+      type: object
+      description: |
+        Cotización de ms03. Los montos son **texto decimal** con 2 decimales
+        (RNF-11), no números. Pueden ser null fuera de horario o si falta el dato.
+      required: [ticker, volumen, fuente, obtenidoEn, desactualizado]
+      properties:
+        ticker:
+          type: string
+          example: AAPL
+        ultimoPrecio:
+          type: string
+          nullable: true
+          description: Último precio negociado, como texto decimal.
+          example: '227.48'
+        precioEn:
+          type: string
+          format: date-time
+          nullable: true
+          description: Hora del último trade (con el mercado cerrado, la del cierre).
+        bid:
+          type: string
+          nullable: true
+          example: '227.45'
+        ask:
+          type: string
+          nullable: true
+          example: '227.52'
+        spread:
+          type: string
+          nullable: true
+          description: Null si falta bid o ask.
+          example: '0.07'
+        volumen:
+          type: integer
+          nullable: true
+          example: 1843210
+        cierreAnterior:
+          type: string
+          nullable: true
+          description: Base de la variación del día.
+          example: '225.10'
+        variacion:
+          type: string
+          nullable: true
+          example: '2.38'
+        variacionPct:
+          type: string
+          nullable: true
+          description: Variación porcentual, texto con 2 decimales ("1.06" = 1,06 %).
+          example: '1.06'
+        capitalizacion:
+          type: string
+          nullable: true
+          description: Siempre null en este sprint (Alpaca no la entrega).
+          example: null
+        fuente:
+          type: string
+          description: Origen del dato. Con el plan gratuito de Alpaca, IEX.
+          example: alpaca-iex
+        obtenidoEn:
+          type: string
+          format: date-time
+          description: Cuándo ms03 consultó al proveedor.
+        desactualizado:
+          type: boolean
+          description: True si se sirve el último dato guardado porque el proveedor no respondió.
+    Indicadores:
+      type: object
+      description: Indicadores de una acción (ms03). Montos como texto decimal.
+      required: [ticker, volumen, obtenidoEn, desactualizado]
+      properties:
+        ticker:
+          type: string
+          example: MSFT
+        volumen:
+          type: integer
+          nullable: true
+          example: 912034
+        variacion:
+          type: string
+          nullable: true
+          example: '-2.65'
+        variacionPct:
+          type: string
+          nullable: true
+          example: '-0.61'
+        capitalizacion:
+          type: string
+          nullable: true
+          description: Siempre null en este sprint (Alpaca no la entrega).
+        obtenidoEn:
+          type: string
+          format: date-time
+        desactualizado:
+          type: boolean
+    EstadoApertura:
+      type: string
+      enum: [abierto, cerrado]
+    DiaOperacion:
+      type: string
+      enum: [LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO, DOMINGO]
+    HoraLocal:
+      type: string
+      description: Hora local del mercado en formato HH:MM:SS.
+      example: '09:30:00'
+    HoraLocalNullable:
+      type: string
+      nullable: true
+      description: Hora local en HH:MM:SS, o null si no aplica.
+      example: '13:00:00'
+    ErrorMercado:
+      type: object
+      description: |
+        Error de ms03 (cotizaciones). Cuerpo `{error, mensaje}`; NO es
+        problem+json. `error` es un código estable.
+      required: [error, mensaje]
+      properties:
+        error:
+          type: string
+          enum:
+            [
+              tickers_requeridos,
+              ticker_invalido,
+              demasiados_tickers,
+              ticker_no_encontrado,
+              error_interno,
+            ]
+          example: ticker_invalido
+        mensaje:
+          type: string
+          example: 'tickers inválidos (solo letras, de 1 a 5): BRK1'
+    ProveedorNoDisponible:
+      type: object
+      description: 503 de ms03 cuando el proveedor no responde y no hay dato guardado.
+      required: [error, mensaje, noDisponibles]
+      properties:
+        error:
+          type: string
+          example: proveedor_no_disponible
+        mensaje:
+          type: string
+        noDisponibles:
+          type: array
+          description: Tickers que no tienen ningún dato guardado.
+          items:
+            type: string
+          example: [AAPL]
     Problem:
       type: object
+      description: |
+        Error de ms02 en formato RFC 7807/9457. (ms03 usa `ErrorMercado`, no
+        este formato.)
       properties:
         type:
           type: string
@@ -178,4 +743,6 @@ components:
         status:
           type: integer
         detail:
+          type: string
+        instance:
           type: string
