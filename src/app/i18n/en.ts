@@ -336,6 +336,10 @@ export const EN: Traduccion = {
     acuerdoB: '. The date and IP address of your acceptance are recorded.',
     acepto:
       "I have read and accept the broker's customer agreement and the processing of my personal data.",
+    autorizacionDatos:
+      'I have read and expressly and knowingly authorize Acciones UD to process my personal data in accordance with its Personal Data Processing Policy and applicable data protection regulations.',
+    consultarPoliticaDatos: 'View the Personal Data Processing Policy',
+    avisoPoliticaPendiente: 'Document pending institutional approval.',
     atras: 'Back',
     continuar: 'Continue',
     creando: 'Creating account…',
@@ -359,6 +363,8 @@ export const EN: Traduccion = {
       declaracion: 'Answer yes or no.',
       sector: 'Choose at least one sector.',
       acuerdo: 'You must accept the customer agreement to open the account.',
+      autorizacionDatos:
+        'You must authorize the processing of your personal data to continue registration.',
       documentoExiste: 'An account with that ID document already exists.',
       correoExiste: 'An account with that email already exists. Do you want to sign in?',
       revisa: 'Check the highlighted fields.',

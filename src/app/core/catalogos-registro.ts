@@ -85,3 +85,6 @@ export const DECLARACIONES: { clave: Declaracion; pregunta: string; ayuda: strin
 /** Acuerdo de cliente del bróker (enlazado desde alpaca.markets/disclosures). */
 export const URL_ACUERDO_CLIENTE =
   'https://files.alpaca.markets/disclosures/library/AcctAppMarginAndCustAgmt.pdf';
+
+/** Política institucional pendiente de publicación y aprobación. */
+export const URL_POLITICA_DATOS = '/politicas/tratamiento-datos-personales.html';
