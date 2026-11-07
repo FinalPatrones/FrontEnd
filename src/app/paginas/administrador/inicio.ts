@@ -1,24 +1,31 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
-import { Numero } from '../../compartido/formato';
+import { Administracion } from '../../core/administracion';
+import { CatalogoMercados } from '../../core/catalogo-mercados';
+import { Mercado } from '../../core/modelos';
+import { EstadoBroker, IntegracionesApi } from '../../core/trading';
 
 interface Alarma {
   nivel: 'Crítica' | 'Media' | 'Baja';
   descripcion: string;
-  tiempo: string;
+  parametros?: Record<string, unknown>;
 }
+
+type EstadoIntegracion = 'Operativo' | 'Degradado' | 'Caído' | 'NoDisponible' | 'Consultando';
 
 interface Integracion {
   nombre: string;
-  estado: 'Operativo' | 'Degradado' | 'Caído';
+  estado: EstadoIntegracion;
   detalle?: string;
+  parametros?: Record<string, unknown>;
 }
 
 @Component({
   selector: 'aud-inicio-administrador',
-  imports: [TranslocoPipe, RouterLink, FocoLuz, Numero, Revelar],
+  imports: [TranslocoPipe, RouterLink, FocoLuz, Revelar],
   template: `
     <div class="cabecera" audRevelar>
       <div class="cabecera-izq">
@@ -39,33 +46,50 @@ interface Integracion {
         <div class="kpi-header">
           <span class="kpi-titulo">{{ 'adminInicio.usuariosActivos' | transloco }}</span>
         </div>
-        <div class="kpi-valor">{{ 1284 | numero }}</div>
-        <div class="kpi-variacion kpi-variacion--positiva">
-          {{ 'adminInicio.estaSemana' | transloco }}
-        </div>
+        <div class="kpi-valor">{{ usuariosActivos() ?? '—' }}</div>
+        @if (usuariosTotales() !== null) {
+          <div class="kpi-detalle">
+            {{ 'adminInicio.deRegistrados' | transloco: { n: usuariosTotales() } }}
+          </div>
+        }
       </div>
 
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
           <span class="kpi-titulo">{{ 'adminInicio.alarmasAbiertas' | transloco }}</span>
         </div>
-        <div class="kpi-valor">2</div>
-        <div class="kpi-detalle">{{ 'adminInicio.unaCritica' | transloco }}</div>
+        <div class="kpi-valor">{{ alarmas().length }}</div>
+        <div class="kpi-detalle">
+          {{ 'adminInicio.criticas' | transloco: { n: criticas() } }}
+        </div>
       </div>
 
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
-          <span class="kpi-titulo">{{ 'adminInicio.enviosFallidos' | transloco }}</span>
+          <span class="kpi-titulo">{{ 'adminInicio.cuentasBroker' | transloco }}</span>
         </div>
-        <div class="kpi-valor">7</div>
+        <div class="kpi-valor">{{ cuentasBroker() ?? '—' }}</div>
+        @if (broker(); as b) {
+          <div class="kpi-detalle">
+            {{
+              'adminInicio.cuentasDetalle'
+                | transloco
+                  : { activas: b.cuentas['ACTIVA'] ?? 0, rechazadas: b.cuentas['RECHAZADA'] ?? 0 }
+            }}
+          </div>
+        }
       </div>
 
       <div class="kpi-card" audFocoLuz>
         <div class="kpi-header">
           <span class="kpi-titulo">{{ 'adminInicio.integraciones' | transloco }}</span>
         </div>
-        <div class="kpi-valor">{{ 'adminInicio.sanas' | transloco }}</div>
-        <div class="kpi-alerta">{{ 'adminInicio.cuota' | transloco }}</div>
+        <div class="kpi-valor">
+          {{ 'adminInicio.sanas' | transloco: { n: sanas(), total: implementadas() } }}
+        </div>
+        <a class="kpi-detalle" routerLink="/admin/integraciones">{{
+          'adminInicio.verIntegraciones' | transloco
+        }}</a>
       </div>
     </div>
 
@@ -84,33 +108,41 @@ interface Integracion {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td class="mercado-nombre">NYSE</td>
-                <td>
-                  <span class="estado-badge estado-badge--abierto">{{
-                    'adminInicio.abierto' | transloco
-                  }}</span>
-                </td>
-                <td class="texto-suave">{{ 'adminInicio.cierre16' | transloco }}</td>
-              </tr>
-              <tr>
-                <td class="mercado-nombre">NASDAQ</td>
-                <td>
-                  <span class="estado-badge estado-badge--abierto">{{
-                    'adminInicio.abierto' | transloco
-                  }}</span>
-                </td>
-                <td class="texto-suave">{{ 'adminInicio.cierre16' | transloco }}</td>
-              </tr>
-              <tr>
-                <td class="mercado-nombre">LSE</td>
-                <td>
-                  <span class="estado-badge estado-badge--cerrado">{{
-                    'adminInicio.cerrado' | transloco
-                  }}</span>
-                </td>
-                <td class="texto-suave">{{ 'adminInicio.aperturaLun' | transloco }}</td>
-              </tr>
+              @for (m of mercados(); track m.codigo) {
+                <tr>
+                  <td class="mercado-nombre">{{ m.codigo }}</td>
+                  <td>
+                    <span
+                      class="estado-badge"
+                      [class.estado-badge--abierto]="m.estado === 'abierto'"
+                      [class.estado-badge--cerrado]="m.estado !== 'abierto'"
+                      >{{
+                        (m.estado === 'abierto' ? 'adminInicio.abierto' : 'adminInicio.cerrado')
+                          | transloco
+                      }}</span
+                    >
+                  </td>
+                  <td class="texto-suave">
+                    {{
+                      (m.estado === 'abierto' ? 'adminInicio.cierra' : 'adminInicio.abre')
+                        | transloco
+                          : {
+                              hora: m.estado === 'abierto' ? m.cierre : m.apertura,
+                              zona: m.zonaHoraria,
+                            }
+                    }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="texto-suave">
+                    {{
+                      (errorMercados() ? 'adminInicio.sinMercados' : 'adminInicio.consultando')
+                        | transloco
+                    }}
+                  </td>
+                </tr>
+              }
             </tbody>
           </table>
         </div>
@@ -119,12 +151,12 @@ interface Integracion {
       <section class="seccion">
         <div class="seccion-header">
           <h2>{{ 'adminInicio.alarmasRecientes' | transloco }}</h2>
-          <a class="link-ver-todas" routerLink="/admin/alarmas">{{
+          <a class="link-ver-todas" routerLink="/admin/integraciones">{{
             'adminInicio.verTodas' | transloco
           }}</a>
         </div>
         <div class="lista-alarmas">
-          @for (alarma of alarmas; track alarma.descripcion) {
+          @for (alarma of alarmas(); track alarma.descripcion) {
             <div class="alarma-item">
               <div class="alarma-info">
                 <span
@@ -134,10 +166,13 @@ interface Integracion {
                 >
                   {{ 'adminInicio.niveles.' + alarma.nivel | transloco }}
                 </span>
-                <span class="alarma-desc">{{ alarma.descripcion | transloco }}</span>
+                <span class="alarma-desc">{{
+                  alarma.descripcion | transloco: alarma.parametros
+                }}</span>
               </div>
-              <span class="alarma-tiempo texto-suave">{{ alarma.tiempo }}</span>
             </div>
+          } @empty {
+            <p class="texto-suave">{{ 'adminInicio.sinAlarmas' | transloco }}</p>
           }
         </div>
       </section>
@@ -148,19 +183,23 @@ interface Integracion {
         <h2>{{ 'adminInicio.salud' | transloco }}</h2>
       </div>
       <div class="integraciones-grid">
-        @for (integracion of integraciones; track integracion.nombre; let i = $index) {
+        @for (integracion of integraciones(); track integracion.nombre; let i = $index) {
           <div class="integracion-card" audFocoLuz audRevelar [style.--retraso]="i * 70 + 'ms'">
             <div class="integracion-nombre">{{ integracion.nombre | transloco }}</div>
             <div
               class="integracion-estado"
               [class.integracion-estado--operativo]="integracion.estado === 'Operativo'"
               [class.integracion-estado--degradado]="integracion.estado === 'Degradado'"
+              [class.integracion-estado--caido]="integracion.estado === 'Caído'"
+              [class.integracion-estado--neutro]="
+                integracion.estado === 'NoDisponible' || integracion.estado === 'Consultando'
+              "
             >
               {{ 'adminInicio.estados.' + integracion.estado | transloco }}
             </div>
             @if (integracion.detalle) {
               <div class="integracion-detalle texto-suave">
-                {{ integracion.detalle | transloco }}
+                {{ integracion.detalle | transloco: integracion.parametros }}
               </div>
             }
           </div>
@@ -396,6 +435,14 @@ interface Integracion {
         background: rgba(245, 158, 11, 0.12);
         color: var(--aviso);
       }
+      .integracion-estado--caido {
+        background: rgba(248, 113, 113, 0.12);
+        color: var(--negativo);
+      }
+      .integracion-estado--neutro {
+        background: rgba(125, 155, 147, 0.12);
+        color: var(--texto-suave);
+      }
       .integracion-detalle {
         font-size: 0.875rem;
         margin-top: 6px;
@@ -413,15 +460,131 @@ interface Integracion {
   ],
 })
 export class InicioAdministrador {
-  alarmas: Alarma[] = [
-    { nivel: 'Crítica', descripcion: 'adminInicio.alarmas.broker', tiempo: '4 min' },
-    { nivel: 'Media', descripcion: 'adminInicio.alarmas.cola', tiempo: '22 min' },
-  ];
+  protected readonly usuariosActivos = signal<number | null>(null);
+  protected readonly usuariosTotales = signal<number | null>(null);
+  protected readonly mercados = signal<Mercado[]>([]);
+  protected readonly errorMercados = signal(false);
+  protected readonly broker = signal<EstadoBroker | null>(null);
+  private readonly estadoBroker = signal<EstadoIntegracion>('Consultando');
+  private readonly latenciaBroker = signal<number | null>(null);
+  private readonly estadoDatos = signal<EstadoIntegracion>('Consultando');
+  private readonly fuenteDatos = signal<string | null>(null);
 
-  integraciones: Integracion[] = [
-    { nombre: 'Broker (Alpaca)', estado: 'Degradado' },
-    { nombre: 'adminInicio.proveedorDatos', estado: 'Operativo' },
-    { nombre: 'adminInicio.websocket', estado: 'Operativo', detalle: 'adminInicio.activas' },
-    { nombre: 'Stripe', estado: 'Operativo' },
-  ];
+  /** Estado real de cada proveedor; WebSocket (ms13) y Stripe (ms11) aún no existen. */
+  protected readonly integraciones = computed<Integracion[]>(() => [
+    {
+      nombre: 'Broker (Alpaca)',
+      estado: this.estadoBroker(),
+      ...(this.latenciaBroker() === null
+        ? {}
+        : { detalle: 'adminInicio.latencia', parametros: { ms: this.latenciaBroker() } }),
+    },
+    {
+      nombre: 'adminInicio.proveedorDatos',
+      estado: this.estadoDatos(),
+      ...(this.fuenteDatos() === null
+        ? {}
+        : { detalle: 'adminInicio.fuente', parametros: { fuente: this.fuenteDatos() } }),
+    },
+    {
+      nombre: 'adminInicio.websocket',
+      estado: 'NoDisponible',
+      detalle: 'adminInicio.sinImplementar',
+    },
+    { nombre: 'Stripe', estado: 'NoDisponible', detalle: 'adminInicio.sinImplementar' },
+  ]);
+  protected readonly implementadas = computed(
+    () => this.integraciones().filter((i) => i.estado !== 'NoDisponible').length,
+  );
+  protected readonly sanas = computed(
+    () => this.integraciones().filter((i) => i.estado === 'Operativo').length,
+  );
+  protected readonly cuentasBroker = computed(() => {
+    const b = this.broker();
+    return b ? Object.values(b.cuentas).reduce((a, n) => a + n, 0) : null;
+  });
+
+  /** Alarmas derivadas del estado actual de las integraciones (no hay histórico todavía). */
+  protected readonly alarmas = computed<Alarma[]>(() => {
+    const lista: Alarma[] = [];
+    if (this.estadoBroker() === 'Caído') {
+      lista.push({ nivel: 'Crítica', descripcion: 'adminInicio.alarmas.brokerCaido' });
+    } else if (this.estadoBroker() === 'Degradado') {
+      lista.push({ nivel: 'Media', descripcion: 'adminInicio.alarmas.brokerLento' });
+    }
+    if (this.estadoDatos() === 'Caído') {
+      lista.push({ nivel: 'Crítica', descripcion: 'adminInicio.alarmas.datosCaidos' });
+    } else if (this.estadoDatos() === 'Degradado') {
+      lista.push({ nivel: 'Media', descripcion: 'adminInicio.alarmas.datosDesactualizados' });
+    }
+    const b = this.broker();
+    const rechazadas = b?.cuentas['RECHAZADA'] ?? 0;
+    if (rechazadas > 0) {
+      lista.push({
+        nivel: 'Media',
+        descripcion: 'adminInicio.alarmas.cuentasRechazadas',
+        parametros: { n: rechazadas },
+      });
+    }
+    if ((b?.transferenciasPendientes ?? 0) > 0) {
+      lista.push({
+        nivel: 'Baja',
+        descripcion: 'adminInicio.alarmas.transferencias',
+        parametros: { n: b?.transferenciasPendientes },
+      });
+    }
+    return lista;
+  });
+  protected readonly criticas = computed(
+    () => this.alarmas().filter((a) => a.nivel === 'Crítica').length,
+  );
+
+  constructor() {
+    const admin = inject(Administracion);
+    admin
+      .listar({ estado: 'ACTIVO', tamano: 1 })
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (p) => this.usuariosActivos.set(p.total), error: () => undefined });
+    admin
+      .listar({ tamano: 1 })
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (p) => this.usuariosTotales.set(p.total), error: () => undefined });
+    inject(CatalogoMercados)
+      .mercados()
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (m) => this.mercados.set(m), error: () => this.errorMercados.set(true) });
+    const integraciones = inject(IntegracionesApi);
+    integraciones
+      .broker()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (b) => {
+          this.broker.set(b);
+          this.latenciaBroker.set(b.latenciaMs);
+          this.estadoBroker.set(estadoDelBroker(b));
+        },
+        error: () => this.estadoBroker.set('Caído'),
+      });
+    integraciones
+      .datosMercado()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (r) => {
+          const c = r.cotizaciones[0];
+          this.fuenteDatos.set(c?.fuente ?? null);
+          this.estadoDatos.set(!c || c.desactualizado ? 'Degradado' : 'Operativo');
+        },
+        error: () => this.estadoDatos.set('Caído'),
+      });
+  }
+}
+
+/** Más de este tiempo en responder la Broker API cuenta como degradado. */
+export const LATENCIA_DEGRADADA_MS = 2000;
+
+export function estadoDelBroker(b: EstadoBroker): EstadoIntegracion {
+  if (!b.credencialesConfiguradas || !b.conectado) {
+    return 'Caído';
+  }
+  return (b.latenciaMs ?? 0) > LATENCIA_DEGRADADA_MS ? 'Degradado' : 'Operativo';
 }
