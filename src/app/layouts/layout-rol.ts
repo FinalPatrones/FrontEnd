@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter } from 'rxjs';
+import { ToastsAvisos } from '../compartido/toasts-avisos';
 import { BarraSuperior } from '../compartido/barra-superior';
 import { Fondo } from '../compartido/fondo';
 import { MENUS } from '../core/menus';
@@ -11,7 +12,15 @@ import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'aud-layout-rol',
-  imports: [BarraSuperior, Fondo, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
+  imports: [
+    BarraSuperior,
+    Fondo,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    ToastsAvisos,
+    TranslocoPipe,
+  ],
   template: `
     <aud-fondo />
     <aside [class.abierto]="menuAbierto()">
@@ -46,6 +55,7 @@ import { Sesion } from '../core/sesion';
         </div>
       }
       <main><router-outlet /></main>
+      <aud-toasts-avisos />
     </div>
     <nav class="inferior" [attr.aria-label]="'rol.navPrincipal' | transloco">
       @for (o of movil(); track o.ruta) {

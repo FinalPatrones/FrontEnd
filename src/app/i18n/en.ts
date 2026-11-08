@@ -1335,6 +1335,11 @@ export const EN: Traduccion = {
     volumenMedio: 'Average volume',
     nota: 'Annual volatility is daily × √252. Entropy measures how unpredictable the daily move is: 0 = always the same, 1 = most dispersed. Historical data, not a recommendation.',
   },
+  avisos: {
+    titulo: 'Recent alerts',
+    verTodas: 'See all notifications',
+    cerrar: 'Close alert',
+  },
   notificaciones: {
     titulo: 'Notification center',
     subtitulo: 'What Acciones UD told you and through which channel. Choose what to receive in',

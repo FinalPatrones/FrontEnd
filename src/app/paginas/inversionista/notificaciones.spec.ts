@@ -99,9 +99,13 @@ describe('UI-INV-20 · centro de notificaciones', () => {
     const el = f.nativeElement as HTMLElement;
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Ver')!.click();
+    // Toda la tarjeta lleva al detalle de la acción (el enlace viejo de la orden se redirige).
+    (el.querySelector('li.aviso-item') as HTMLElement).click();
     backend.expectOne('/api/notificaciones/e1%3Au/leida').flush(null);
-    expect(navegar).toHaveBeenCalledWith('/app/ordenes/o-1');
+    expect(navegar).toHaveBeenCalledWith('/app/acciones/AAPL');
+    // La segunda (ya leída, sin enlace) va a la acción por su título.
+    (el.querySelectorAll('li.aviso-item')[1] as HTMLElement).click();
+    expect(navegar).toHaveBeenLastCalledWith('/app/acciones/AAPL');
 
     [...el.querySelectorAll('button')]
       .find((b) => b.textContent?.includes('Marcar todas'))!

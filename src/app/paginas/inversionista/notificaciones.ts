@@ -3,7 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
-import { Notificacion, NotificacionesApi, PaginaNotificaciones } from '../../core/notificaciones';
+import {
+  Notificacion,
+  NotificacionesApi,
+  PaginaNotificaciones,
+  destinoAviso,
+} from '../../core/notificaciones';
 
 const TAMANO = 20;
 
@@ -74,7 +79,15 @@ const ICONOS: Record<string, string> = {
       </p>
       <ul class="lista">
         @for (n of pagina()!.items; track n.id) {
-          <li class="tarjeta aviso-item" [class.no-leida]="!n.leida">
+          <li
+            class="tarjeta aviso-item"
+            [class.no-leida]="!n.leida"
+            role="link"
+            tabindex="0"
+            [attr.aria-label]="n.titulo"
+            (click)="abrir(n)"
+            (keydown.enter)="abrir(n)"
+          >
             <span class="icono" aria-hidden="true">{{ icono(n) }}</span>
             <div class="cuerpo">
               <div class="fila">
@@ -106,13 +119,13 @@ const ICONOS: Record<string, string> = {
                   }
                 </span>
                 <span class="botones">
-                  @if (n.enlace) {
-                    <button class="boton boton--texto" type="button" (click)="abrir(n)">
-                      {{ 'notificaciones.ver' | transloco }}
-                    </button>
-                  }
+                  <span class="ir texto-suave">{{ 'notificaciones.ver' | transloco }} →</span>
                   @if (!n.leida) {
-                    <button class="boton boton--texto" type="button" (click)="marcar(n)">
+                    <button
+                      class="boton boton--texto"
+                      type="button"
+                      (click)="$event.stopPropagation(); marcar(n)"
+                    >
                       {{ 'notificaciones.marcarLeida' | transloco }}
                     </button>
                   }
@@ -187,6 +200,18 @@ const ICONOS: Record<string, string> = {
       display: flex;
       gap: 14px;
       padding: 14px 16px;
+    }
+    .aviso-item {
+      cursor: pointer;
+      transition: border-color 160ms ease;
+    }
+    .aviso-item:hover,
+    .aviso-item:focus-visible {
+      border-color: var(--border-active);
+    }
+    .ir {
+      align-self: center;
+      font-size: 0.85rem;
     }
     .aviso-item.no-leida {
       border-left: 3px solid var(--positivo);
@@ -290,7 +315,7 @@ export class Notificaciones {
     if (!n.leida) {
       this.api.marcarLeida(n.id).subscribe(() => this.actualizar(n.id));
     }
-    void this.router.navigateByUrl(n.enlace!);
+    void this.router.navigateByUrl(destinoAviso(n));
   }
 
   private actualizar(id: string): void {

@@ -1,6 +1,6 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, filter, switchMap, timer } from 'rxjs';
+import { EMPTY, catchError, filter, switchMap } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -10,6 +10,7 @@ import { NotificacionesApi } from '../core/notificaciones';
 import { Reloj, horaEn } from '../core/reloj';
 import { RUTA_INICIAL, Sesion } from '../core/sesion';
 import { BotonTema } from './boton-tema';
+import { PanelAvisos } from './panel-avisos';
 import { SelectorIdioma } from './selector-idioma';
 
 /**
@@ -19,7 +20,7 @@ import { SelectorIdioma } from './selector-idioma';
  */
 @Component({
   selector: 'aud-barra-superior',
-  imports: [BotonTema, RouterLink, SelectorIdioma, TranslocoPipe],
+  imports: [BotonTema, PanelAvisos, RouterLink, SelectorIdioma, TranslocoPipe],
   template: `
     <button
       class="boton boton--texto menu"
@@ -43,17 +44,9 @@ import { SelectorIdioma } from './selector-idioma';
     <aud-boton-tema />
     @if (sesion.usuario(); as u) {
       <div class="usuario">
-        <!-- TODO(CMP-02): toasts en tiempo real desde /ws (ms13). -->
         <aud-selector-idioma />
         @if (esInversionista()) {
-          <a
-            class="boton"
-            routerLink="/app/notificaciones"
-            [attr.aria-label]="'barra.avisosSinLeer' | transloco: { n: notificaciones.noLeidas() }"
-          >
-            {{ 'barra.avisos' | transloco }}
-            <span class="contador">{{ notificaciones.noLeidas() }}</span>
-          </a>
+          <aud-panel-avisos />
         }
         <a
           class="perfil"
@@ -161,11 +154,10 @@ export class BarraSuperior {
   );
 
   constructor() {
-    // Conteo de avisos sin leer de ms08 cada minuto (el tiempo real llegará por ms13).
+    // Una sola consulta del conteo al entrar; lo nuevo llega por el socket de ms13.
     toObservable(this.esInversionista)
       .pipe(
         filter(Boolean),
-        switchMap(() => timer(0, 60_000)),
         switchMap(() => this.notificaciones.contar().pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(),
       )

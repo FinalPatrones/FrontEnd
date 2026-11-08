@@ -1,5 +1,19 @@
 {
-  "/api": { "target": "http://localhost:8099", "secure": false },
-  "/.well-known": { "target": "http://localhost:8099", "secure": false },
-  "/salud": { "target": "http://localhost:8099", "secure": false }
+  "/api": {
+    "target": "http://localhost:8099",
+    "secure": false
+  },
+  "/.well-known": {
+    "target": "http://localhost:8099",
+    "secure": false
+  },
+  "/salud": {
+    "target": "http://localhost:8099",
+    "secure": false
+  },
+  "/ws": {
+    "target": "ws://localhost:8099",
+    "secure": false,
+    "ws": true
+  }
 }
