@@ -7,9 +7,9 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
@@ -18,6 +18,7 @@ import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { Cotizaciones } from '../../core/cotizaciones';
 import {
+  Capacidad,
   FondosApi,
   OrdenesApi,
   PortafolioApi,
@@ -176,6 +177,56 @@ const ACTIVOS: ActivoOperable[] = [
           </div>
         </div>
 
+        @if (capacidad(); as cap) {
+          <div class="letrero" role="status" aria-live="polite">
+            <div class="letrero__fila" [class.letrero__fila--activa]="sentido() === 'compra'">
+              <span class="letrero__icono letrero__icono--compra" aria-hidden="true">↑</span>
+              <p>
+                <strong>{{
+                  'operar.capacidad.compra' | transloco: { n: cap.maximoCompra, ticker: cap.ticker }
+                }}</strong>
+                <span class="texto-suave">{{
+                  (cap.margenPct > 0
+                    ? 'operar.capacidad.compraDetalle'
+                    : 'operar.capacidad.compraDetalleLimite'
+                  )
+                    | transloco
+                      : {
+                          monto: (cap.montoMaximoCompra | dinero),
+                          saldo: (cap.saldoDisponible | dinero),
+                          comision: cap.porcentajeComision,
+                          margen: cap.margenPct,
+                        }
+                }}</span>
+              </p>
+              @if (cap.maximoCompra > 0) {
+                <button class="boton boton--texto" type="button" (click)="usarMaximo('compra')">
+                  {{ 'operar.capacidad.usar' | transloco }}
+                </button>
+              }
+            </div>
+            <div class="letrero__fila" [class.letrero__fila--activa]="sentido() === 'venta'">
+              <span class="letrero__icono letrero__icono--venta" aria-hidden="true">↓</span>
+              <p>
+                <strong>{{
+                  'operar.capacidad.venta' | transloco: { n: cap.maximoVenta, ticker: cap.ticker }
+                }}</strong>
+                <span class="texto-suave">{{ 'operar.capacidad.ventaDetalle' | transloco }}</span>
+              </p>
+              @if (cap.maximoVenta > 0) {
+                <button class="boton boton--texto" type="button" (click)="usarMaximo('venta')">
+                  {{ 'operar.capacidad.usar' | transloco }}
+                </button>
+              }
+            </div>
+            @if (saldoApartado() > 0) {
+              <p class="letrero__apartado texto-suave">
+                {{ 'operar.capacidad.apartado' | transloco: { monto: (saldoApartado() | dinero) } }}
+              </p>
+            }
+          </div>
+        }
+
         <p class="nota texto-suave">
           {{ 'operar.nota' | transloco }}
         </p>
@@ -277,6 +328,56 @@ const ACTIVOS: ActivoOperable[] = [
     }
   `,
   styles: `
+    .letrero {
+      display: grid;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-default);
+      background: rgb(8 21 18 / 40%);
+    }
+    .letrero__fila {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      opacity: 0.7;
+      transition: opacity 160ms ease;
+    }
+    .letrero__fila--activa {
+      opacity: 1;
+    }
+    .letrero__fila p {
+      display: grid;
+      gap: 2px;
+      flex: 1;
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    .letrero__icono {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-weight: 700;
+    }
+    .letrero__icono--compra {
+      background: var(--positivo-fondo);
+      color: var(--positivo);
+    }
+    .letrero__icono--venta {
+      background: var(--info-fondo);
+      color: var(--info);
+    }
+    .letrero__apartado {
+      margin: 2px 0 0;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-default);
+      font-size: 0.8rem;
+    }
     .encabezado {
       margin-bottom: 16px;
     }
@@ -544,6 +645,8 @@ export class Operar {
   protected readonly activos = signal<ActivoOperable[]>(ACTIVOS);
   /** Saldo disponible (ms06) y acciones libres por ticker (portafolio de ms06). */
   protected readonly saldoDisponible = signal<number | null>(null);
+  /** Saldo apartado en órdenes en cola o en curso (ms06 `reservado`). */
+  protected readonly saldoApartado = signal(0);
   private readonly libres = signal<Record<string, number>>({});
 
   protected readonly activo = linkedSignal(() => (this.ticker() || 'AAPL').toUpperCase());
@@ -570,7 +673,12 @@ export class Operar {
       this.activos().find((a) => a.ticker === this.activo())?.mercado ??
       'NASDAQ',
   );
-  protected readonly disponibles = computed(() => this.libres()[this.activo()] ?? 0);
+  /** Cuánto puede comprar y vender (ms04); null si aún no llega o ms04 no responde. */
+  protected readonly capacidad = signal<Capacidad | null>(null);
+  protected readonly disponibles = computed(() => {
+    const cap = this.capacidad();
+    return cap?.ticker === this.activo() ? cap.maximoVenta : (this.libres()[this.activo()] ?? 0);
+  });
   protected readonly cotizacion = computed(() => this.cotizaciones.de(this.activo())());
   protected readonly precioOperacion = computed(() =>
     this.tipoOrden() === 'market'
@@ -616,6 +724,40 @@ export class Operar {
         }
       });
     this.recargarCuenta();
+    this.seguirCapacidad();
+  }
+
+  /** Pide la capacidad al cambiar acción, tipo o precio límite (con 300 ms de calma). */
+  private seguirCapacidad(): void {
+    const consulta = computed(() => ({
+      ticker: this.activo(),
+      tipo: this.tipoOrden() === 'market' ? ('MARKET' as const) : ('LIMIT' as const),
+      precio: this.tipoOrden() === 'limit' ? this.precioLimite() : null,
+    }));
+    toObservable(consulta)
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(
+          (a, b) => a.ticker === b.ticker && a.tipo === b.tipo && a.precio === b.precio,
+        ),
+        switchMap((c) =>
+          c.tipo === 'LIMIT' && !(c.precio && c.precio > 0)
+            ? of(null)
+            : this.ordenes.capacidad(c.ticker, c.tipo, c.precio).pipe(catchError(() => of(null))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((cap) => this.capacidad.set(cap));
+  }
+
+  protected usarMaximo(lado: Sentido): void {
+    const cap = this.capacidad();
+    if (!cap) {
+      return;
+    }
+    this.sentido.set(lado);
+    this.cantidad.set(lado === 'compra' ? cap.maximoCompra : cap.maximoVenta);
+    this.mensajeConfirmacion.set('');
   }
 
   /** Saldo y acciones libres de ms06; sin ellos el ticket sigue funcionando. */
@@ -626,7 +768,10 @@ export class Operar {
         catchError(() => of(null)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((s) => this.saldoDisponible.set(s?.disponible ?? null));
+      .subscribe((s) => {
+        this.saldoDisponible.set(s?.disponible ?? null);
+        this.saldoApartado.set(s?.reservado ?? 0);
+      });
     this.portafolio
       .portafolio()
       .pipe(
