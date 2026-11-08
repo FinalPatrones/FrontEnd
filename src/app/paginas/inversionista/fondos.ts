@@ -223,9 +223,30 @@ import {
       display: inline-flex;
       gap: 4px;
     }
-    .sentido.activo {
+    .sentido {
+      min-width: 120px;
+      padding: 8px 16px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--texto-suave);
+      font: inherit;
       font-weight: 700;
-      text-decoration: underline;
+      cursor: pointer;
+      transition:
+        background 160ms ease,
+        color 160ms ease,
+        border-color 160ms ease;
+    }
+    .sentido:hover {
+      color: var(--texto);
+      background: rgb(255 255 255 / 4%);
+    }
+    .sentido.activo {
+      border-color: var(--border-active);
+      background: rgb(0 212 154 / 12%);
+      color: var(--color-mint);
+      box-shadow: 0 0 18px var(--glow-green);
     }
     .campo {
       display: grid;

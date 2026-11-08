@@ -8,6 +8,7 @@ import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
 import { ESTADOS_ORDEN, InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
+import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { EstadoOrden } from '../../core/modelos';
 import {
   Lado,
@@ -18,6 +19,22 @@ import {
   TransicionOrden,
   detalleError,
 } from '../../core/trading';
+
+interface ActivoFiltro {
+  ticker: string;
+  empresa: string;
+}
+
+const ACTIVOS: ActivoFiltro[] = [
+  { ticker: 'AAPL', empresa: 'Apple Inc.' },
+  { ticker: 'MSFT', empresa: 'Microsoft Corporation' },
+  { ticker: 'NVDA', empresa: 'NVIDIA Corporation' },
+  { ticker: 'GOOGL', empresa: 'Alphabet Inc.' },
+  { ticker: 'JPM', empresa: 'JPMorgan Chase & Co.' },
+  { ticker: 'BAC', empresa: 'Bank of America Corp.' },
+  { ticker: 'GS', empresa: 'Goldman Sachs Group Inc.' },
+  { ticker: 'V', empresa: 'Visa Inc.' },
+];
 
 type FiltroEstado = EstadoOrden | '';
 type FiltroTipo = TipoOrdenRegistrada | '';
@@ -78,12 +95,12 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
       </label>
       <label class="campo">
         <span class="etiqueta">{{ 'ordenes.activo' | transloco }}</span>
-        <input
-          type="text"
-          [ngModel]="tickerFiltro()"
-          (ngModelChange)="tickerFiltro.set($event)"
-          [placeholder]="'ordenes.tickerEjemplo' | transloco"
-        />
+        <select [ngModel]="tickerFiltro()" (ngModelChange)="tickerFiltro.set($event)">
+          <option value="">{{ 'ordenes.todos' | transloco }}</option>
+          @for (a of activos(); track a.ticker) {
+            <option [value]="a.ticker">{{ a.ticker }} · {{ a.empresa }}</option>
+          }
+        </select>
       </label>
       <label class="campo">
         <span class="etiqueta">{{ 'ordenes.tipo' | transloco }}</span>
@@ -482,12 +499,14 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
 })
 export class Ordenes {
   private readonly api = inject(OrdenesApi);
+  private readonly catalogo = inject(CatalogoAcciones);
   private readonly destroyRef = inject(DestroyRef);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly estados = ESTADOS_ORDEN;
   protected readonly tipos = TIPOS;
   protected readonly lados = LADOS;
+  protected readonly activos = signal<ActivoFiltro[]>(ACTIVOS);
 
   protected readonly estado = signal<FiltroEstado>(FILTROS_INICIALES.estado);
   protected readonly tickerFiltro = signal(FILTROS_INICIALES.ticker);
@@ -549,6 +568,23 @@ export class Ordenes {
         this.cargandoEstados.set(false);
         if (this.seleccionada()) {
           this.transiciones.set(historial);
+        }
+      });
+
+    this.catalogo
+      .todas()
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((acciones) => {
+        if (acciones.length > 0) {
+          this.activos.set(
+            acciones.map((a) => ({
+              ticker: a.ticker,
+              empresa: a.empresa,
+            })),
+          );
         }
       });
 
