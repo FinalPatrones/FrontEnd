@@ -23,6 +23,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 - [x] 08-nov · Toast de avisos en vivo por `/ws` (ms13), panel pequeño en la barra que marca todo como leído al abrirse, y cada aviso lleva a su destino (acción, fondos, mercados o perfil). Sin sondeo. Apunte `2026-11-08-toast-y-socket.md`.
 
+- [x] 08-nov · MFA: un Enter mientras se verificaba o se navegaba volvía a verificar sin desafío y dejaba la pantalla en "Verificando…"; si el chunk no cargaba, no se recuperaba. Apunte `2026-11-08-mfa-doble-envio.md`.
+
 ## Pendiente
 
 - [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.
