@@ -1,84 +1,63 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { Orden, OrdenesApi, detalleError } from '../../core/trading';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
+import { ESTADOS_ORDEN, InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
+import { EstadoOrden } from '../../core/modelos';
+import {
+  Lado,
+  Orden,
+  OrdenesApi,
+  PaginaOrdenes,
+  TipoOrdenRegistrada,
+  TransicionOrden,
+  detalleError,
+} from '../../core/trading';
 
-type Pestana = 'activas' | 'historial';
-type Tono = 'neutro' | 'info' | 'positivo' | 'negativo' | 'aviso';
-
-interface OrdenFila {
-  id: string;
-  ticker: string;
-  empresa: string;
-  lado: 'Compra' | 'Venta';
-  tipo: string;
-  cantidad: number;
-  precio: number | null;
-  estado: string;
-  tono: Tono;
-  fecha: string;
-  fechaIso: string;
-  cancelable: boolean;
-  final: boolean;
-}
+type FiltroEstado = EstadoOrden | '';
+type FiltroTipo = TipoOrdenRegistrada | '';
+type FiltroLado = Lado | '';
 
 interface Filtros {
-  estado: string;
-  activo: string;
+  estado: FiltroEstado;
+  ticker: string;
+  tipo: FiltroTipo;
+  lado: FiltroLado;
   desde: string;
   hasta: string;
 }
 
-const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FALLIDA']);
-const TONOS: Record<string, Tono> = {
-  EJECUTADA: 'positivo',
-  RECHAZADA: 'negativo',
-  FALLIDA: 'negativo',
-  ENVIADA: 'info',
-  EN_EJECUCION: 'info',
-  EN_REVISION: 'aviso',
-  DETENIDA: 'aviso',
-};
-
-/** Fila de la tabla a partir de la orden de ms04. */
-function aFila(o: Orden): OrdenFila {
-  const fecha = new Date(o.creadaEn);
-  return {
-    id: o.id,
-    ticker: o.ticker,
-    empresa: o.mercadoCodigo,
-    lado: o.lado === 'COMPRA' ? 'Compra' : 'Venta',
-    tipo: o.tipo === 'MARKET' ? 'Market' : 'Limit',
-    cantidad: o.cantidad,
-    precio: o.precioPromedio ?? o.precioLimite,
-    estado: o.encolada ? 'ordenes.estados.pendienteEncolada' : `estadoOrden.${o.estado}.texto`,
-    tono: o.encolada ? 'aviso' : (TONOS[o.estado] ?? 'neutro'),
-    fecha: fecha.toLocaleString(undefined, {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    fechaIso: o.creadaEn,
-    cancelable: o.estado === 'PENDIENTE',
-    final: FINALES.has(o.estado),
-  };
-}
-
 const FILTROS_INICIALES: Filtros = {
-  estado: 'ordenes.todos',
-  activo: 'ordenes.todos',
+  estado: '',
+  ticker: '',
+  tipo: '',
+  lado: '',
   desde: '',
   hasta: '',
 };
 
+const TAMANO_PAGINA = 20;
+const TIPOS: TipoOrdenRegistrada[] = ['MARKET', 'LIMIT', 'STOP_LOSS', 'TAKE_PROFIT'];
+const LADOS: Lado[] = ['COMPRA', 'VENTA'];
+
+/** Fecha de un `<input type="date">` al instante ISO que espera ms04. */
+function aInstante(fecha: string, finDelDia: boolean): string | null {
+  if (!fecha) {
+    return null;
+  }
+  const hora = finDelDia ? '23:59:59.999' : '00:00:00.000';
+  const valor = new Date(`${fecha}T${hora}`);
+  return Number.isNaN(valor.getTime()) ? null : valor.toISOString();
+}
+
 @Component({
   selector: 'aud-ordenes',
-  imports: [TranslocoPipe, Dinero, FormsModule, Revelar, RouterLink],
+  imports: [DatePipe, Dinero, FormsModule, InsigniaEstadoOrden, Revelar, RouterLink, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -87,64 +66,88 @@ const FILTROS_INICIALES: Filtros = {
       </div>
     </div>
 
-    <div class="pestanas" role="tablist" [attr.aria-label]="'ordenes.vista' | transloco" audRevelar>
-      <button
-        class="pestana"
-        type="button"
-        role="tab"
-        [class.activa]="pestana() === 'activas'"
-        [attr.aria-selected]="pestana() === 'activas'"
-        (click)="pestana.set('activas')"
-      >
-        {{ 'ordenes.activas' | transloco: { n: activas() } }}
-      </button>
-      <button
-        class="pestana"
-        type="button"
-        role="tab"
-        [class.activa]="pestana() === 'historial'"
-        [attr.aria-selected]="pestana() === 'historial'"
-        (click)="pestana.set('historial')"
-      >
-        {{ 'ordenes.historial' | transloco }}
-      </button>
-    </div>
-
-    @if (pestana() === 'activas' || ordenes().length > 0) {
-      <section class="tarjeta filtros" audRevelar>
-        <label class="campo">
-          <span class="etiqueta">{{ 'ordenes.estado' | transloco }}</span>
-          <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
-            @for (e of estados(); track e) {
-              <option [value]="e">{{ e | transloco }}</option>
-            }
-          </select>
-        </label>
-        <label class="campo">
-          <span class="etiqueta">{{ 'ordenes.activo' | transloco }}</span>
-          <select [ngModel]="activoFiltro()" (ngModelChange)="activoFiltro.set($event)">
-            @for (a of activos(); track a) {
-              <option [value]="a">{{ a | transloco }}</option>
-            }
-          </select>
-        </label>
-        <label class="campo">
-          <span class="etiqueta">{{ 'ordenes.desde' | transloco }}</span>
-          <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
-        </label>
-        <label class="campo">
-          <span class="etiqueta">{{ 'ordenes.hasta' | transloco }}</span>
-          <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
-        </label>
+    <section class="tarjeta filtros" audRevelar>
+      <label class="campo">
+        <span class="etiqueta">{{ 'ordenes.estado' | transloco }}</span>
+        <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
+          <option value="">{{ 'ordenes.todos' | transloco }}</option>
+          @for (e of estados; track e) {
+            <option [value]="e">{{ 'estadoOrden.' + e + '.texto' | transloco }}</option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span class="etiqueta">{{ 'ordenes.activo' | transloco }}</span>
+        <input
+          type="text"
+          [ngModel]="tickerFiltro()"
+          (ngModelChange)="tickerFiltro.set($event)"
+          [placeholder]="'ordenes.tickerEjemplo' | transloco"
+        />
+      </label>
+      <label class="campo">
+        <span class="etiqueta">{{ 'ordenes.tipo' | transloco }}</span>
+        <select [ngModel]="tipo()" (ngModelChange)="tipo.set($event)">
+          <option value="">{{ 'ordenes.todos' | transloco }}</option>
+          @for (t of tipos; track t) {
+            <option [value]="t">{{ 'ordenes.tipos.' + t | transloco }}</option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span class="etiqueta">{{ 'ordenes.lado' | transloco }}</span>
+        <select [ngModel]="lado()" (ngModelChange)="lado.set($event)">
+          <option value="">{{ 'ordenes.todos' | transloco }}</option>
+          @for (l of lados; track l) {
+            <option [value]="l">{{ 'ordenes.lados.' + claveLado(l) | transloco }}</option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span class="etiqueta">{{ 'ordenes.desde' | transloco }}</span>
+        <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
+      </label>
+      <label class="campo">
+        <span class="etiqueta">{{ 'ordenes.hasta' | transloco }}</span>
+        <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
+      </label>
+      <div class="acciones-filtros">
+        <button class="boton" type="button" (click)="limpiar()">
+          {{ 'ordenes.limpiar' | transloco }}
+        </button>
         <button class="boton boton--primario" type="button" (click)="aplicar()">
           {{ 'ordenes.aplicar' | transloco }}
         </button>
+      </div>
+    </section>
+
+    @if (mensaje()) {
+      <div
+        class="aviso"
+        [class.aviso--exito]="!mensajeError()"
+        [class.aviso--error]="mensajeError()"
+        role="status"
+        audRevelar
+      >
+        {{ mensaje() }}
+      </div>
+    }
+
+    @if (cargando()) {
+      <section class="tarjeta estado-vacio" audRevelar>
+        <p class="texto-suave" role="status">{{ 'ordenes.cargando' | transloco }}</p>
       </section>
-
-      @if (mensaje()) {
-        <div class="aviso aviso--exito" role="status" audRevelar>{{ mensaje() | transloco }}</div>
-      }
-
+    } @else if (error()) {
+      <section class="tarjeta estado-vacio" audRevelar>
+        <h2>{{ 'ordenes.errorCarga' | transloco }}</h2>
+        @if (errorDetalle()) {
+          <p class="texto-suave">{{ errorDetalle() }}</p>
+        }
+        <button class="boton boton--primario" type="button" (click)="recargar()">
+          {{ 'ordenes.reintentar' | transloco }}
+        </button>
+      </section>
+    } @else {
       <div class="tabla-contenedor" audRevelar>
         <table class="tabla tabla-ordenes">
           <thead>
@@ -154,52 +157,58 @@ const FILTROS_INICIALES: Filtros = {
               <th>{{ 'ordenes.tipo' | transloco }}</th>
               <th class="num">{{ 'ordenes.cantidad' | transloco }}</th>
               <th class="num">{{ 'ordenes.precio' | transloco }}</th>
+              <th class="num">{{ 'ordenes.montoEstimado' | transloco }}</th>
               <th>{{ 'ordenes.estado' | transloco }}</th>
               <th>{{ 'ordenes.fecha' | transloco }}</th>
               <th class="acciones-col">{{ 'ordenes.acciones' | transloco }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (orden of ordenesFiltradas(); track orden.id) {
-              <tr>
+            @for (orden of ordenes(); track orden.id) {
+              <tr [class.seleccionada]="seleccionada()?.id === orden.id">
                 <td>
                   <div class="activo-datos">
                     <a [routerLink]="['/app/ordenes', orden.id]"
                       ><strong>{{ orden.ticker }}</strong></a
                     >
-                    <span class="texto-suave">{{ orden.empresa }}</span>
+                    <span class="texto-suave">{{ orden.mercadoCodigo }}</span>
                   </div>
                 </td>
                 <td>
                   <span
-                    [class.positivo]="orden.lado === 'Compra'"
-                    [class.negativo]="orden.lado === 'Venta'"
+                    [class.positivo]="orden.lado === 'COMPRA'"
+                    [class.negativo]="orden.lado === 'VENTA'"
                   >
-                    {{ 'ordenes.lados.' + orden.lado | transloco }}
+                    {{ 'ordenes.lados.' + claveLado(orden.lado) | transloco }}
                   </span>
                 </td>
-                <td>{{ orden.tipo }}</td>
+                <td>{{ 'ordenes.tipos.' + orden.tipo | transloco }}</td>
                 <td class="num">{{ orden.cantidad }}</td>
-                <td class="num">{{ orden.precio | dinero }}</td>
+                <td class="num">{{ orden.precioPromedio ?? orden.precioLimite | dinero }}</td>
+                <td class="num">{{ orden.montoEstimado | dinero }}</td>
                 <td>
-                  <span class="pastilla" [class]="claseEstado(orden.tono)">{{
-                    orden.estado | transloco
-                  }}</span>
+                  <aud-insignia-estado-orden [estado]="orden.estado" [encolada]="orden.encolada" />
                 </td>
-                <td class="texto-suave">{{ orden.fecha }}</td>
+                <td class="texto-suave">{{ orden.creadaEn | date: 'short' }}</td>
                 <td class="acciones-col">
-                  @if (orden.cancelable) {
+                  <button class="boton-enlace" type="button" (click)="seleccionar(orden)">
+                    {{
+                      (seleccionada()?.id === orden.id
+                        ? 'ordenes.ocultarEstados'
+                        : 'ordenes.verEstados'
+                      ) | transloco
+                    }}
+                  </button>
+                  @if (orden.estado === 'PENDIENTE') {
                     <button class="boton-cancelar" type="button" (click)="cancelar(orden)">
                       {{ 'ordenes.cancelar' | transloco }}
                     </button>
-                  } @else {
-                    <span class="texto-suave">—</span>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td class="sin-resultados" colspan="8">
+                <td class="sin-resultados" colspan="9">
                   {{ 'ordenes.sinResultados' | transloco }}
                 </td>
               </tr>
@@ -211,21 +220,100 @@ const FILTROS_INICIALES: Filtros = {
       <footer class="paginacion" audRevelar>
         <span class="texto-suave">
           {{
-            'ordenes.mostrando'
-              | transloco: { n: ordenesFiltradas().length, total: ordenes().length }
+            'ordenes.rango'
+              | transloco: { inicio: inicioRango(), fin: finRango(), total: totalElementos() }
           }}
         </span>
         <div class="controles">
-          <button class="boton" type="button" disabled>{{ 'ordenes.anterior' | transloco }}</button>
-          <button class="boton" type="button" disabled>
+          <button
+            class="boton"
+            type="button"
+            [disabled]="!hayAnterior()"
+            (click)="irA(paginaActual() - 1)"
+          >
+            {{ 'ordenes.anterior' | transloco }}
+          </button>
+          @if (totalPaginas() > 0) {
+            <span class="texto-suave">
+              {{ 'ordenes.pagina' | transloco: { n: paginaActual() + 1, total: totalPaginas() } }}
+            </span>
+          }
+          <button
+            class="boton"
+            type="button"
+            [disabled]="!haySiguiente()"
+            (click)="irA(paginaActual() + 1)"
+          >
             {{ 'ordenes.siguiente' | transloco }}
           </button>
         </div>
       </footer>
-    } @else {
-      <section class="tarjeta estado-vacio" audRevelar>
-        <h2>{{ 'ordenes.sinHistorial' | transloco }}</h2>
-        <p class="texto-suave">{{ 'ordenes.historialAyuda' | transloco }}</p>
+    }
+
+    @if (seleccionada(); as orden) {
+      <section class="tarjeta historial-estados" audRevelar>
+        <div class="cabecera-panel">
+          <div>
+            <h2>{{ 'ordenes.estadosTitulo' | transloco: { ticker: orden.ticker } }}</h2>
+            <p class="texto-suave">{{ 'ordenes.estadosAyuda' | transloco }}</p>
+          </div>
+          <a class="boton" [routerLink]="['/app/ordenes', orden.id]">
+            {{ 'ordenes.verDetalle' | transloco }}
+          </a>
+        </div>
+
+        @if (cargandoEstados()) {
+          <p class="texto-suave" role="status">{{ 'ordenes.cargandoEstados' | transloco }}</p>
+        } @else if (errorEstados()) {
+          <div class="aviso aviso--error" role="alert">
+            {{ 'ordenes.errorEstados' | transloco }}
+            <button class="boton-enlace" type="button" (click)="reintentarEstados()">
+              {{ 'ordenes.reintentar' | transloco }}
+            </button>
+          </div>
+        } @else if (transiciones().length === 0) {
+          <p class="texto-suave">{{ 'ordenes.sinEstados' | transloco }}</p>
+        } @else {
+          <div class="tabla-contenedor">
+            <table class="tabla tabla-estados">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{{ 'ordenes.estadoAnterior' | transloco }}</th>
+                  <th>{{ 'ordenes.estadoNuevo' | transloco }}</th>
+                  <th>{{ 'ordenes.actor' | transloco }}</th>
+                  <th>{{ 'ordenes.fecha' | transloco }}</th>
+                  <th>{{ 'ordenes.motivo' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (transicion of transiciones(); track transicion.numero) {
+                  <tr>
+                    <td>{{ transicion.numero }}</td>
+                    <td>
+                      @if (transicion.estadoAnterior) {
+                        <aud-insignia-estado-orden [estado]="transicion.estadoAnterior" />
+                      } @else {
+                        <span class="texto-suave">—</span>
+                      }
+                    </td>
+                    <td>
+                      <aud-insignia-estado-orden [estado]="transicion.estadoNuevo" />
+                    </td>
+                    <td>
+                      <span>{{ transicion.actor }}</span>
+                      @if (transicion.actorId) {
+                        <span class="texto-suave"> · {{ transicion.actorId }}</span>
+                      }
+                    </td>
+                    <td class="texto-suave">{{ transicion.ocurridaEn | date: 'medium' }}</td>
+                    <td>{{ transicion.motivo || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       </section>
     }
   `,
@@ -236,34 +324,9 @@ const FILTROS_INICIALES: Filtros = {
     .encabezado p {
       margin: 4px 0 0;
     }
-    .pestanas {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border-default);
-    }
-    .pestana {
-      padding: 10px 18px;
-      margin-bottom: -1px;
-      border: none;
-      border-bottom: 2px solid transparent;
-      background: transparent;
-      color: var(--texto-suave);
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .pestana:hover {
-      color: var(--texto);
-    }
-    .pestana.activa {
-      border-bottom-color: var(--color-mint);
-      color: var(--color-mint);
-      text-shadow: 0 0 18px var(--glow-green);
-    }
     .filtros {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 12px;
       align-items: end;
       margin-bottom: 16px;
@@ -289,6 +352,12 @@ const FILTROS_INICIALES: Filtros = {
       border-color: var(--border-active);
       box-shadow: 0 0 0 3px var(--glow-green);
     }
+    .acciones-filtros {
+      display: flex;
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+      gap: 8px;
+    }
     .tabla-contenedor {
       overflow-x: auto;
       background: rgb(17 37 31 / 52%);
@@ -306,6 +375,9 @@ const FILTROS_INICIALES: Filtros = {
     .tabla-ordenes td {
       white-space: nowrap;
     }
+    .tabla-ordenes tr.seleccionada td {
+      background: rgb(52 211 153 / 10%);
+    }
     .tabla-ordenes th.num,
     .tabla-ordenes td.num {
       text-align: right;
@@ -320,15 +392,21 @@ const FILTROS_INICIALES: Filtros = {
     .acciones-col {
       text-align: right;
     }
+    .boton-enlace,
     .boton-cancelar {
       border: none;
       background: transparent;
-      color: var(--negativo);
+      color: var(--primario);
       font: inherit;
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
     }
+    .boton-cancelar {
+      margin-left: 10px;
+      color: var(--negativo);
+    }
+    .boton-enlace:hover,
     .boton-cancelar:hover {
       text-decoration: underline;
     }
@@ -347,6 +425,7 @@ const FILTROS_INICIALES: Filtros = {
     }
     .controles {
       display: flex;
+      align-items: center;
       gap: 8px;
     }
     .boton:disabled {
@@ -362,98 +441,249 @@ const FILTROS_INICIALES: Filtros = {
     .estado-vacio p {
       margin: 8px 0 0;
     }
-    @media (max-width: 900px) {
-      .filtros {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .filtros .boton {
-        grid-column: 1 / -1;
-      }
+    .estado-vacio .boton {
+      margin-top: 14px;
+    }
+    .historial-estados {
+      margin-top: 20px;
+    }
+    .cabecera-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .cabecera-panel h2 {
+      margin: 0;
+    }
+    .cabecera-panel p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+    }
+    .tabla-estados th,
+    .tabla-estados td {
+      vertical-align: top;
+    }
+    .tabla-estados td:last-child {
+      white-space: normal;
+      min-width: 180px;
     }
     @media (max-width: 560px) {
-      .filtros {
-        grid-template-columns: 1fr;
+      .acciones-filtros {
+        flex-direction: column-reverse;
+      }
+      .acciones-filtros .boton {
+        width: 100%;
       }
     }
   `,
 })
 export class Ordenes {
-  private readonly transloco = inject(TranslocoService);
-  protected readonly pestana = signal<Pestana>('activas');
   private readonly api = inject(OrdenesApi);
-  protected readonly ordenes = signal<OrdenFila[]>([]);
-  protected readonly activas = computed(() => this.ordenes().filter((o) => !o.final).length);
-  protected readonly estado = signal(FILTROS_INICIALES.estado);
-  protected readonly activoFiltro = signal(FILTROS_INICIALES.activo);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
+
+  protected readonly estados = ESTADOS_ORDEN;
+  protected readonly tipos = TIPOS;
+  protected readonly lados = LADOS;
+
+  protected readonly estado = signal<FiltroEstado>(FILTROS_INICIALES.estado);
+  protected readonly tickerFiltro = signal(FILTROS_INICIALES.ticker);
+  protected readonly tipo = signal<FiltroTipo>(FILTROS_INICIALES.tipo);
+  protected readonly lado = signal<FiltroLado>(FILTROS_INICIALES.lado);
   protected readonly desde = signal(FILTROS_INICIALES.desde);
   protected readonly hasta = signal(FILTROS_INICIALES.hasta);
-  protected readonly aplicados = signal(FILTROS_INICIALES);
-  protected readonly mensaje = signal('');
 
-  protected readonly estados = computed(() => [
-    'ordenes.todos',
-    ...Array.from(new Set(this.ordenes().map((o) => o.estado))),
-  ]);
-  protected readonly activos = computed(() => [
-    'ordenes.todos',
-    ...Array.from(new Set(this.ordenes().map((o) => o.ticker))),
-  ]);
+  private readonly aplicados = signal<Filtros>(FILTROS_INICIALES);
+  protected readonly paginaActual = signal(0);
+  private readonly tamanoPagina = signal(TAMANO_PAGINA);
+  private readonly resultado = signal<PaginaOrdenes | null>(null);
+
+  protected readonly cargando = signal(true);
+  protected readonly error = signal(false);
+  protected readonly errorDetalle = signal('');
+  protected readonly mensaje = signal('');
+  protected readonly mensajeError = signal(false);
+
+  protected readonly ordenes = computed(() => this.resultado()?.content ?? []);
+  protected readonly totalElementos = computed(() => this.resultado()?.totalElements ?? 0);
+  protected readonly totalPaginas = computed(() => this.resultado()?.totalPages ?? 0);
+  protected readonly inicioRango = computed(() =>
+    this.totalElementos() === 0 ? 0 : this.paginaActual() * this.tamanoPagina() + 1,
+  );
+  protected readonly finRango = computed(() =>
+    Math.min((this.paginaActual() + 1) * this.tamanoPagina(), this.totalElementos()),
+  );
+  protected readonly hayAnterior = computed(() => this.paginaActual() > 0);
+  protected readonly haySiguiente = computed(() => this.paginaActual() + 1 < this.totalPaginas());
+
+  protected readonly seleccionada = signal<Orden | null>(null);
+  protected readonly transiciones = signal<TransicionOrden[]>([]);
+  protected readonly cargandoEstados = signal(false);
+  protected readonly errorEstados = signal(false);
+
+  private readonly pedirEstados = new Subject<string>();
 
   constructor() {
+    this.pedirEstados
+      .pipe(
+        tap(() => {
+          this.cargandoEstados.set(true);
+          this.errorEstados.set(false);
+          this.transiciones.set([]);
+        }),
+        switchMap((id) =>
+          this.api.estados(id).pipe(
+            map((historial) => [...historial.estados].sort((a, b) => a.numero - b.numero)),
+            catchError(() => {
+              this.errorEstados.set(true);
+              return of([] as TransicionOrden[]);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((historial) => {
+        this.cargandoEstados.set(false);
+        if (this.seleccionada()) {
+          this.transiciones.set(historial);
+        }
+      });
+
     this.cargar();
   }
 
-  /** GET /api/ordenes (ms04): las del usuario, de la más reciente a la más vieja. */
-  private cargar(): void {
+  /** GET /api/ordenes (ms04) con los filtros aplicados y la página actual. */
+  protected cargar(): void {
+    const filtros = this.aplicados();
+    this.cargando.set(true);
+    this.error.set(false);
+    this.errorDetalle.set('');
     this.api
-      .historial()
-      .pipe(takeUntilDestroyed())
+      .historial({
+        estado: filtros.estado || null,
+        ticker: filtros.ticker || null,
+        tipoOrden: filtros.tipo || null,
+        lado: filtros.lado || null,
+        desde: aInstante(filtros.desde, false),
+        hasta: aInstante(filtros.hasta, true),
+        page: this.paginaActual(),
+        size: this.tamanoPagina(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (lista) => this.ordenes.set(lista.map(aFila)),
-        error: (e: unknown) => this.mensaje.set(detalleError(e) ?? 'ordenes.errorCarga'),
+        next: (pagina) => {
+          this.resultado.set(pagina);
+          this.cargando.set(false);
+        },
+        error: (e: unknown) => {
+          this.error.set(true);
+          this.errorDetalle.set(detalleError(e) ?? '');
+          this.cargando.set(false);
+        },
       });
   }
-
-  protected readonly ordenesFiltradas = computed(() => {
-    const filtros = this.aplicados();
-    const historial = this.pestana() === 'historial';
-    return this.ordenes().filter((orden) => {
-      if (orden.final !== historial) {
-        return false;
-      }
-      if (filtros.estado !== 'ordenes.todos' && orden.estado !== filtros.estado) {
-        return false;
-      }
-      if (filtros.activo !== 'ordenes.todos' && orden.ticker !== filtros.activo) {
-        return false;
-      }
-      const dia = orden.fechaIso.slice(0, 10);
-      return (!filtros.desde || dia >= filtros.desde) && (!filtros.hasta || dia <= filtros.hasta);
-    });
-  });
 
   protected aplicar(): void {
     this.aplicados.set({
       estado: this.estado(),
-      activo: this.activoFiltro(),
+      ticker: this.tickerFiltro(),
+      tipo: this.tipo(),
+      lado: this.lado(),
       desde: this.desde(),
       hasta: this.hasta(),
     });
+    this.paginaActual.set(0);
+    this.limpiarSeleccion();
     this.mensaje.set('');
+    this.cargar();
+  }
+
+  protected limpiar(): void {
+    this.estado.set(FILTROS_INICIALES.estado);
+    this.tickerFiltro.set(FILTROS_INICIALES.ticker);
+    this.tipo.set(FILTROS_INICIALES.tipo);
+    this.lado.set(FILTROS_INICIALES.lado);
+    this.desde.set(FILTROS_INICIALES.desde);
+    this.hasta.set(FILTROS_INICIALES.hasta);
+    this.aplicados.set(FILTROS_INICIALES);
+    this.paginaActual.set(0);
+    this.limpiarSeleccion();
+    this.mensaje.set('');
+    this.cargar();
+  }
+
+  protected recargar(): void {
+    this.cargar();
+  }
+
+  protected irA(pagina: number): void {
+    const total = this.totalPaginas();
+    if (pagina < 0 || (total > 0 && pagina >= total)) {
+      return;
+    }
+    this.paginaActual.set(pagina);
+    this.limpiarSeleccion();
+    this.cargar();
+  }
+
+  /** Selecciona una fila y consulta GET /api/ordenes/{id}/estados. */
+  protected seleccionar(orden: Orden): void {
+    if (this.seleccionada()?.id === orden.id) {
+      this.limpiarSeleccion();
+      return;
+    }
+    this.seleccionada.set(orden);
+    this.pedirEstados.next(orden.id);
+  }
+
+  protected reintentarEstados(): void {
+    const orden = this.seleccionada();
+    if (orden) {
+      this.pedirEstados.next(orden.id);
+    }
+  }
+
+  private limpiarSeleccion(): void {
+    this.seleccionada.set(null);
+    this.transiciones.set([]);
+    this.cargandoEstados.set(false);
+    this.errorEstados.set(false);
   }
 
   /** POST /api/ordenes/{id}/cancelar: solo antes de llegar al broker. */
-  protected cancelar(orden: OrdenFila): void {
-    this.api.cancelar(orden.id).subscribe({
-      next: (o) => {
-        this.ordenes.update((lista) => lista.map((x) => (x.id === o.id ? aFila(o) : x)));
-        this.mensaje.set(this.transloco.translate('ordenes.cancelada', { ticker: orden.ticker }));
-      },
-      error: (e: unknown) => this.mensaje.set(detalleError(e) ?? 'ordenes.errorCarga'),
-    });
+  protected cancelar(orden: Orden): void {
+    this.api
+      .cancelar(orden.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (actualizada) => {
+          this.resultado.update((pagina) =>
+            pagina
+              ? {
+                  ...pagina,
+                  content: pagina.content.map((o) => (o.id === actualizada.id ? actualizada : o)),
+                }
+              : pagina,
+          );
+          if (this.seleccionada()?.id === actualizada.id) {
+            this.seleccionada.set(actualizada);
+          }
+          this.mensajeError.set(false);
+          this.mensaje.set(
+            this.transloco.translate('ordenes.cancelada', { ticker: actualizada.ticker }),
+          );
+        },
+        error: (e: unknown) => {
+          this.mensajeError.set(true);
+          this.mensaje.set(detalleError(e) ?? this.transloco.translate('ordenes.errorCarga'));
+        },
+      });
   }
 
-  protected claseEstado(tono: Tono): string {
-    return tono === 'neutro' ? '' : `pastilla--${tono}`;
+  protected claveLado(lado: Lado): 'Compra' | 'Venta' {
+    return lado === 'COMPRA' ? 'Compra' : 'Venta';
   }
 }

@@ -46,13 +46,35 @@ describe('trading (ms04 y ms06)', () => {
   it('consulta, sigue y cancela órdenes', () => {
     const api = TestBed.inject(OrdenesApi);
     const vistos: unknown[] = [];
-    api.historial().subscribe((l) => vistos.push(l));
+    api
+      .historial({
+        estado: 'PENDIENTE',
+        ticker: ' aafl ',
+        tipoOrden: 'LIMIT',
+        lado: 'COMPRA',
+        desde: '2026-11-01T00:00:00Z',
+        hasta: '2026-11-30T23:59:59Z',
+        page: 2,
+        size: 10,
+      })
+      .subscribe((p) => vistos.push(p));
     api.detalle('o 1').subscribe((o) => vistos.push(o));
     api.estados('o-1').subscribe((e) => vistos.push(e));
     api.cancelar('o-1').subscribe((o) => vistos.push(o));
     backend
-      .expectOne((r) => r.url === '/api/ordenes' && r.params.get('tamano') === '100')
-      .flush([]);
+      .expectOne(
+        (r) =>
+          r.url === '/api/ordenes' &&
+          r.params.get('estado') === 'PENDIENTE' &&
+          r.params.get('ticker') === 'AAFL' &&
+          r.params.get('tipoOrden') === 'LIMIT' &&
+          r.params.get('lado') === 'COMPRA' &&
+          r.params.get('desde') === '2026-11-01T00:00:00Z' &&
+          r.params.get('hasta') === '2026-11-30T23:59:59Z' &&
+          r.params.get('page') === '2' &&
+          r.params.get('size') === '10',
+      )
+      .flush({ content: [], page: 2, size: 10, totalElements: 0, totalPages: 0 });
     backend.expectOne('/api/ordenes/o%201').flush({ id: 'o 1' });
     backend.expectOne('/api/ordenes/o-1/estados').flush({ ordenId: 'o-1', estados: [] });
     const cancelar = backend.expectOne('/api/ordenes/o-1/cancelar');

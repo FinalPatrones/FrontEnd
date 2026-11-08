@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { EstadoOrden } from './modelos';
@@ -10,6 +10,9 @@ import { EstadoOrden } from './modelos';
 
 export type Lado = 'COMPRA' | 'VENTA';
 export type TipoOrdenApi = 'MARKET' | 'LIMIT';
+/** Tipos que puede tener una orden ya registrada en ms04. */
+export type TipoOrdenRegistrada = TipoOrdenApi | 'STOP_LOSS' | 'TAKE_PROFIT';
+export type ActorOrden = 'USUARIO' | 'SISTEMA' | 'MS01' | 'MS02' | 'MS05' | 'MS06' | 'MS12';
 
 export interface SolicitudOrden {
   ticker: string;
@@ -49,8 +52,8 @@ export interface Orden {
   ticker: string;
   mercadoCodigo: string;
   lado: Lado;
-  tipo: TipoOrdenApi;
-  vigencia: string;
+  tipo: TipoOrdenRegistrada;
+  vigencia: string | null;
   cantidad: number;
   precioLimite: number | null;
   estado: EstadoOrden;
@@ -69,9 +72,32 @@ export interface TransicionOrden {
   numero: number;
   estadoAnterior: EstadoOrden | null;
   estadoNuevo: EstadoOrden;
-  actor: string;
-  motivo: string;
+  actor: ActorOrden;
+  actorId: string | null;
+  motivo: string | null;
   ocurridaEn: string;
+}
+
+/** Filtros y paginación de GET /api/ordenes (ms04). */
+export interface FiltrosOrdenes {
+  estado?: EstadoOrden | null;
+  ticker?: string | null;
+  tipoOrden?: TipoOrdenRegistrada | null;
+  lado?: Lado | null;
+  /** Instantes ISO 8601 (se envían tal cual al backend). */
+  desde?: string | null;
+  hasta?: string | null;
+  page?: number;
+  size?: number;
+}
+
+/** Respuesta paginada del historial de órdenes de ms04. */
+export interface PaginaOrdenes {
+  content: Orden[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }
 
 export interface Saldo {
@@ -185,8 +211,30 @@ export class OrdenesApi {
     });
   }
 
-  historial(): Observable<Orden[]> {
-    return this.http.get<Orden[]>('/api/ordenes', { params: { tamano: 100 } });
+  /** GET /api/ordenes: historial paginado con filtros del backend. */
+  historial(filtros: FiltrosOrdenes = {}): Observable<PaginaOrdenes> {
+    let params = new HttpParams()
+      .set('page', String(filtros.page ?? 0))
+      .set('size', String(filtros.size ?? 20));
+    if (filtros.estado) {
+      params = params.set('estado', filtros.estado);
+    }
+    if (filtros.ticker?.trim()) {
+      params = params.set('ticker', filtros.ticker.trim().toUpperCase());
+    }
+    if (filtros.tipoOrden) {
+      params = params.set('tipoOrden', filtros.tipoOrden);
+    }
+    if (filtros.lado) {
+      params = params.set('lado', filtros.lado);
+    }
+    if (filtros.desde) {
+      params = params.set('desde', filtros.desde);
+    }
+    if (filtros.hasta) {
+      params = params.set('hasta', filtros.hasta);
+    }
+    return this.http.get<PaginaOrdenes>('/api/ordenes', { params });
   }
 
   detalle(id: string): Observable<Orden> {
