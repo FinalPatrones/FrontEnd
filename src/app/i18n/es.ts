@@ -719,6 +719,9 @@ export const ES = {
     confirmarOrden: 'Confirmar orden',
   },
   ordenDetalle: {
+    enCola:
+      'La orden espera en cola la apertura del mercado y ya tiene apartado su saldo o sus acciones.',
+    vence: 'Si no sale de la cola, vence el {{ fecha }} y se le devuelve lo apartado.',
     historial: 'Historial de estados',
     cargando: 'Cargando la orden…',
     error: 'No se encontró la orden.',
@@ -1008,6 +1011,18 @@ export const ES = {
     okVisualizacion: 'Se guardó la configuración de visualización de su portafolio.',
   },
   operar: {
+    capacidad: {
+      compra: 'Puede comprar hasta {{ n }} acciones de {{ ticker }}',
+      compraDetalle:
+        '{{ monto }} de su saldo disponible de {{ saldo }}, con la comisión ({{ comision }} %) y el margen de {{ margen }} % por el cambio de precio entre la compra y la ejecución.',
+      compraDetalleLimite:
+        '{{ monto }} de su saldo disponible de {{ saldo }}, con la comisión ({{ comision }} %) al precio límite.',
+      venta: 'Puede vender hasta {{ n }} acciones de {{ ticker }}',
+      ventaDetalle: 'Las acciones apartadas en otras órdenes no cuentan.',
+      apartado:
+        'Tiene {{ monto }} apartados en órdenes en cola o en curso. Una orden en cola vence a medianoche tras 2 días hábiles y devuelve lo apartado.',
+      usar: 'Usar máximo',
+    },
     validaciones: {
       saldo:
         'Saldo insuficiente: su saldo es inferior en USD {{ faltante }} (incluida la comisión).',

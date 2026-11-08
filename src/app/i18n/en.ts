@@ -713,6 +713,10 @@ export const EN: Traduccion = {
     confirmarOrden: 'Confirm order',
   },
   ordenDetalle: {
+    enCola:
+      'The order is queued until the market opens and its balance or shares are already set aside.',
+    vence:
+      'If it does not leave the queue, it expires on {{ fecha }} and what was set aside is returned.',
     historial: 'Status history',
     cargando: 'Loading the order…',
     error: 'The order was not found.',
@@ -1001,6 +1005,18 @@ export const EN: Traduccion = {
     okVisualizacion: 'We saved how to view your portfolio.',
   },
   operar: {
+    capacidad: {
+      compra: 'You can buy up to {{ n }} shares of {{ ticker }}',
+      compraDetalle:
+        '{{ monto }} of your available balance of {{ saldo }}, including the fee ({{ comision }} %) and a {{ margen }} % margin for the price change between the order and its execution.',
+      compraDetalleLimite:
+        '{{ monto }} of your available balance of {{ saldo }}, including the fee ({{ comision }} %) at the limit price.',
+      venta: 'You can sell up to {{ n }} shares of {{ ticker }}',
+      ventaDetalle: 'Shares set aside in other orders are not counted.',
+      apartado:
+        'You have {{ monto }} set aside in queued or active orders. A queued order expires at midnight after 2 business days and returns what was set aside.',
+      usar: 'Use maximum',
+    },
     validaciones: {
       saldo: 'Insufficient balance: you are USD {{ faltante }} short (including the fee).',
       disponibles: 'You cannot sell more shares than you have available ({{ n }}).',

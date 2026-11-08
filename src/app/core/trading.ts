@@ -46,6 +46,24 @@ export interface Previsualizacion {
   avisos: string[];
 }
 
+/**
+ * GET /api/ordenes/capacidad (ms04): acciones enteras que alcanza a comprar con el saldo
+ * disponible (comisión vigente y margen a mercado incluidos) y acciones libres para vender.
+ */
+export interface Capacidad {
+  ticker: string;
+  mercadoCodigo: string;
+  tipo: TipoOrdenApi;
+  precio: number;
+  porcentajeComision: number;
+  /** Margen por cambio de precio en %, solo a mercado (0 en LIMIT). */
+  margenPct: number;
+  saldoDisponible: number;
+  maximoCompra: number;
+  montoMaximoCompra: number;
+  maximoVenta: number;
+}
+
 /** Orden de ms04 con lo ejecutado. */
 export interface Orden {
   id: string;
@@ -64,6 +82,8 @@ export interface Orden {
   precioPromedio: number | null;
   encolada: boolean;
   liberarEn: string | null;
+  /** Solo en órdenes en cola: si a esta hora no salió de la cola, vence (2 días hábiles). */
+  expiraEn: string | null;
   creadaEn: string;
   actualizadaEn: string;
 }
@@ -203,6 +223,18 @@ export class OrdenesApi {
 
   previsualizar(solicitud: SolicitudOrden): Observable<Previsualizacion> {
     return this.http.post<Previsualizacion>('/api/ordenes/previsualizar', solicitud);
+  }
+
+  capacidad(
+    ticker: string,
+    tipo: TipoOrdenApi,
+    precioLimite?: number | null,
+  ): Observable<Capacidad> {
+    let params = new HttpParams().set('ticker', ticker).set('tipo', tipo);
+    if (tipo === 'LIMIT' && precioLimite) {
+      params = params.set('precioLimite', String(precioLimite));
+    }
+    return this.http.get<Capacidad>('/api/ordenes/capacidad', { params });
   }
 
   crear(solicitud: SolicitudOrden, clave: string): Observable<Orden> {

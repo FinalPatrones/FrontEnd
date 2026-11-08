@@ -65,6 +65,15 @@ const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FAL
           }
         </ol>
 
+        @if (o.encolada && o.estado === 'PENDIENTE') {
+          <div class="aviso aviso--info en-cola" role="note">
+            {{ 'ordenDetalle.enCola' | transloco }}
+            @if (o.expiraEn) {
+              {{ 'ordenDetalle.vence' | transloco: { fecha: (o.expiraEn | date: 'medium') } }}
+            }
+          </div>
+        }
+
         @if (o.motivo) {
           <div class="resultado">
             <span class="icono-resultado" aria-hidden="true">{{
@@ -132,6 +141,13 @@ const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FAL
     }
   `,
   styles: `
+    .en-cola {
+      margin: 0 0 16px;
+      border-left-color: var(--info);
+      background: var(--info-fondo);
+      color: var(--texto);
+      font-weight: 400;
+    }
     .encabezado {
       display: flex;
       justify-content: space-between;
