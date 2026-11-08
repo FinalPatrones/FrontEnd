@@ -106,11 +106,21 @@ const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FAL
         <ol class="historial">
           @for (t of transiciones(); track t.numero) {
             <li>
+              @if (t.estadoAnterior) {
+                <span class="texto-suave"
+                  >{{ 'estadoOrden.' + t.estadoAnterior + '.texto' | transloco }} →</span
+                >
+              }
               <strong>{{ 'estadoOrden.' + t.estadoNuevo + '.texto' | transloco }}</strong>
               <span class="texto-suave">
-                · {{ t.ocurridaEn | date: 'mediumTime' }} · {{ t.actor }}</span
-              >
-              <div class="texto-suave">{{ t.motivo }}</div>
+                · {{ t.ocurridaEn | date: 'mediumTime' }} · {{ t.actor }}
+                @if (t.actorId) {
+                  · {{ t.actorId }}
+                }
+              </span>
+              @if (t.motivo) {
+                <div class="texto-suave">{{ t.motivo }}</div>
+              }
             </li>
           }
         </ol>
@@ -355,7 +365,9 @@ export class OrdenDetalle {
       .subscribe({
         next: (o) => {
           this.orden.set(o);
-          this.api.estados(o.id).subscribe({ next: (h) => this.transiciones.set(h.estados) });
+          this.api.estados(o.id).subscribe({
+            next: (h) => this.transiciones.set([...h.estados].sort((a, b) => a.numero - b.numero)),
+          });
         },
         error: () => this.error.set(true),
       });
