@@ -36,39 +36,111 @@ describe('PyG, comisiones e integraciones (UI-INV-15, UI-ADM-04, UI-ADM-08)', ()
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No se pudo consultar');
   });
 
-  it('lista y cambia los parámetros de comisión', async () => {
+  async function comisiones() {
     const fixture = TestBed.createComponent(ComisionesAdmin);
     backend.expectOne('/api/admin/comisiones/parametros').flush({
       comisiones: [{ mercadoCodigo: '*', porcentaje: 2, vigenteDesde: '2026-01-01T00:00:00Z' }],
       pctAccionesUd: 60,
       pctComisionista: 40,
     });
+    const mercado = (codigo: string, nombre: string) => ({
+      codigo,
+      nombre,
+      zonaHoraria: 'America/New_York',
+      moneda: 'USD',
+      estado: 'abierto',
+      apertura: '09:30:00',
+      cierre: '16:00:00',
+      proximaApertura: null,
+      proximoCierre: null,
+    });
+    backend
+      .expectOne('/api/mercados')
+      .flush([mercado('NYSE', 'New York Stock Exchange'), mercado('NASDAQ', 'Nasdaq')]);
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Por defecto (*)');
-    expect(el.textContent).toContain('60 % Acciones UD');
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  const botonCon = (el: HTMLElement, texto: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.includes(texto),
+    )!;
+
+  it('lista los mercados con su comisión y cambia la de todos los mercados', async () => {
+    const { fixture, el } = await comisiones();
+    expect(el.textContent).toContain('Todos los mercados');
+    expect(el.textContent).toContain('NYSE');
+    expect(el.textContent).toContain('usa el de todos los mercados');
+    expect(el.textContent).toContain('se cobrarían USD 20.00');
 
     const porcentaje = el.querySelector<HTMLInputElement>('#porcentaje')!;
     porcentaje.value = '1.5';
     porcentaje.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('.boton--primario')!.click();
+    expect(el.textContent).toContain('se cobrarían USD 15.00');
+    botonCon(el, 'Guardar comisión').click();
     const put = backend.expectOne('/api/admin/comisiones/parametros');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body).toEqual({ mercadoCodigo: '*', porcentaje: 1.5, pctAccionesUd: null });
-    put.flush({ comisiones: [], pctAccionesUd: 60, pctComisionista: 40 });
+    put.flush({
+      comisiones: [{ mercadoCodigo: '*', porcentaje: 1.5, vigenteDesde: '2026-11-08T00:00:00Z' }],
+      pctAccionesUd: 60,
+      pctComisionista: 40,
+    });
     await fixture.whenStable();
     expect(el.textContent).toContain('Parámetros actualizados');
+  });
 
-    el.querySelector<HTMLButtonElement>('.boton--primario')!.click();
-    backend
-      .expectOne('/api/admin/comisiones/parametros')
-      .flush(
-        { detail: 'El porcentaje de comisión debe estar entre 0 y 10' },
-        { status: 422, statusText: 'x' },
-      );
+  it('fija la comisión de un mercado concreto y muestra el error de ms06', async () => {
+    const { fixture, el } = await comisiones();
+    botonCon(el, 'NASDAQ').click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Nuevo porcentaje · NASDAQ');
+    const porcentaje = el.querySelector<HTMLInputElement>('#porcentaje')!;
+    expect(porcentaje.value).toBe('2');
+
+    porcentaje.value = '12';
+    porcentaje.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(botonCon(el, 'Guardar comisión').disabled).toBe(true);
+
+    porcentaje.value = '3';
+    porcentaje.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    botonCon(el, 'Guardar comisión').click();
+    const put = backend.expectOne('/api/admin/comisiones/parametros');
+    expect(put.request.body).toEqual({
+      mercadoCodigo: 'NASDAQ',
+      porcentaje: 3,
+      pctAccionesUd: null,
+    });
+    put.flush(
+      { detail: 'El porcentaje de comisión debe estar entre 0 y 10' },
+      { status: 422, statusText: 'x' },
+    );
     await fixture.whenStable();
     expect(el.textContent).toContain('entre 0 y 10');
+  });
+
+  it('el reparto con el comisionista siempre suma 100 % y se guarda solo', async () => {
+    const { fixture, el } = await comisiones();
+    expect(el.textContent).toContain('60 %');
+    expect(el.textContent).toContain('40 %');
+    expect(botonCon(el, 'Guardar reparto').disabled).toBe(true);
+
+    const deslizador = el.querySelector<HTMLInputElement>('#ud')!;
+    deslizador.value = '70';
+    deslizador.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(el.textContent).toContain('30 %');
+    expect(el.textContent).toContain('USD 14.00 para Acciones UD y USD 6.00');
+
+    botonCon(el, 'Guardar reparto').click();
+    const put = backend.expectOne('/api/admin/comisiones/parametros');
+    expect(put.request.body).toEqual({ mercadoCodigo: null, porcentaje: null, pctAccionesUd: 70 });
+    put.flush({ comisiones: [], pctAccionesUd: 70, pctComisionista: 30 });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Parámetros actualizados');
   });
 
   it('muestra el estado de Alpaca sin credenciales', async () => {

@@ -404,6 +404,7 @@ export const ES = {
     },
   },
   mfa: {
+    automatico: 'Se verifica solo al completar los 6 dígitos.',
     titulo: 'Verifique su identidad',
     enviamosPor: 'Le enviamos un código por',
     vence: 'Vence en {{ tiempo }}.',
@@ -910,17 +911,28 @@ export const ES = {
   comisionesAdmin: {
     titulo: 'Parámetros de comisión',
     subtitulo:
-      'Porcentaje por mercado y división con el comisionista. Los cambios rigen desde ahora.',
+      'Lo que cobra Acciones UD por cada operación y cómo se reparte con el comisionista. Los cambios rigen desde ahora; lo ya cobrado no cambia.',
+    cargando: 'Cargando parámetros…',
     mercado: 'Mercado',
-    porcentaje: 'Porcentaje',
-    vigente: 'Vigente desde',
-    porDefecto: 'Por defecto (*)',
-    division: 'Con comisionista: {{ ud }} % Acciones UD y {{ comisionista }} % comisionista.',
-    cambiar: 'Cambiar parámetros',
-    mercadoCampo: 'Mercado (vacío o * = por defecto)',
-    porcentajeCampo: 'Porcentaje de comisión (0 a 10)',
-    udCampo: 'Parte de Acciones UD con comisionista (%)',
-    guardar: 'Guardar',
+    comisionTitulo: 'Comisión por operación',
+    comisionAyuda:
+      'Elija un mercado y escriba el porcentaje que se cobra sobre el valor de cada compra o venta.',
+    todos: 'Todos los mercados',
+    todosAyuda: 'Se usa en los mercados sin porcentaje propio',
+    desde: 'desde {{ fecha }}',
+    heredado: 'usa el de todos los mercados',
+    nuevoPorcentaje: 'Nuevo porcentaje · {{ mercado }}',
+    rangoComision: 'Entre 0 % y 10 %.',
+    ejemploComision: 'En una operación de USD {{ monto }} se cobrarían USD {{ comision }}.',
+    guardarComision: 'Guardar comisión ({{ mercado }})',
+    repartoTitulo: 'Reparto con el comisionista',
+    repartoAyuda:
+      'Solo aplica cuando la operación la hace un comisionista. Mueva el control: las dos partes siempre suman 100 %.',
+    comisionista: 'Comisionista',
+    udCampo: 'Parte de Acciones UD (%)',
+    ejemploReparto:
+      'De una comisión de USD {{ comision }}: USD {{ ud }} para Acciones UD y USD {{ comisionista }} para el comisionista.',
+    guardarReparto: 'Guardar reparto',
     guardado: 'Parámetros actualizados.',
     errorCarga: 'No se pudieron cargar los parámetros.',
     errorGuardar: 'No se pudieron guardar los parámetros.',
@@ -1066,6 +1078,8 @@ export const ES = {
     CONSUMO: 'Consumo',
   },
   mercados: {
+    soloConsulta:
+      'Vista de consulta: horarios, estado, acciones habilitadas y calendario de ms02. La edición de horarios, feriados y acciones llegará cuando ms02 publique sus endpoints de administración.',
     titulo: 'Mercados',
     subtitulo: 'Catálogo de acciones de NYSE y NASDAQ',
     cargandoMercados: 'Cargando mercados…',

@@ -1,7 +1,17 @@
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { CodigoOtp } from '../../compartido/codigo-otp';
 import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, duracionEspera, errorDeAutenticacion } from '../../core/autenticacion';
 import { CANAL_POR_DEFECTO, NOMBRE_CANAL, preposicionDestino } from '../../core/canales';
@@ -18,7 +28,7 @@ const ESPERA_REENVIO_MS = 60_000;
  */
 @Component({
   selector: 'aud-mfa',
-  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar],
+  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar, CodigoOtp],
   template: `
     <div class="logo-centro">
       <img
@@ -57,19 +67,16 @@ const ESPERA_REENVIO_MS = 60_000;
         </a>
       } @else {
         <form (ngSubmit)="verificar()">
-          <label>
-            <span class="etiqueta">{{ 'mfa.codigo' | transloco }}</span>
-            <input
-              name="codigo"
-              [(ngModel)]="codigo"
-              required
-              inputmode="numeric"
-              pattern="[0-9]{6}"
-              maxlength="6"
-              autocomplete="one-time-code"
-              placeholder="000000"
-            />
-          </label>
+          <span class="etiqueta">{{ 'mfa.codigo' | transloco }}</span>
+          <aud-codigo-otp
+            [valor]="codigo()"
+            (valorChange)="alCambiarCodigo($event)"
+            (completo)="verificar()"
+            [etiqueta]="'mfa.codigo' | transloco"
+            [deshabilitado]="enviando()"
+            [invalido]="codigoErroneo()"
+          />
+          <p class="texto-suave ayuda-codigo">{{ 'mfa.automatico' | transloco }}</p>
           <button
             class="boton boton--primario"
             type="submit"
@@ -92,6 +99,11 @@ const ESPERA_REENVIO_MS = 60_000;
     </section>
   `,
   styles: `
+    .ayuda-codigo {
+      margin: -4px 0 0;
+      text-align: center;
+      font-size: 0.8rem;
+    }
     .enlace {
       padding: 0;
       border: 0;
@@ -122,6 +134,9 @@ export class Mfa implements OnInit, OnDestroy {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly codigo = signal('');
+  /** Marca las casillas en rojo tras un código incorrecto, hasta que se vuelva a escribir. */
+  protected readonly codigoErroneo = signal(false);
+  private readonly campoCodigo = viewChild(CodigoOtp);
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly bloqueado = signal(false);
@@ -159,6 +174,7 @@ export class Mfa implements OnInit, OnDestroy {
     const d = this.autenticacion.desafio()!;
     this.reenvioPermitidoEn.set(d.venceEn - d.expiraEn * 1000 + ESPERA_REENVIO_MS);
     this.intervalo = setInterval(() => this.ahora.set(Date.now()), 1000);
+    setTimeout(() => this.campoCodigo()?.enfocarCampo());
   }
 
   ngOnDestroy(): void {
@@ -192,7 +208,18 @@ export class Mfa implements OnInit, OnDestroy {
     });
   }
 
+  protected alCambiarCodigo(valor: string): void {
+    this.codigo.set(valor);
+    if (valor) {
+      this.codigoErroneo.set(false);
+    }
+  }
+
+  /** Se llama al llenar la sexta casilla o con el botón; nunca dos veces a la vez. */
   protected verificar(): void {
+    if (this.enviando() || !this.codigoValido()) {
+      return;
+    }
     this.enviando.set(true);
     this.error.set(null);
     this.aviso.set(null);
@@ -210,6 +237,9 @@ export class Mfa implements OnInit, OnDestroy {
           this.error.set(
             this.transloco.translate(n === 1 ? 'mfa.incorrecto1' : 'mfa.incorrecto', { n }),
           );
+          this.codigoErroneo.set(true);
+          // Las casillas se habilitan en el siguiente ciclo; ahí se devuelve el foco.
+          setTimeout(() => this.campoCodigo()?.enfocarCampo());
         } else if (problema.estado === 401 || problema.estado === 429) {
           // Código vencido, ya usado o intentos agotados: el desafío no sirve más.
           this.autenticacion.descartarDesafio();
