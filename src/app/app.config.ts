@@ -15,11 +15,13 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
 } from '@angular/router';
 import { routes } from './app.routes';
 import { Autenticacion } from './core/autenticacion';
 import { autorizacion } from './core/autorizacion';
 import { ConfiguracionPublica } from './core/configuracion-publica';
+import { recargarSiFaltaChunk } from './core/recarga-chunks';
 import { erroresHttp } from './core/errores-http';
 import { Idioma, proveerIdioma } from './core/idioma';
 import { Renovacion } from './core/renovacion';
@@ -61,6 +63,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
+      // Tras un despliegue, una pestaña vieja pide chunks que ya no existen: se recarga.
+      withNavigationErrorHandler(recargarSiFaltaChunk),
     ),
     // Títulos de pestaña traducidos (las rutas traen claves).
     { provide: TitleStrategy, useClass: TituloTraducido },

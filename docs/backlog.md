@@ -25,6 +25,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 - [x] 08-nov · MFA: un Enter mientras se verificaba o se navegaba volvía a verificar sin desafío y dejaba la pantalla en "Verificando…"; si el chunk no cargaba, no se recuperaba. Apunte `2026-11-08-mfa-doble-envio.md`.
 
+- [x] 08-nov · Tras un despliegue, una pestaña abierta pedía chunks del build anterior (404) y no navegaba: el router hace una carga completa de la URL, sin bucles. Apunte `2026-11-08-chunks-tras-despliegue.md`.
+
 ## Pendiente
 
 - [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.
@@ -47,3 +49,4 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Extraer de `paginas/inversionista/mercados.ts` la tabla de acciones y las tarjetas de estado a `compartido/` si una tercera pantalla las necesita (cumplimiento, junta).
 - [ ] Operar: reemplazar la validación local de saldo (×1,02 fijo) por `maximoCompra` de la capacidad cuando ms04 esté desplegado con el endpoint.
 - [ ] Probar en el navegador el centro de notificaciones y las estadísticas contra ms08 y ms03 desplegados (varios rangos y ventanas).
+- [ ] Conservar los chunks del build anterior en la imagen del frontend para no depender de la recarga.
