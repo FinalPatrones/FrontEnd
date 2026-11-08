@@ -1341,6 +1341,11 @@ export const ES = {
     volumenMedio: 'Volumen medio',
     nota: 'La volatilidad anual es la diaria × √252. La entropía mide qué tan impredecible es el movimiento diario: 0 = siempre igual, 1 = lo más disperso. Son datos históricos, no una recomendación.',
   },
+  avisos: {
+    titulo: 'Avisos recientes',
+    verTodas: 'Ver todas las notificaciones',
+    cerrar: 'Cerrar aviso',
+  },
   notificaciones: {
     titulo: 'Centro de notificaciones',
     subtitulo: 'Lo que Acciones UD le avisó y por qué canal. Elija qué recibir en',

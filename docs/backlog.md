@@ -21,6 +21,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 - [x] 08-nov · AUD-201 (S5-10b): centro de notificaciones (UI-INV-20) con ms08, contador de avisos en la barra superior y estadísticas del activo (ms03) en el detalle. Apunte `2026-11-08-centro-notificaciones-estadisticas.md`.
 
+- [x] 08-nov · Toast de avisos en vivo por `/ws` (ms13), panel pequeño en la barra que marca todo como leído al abrirse, y cada aviso lleva a su destino (acción, fondos, mercados o perfil). Sin sondeo. Apunte `2026-11-08-toast-y-socket.md`.
+
 ## Pendiente
 
 - [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.
@@ -43,4 +45,3 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Extraer de `paginas/inversionista/mercados.ts` la tabla de acciones y las tarjetas de estado a `compartido/` si una tercera pantalla las necesita (cumplimiento, junta).
 - [ ] Operar: reemplazar la validación local de saldo (×1,02 fijo) por `maximoCompra` de la capacidad cuando ms04 esté desplegado con el endpoint.
 - [ ] Probar en el navegador el centro de notificaciones y las estadísticas contra ms08 y ms03 desplegados (varios rangos y ventanas).
-- [ ] Contador y toasts de avisos en tiempo real por `/ws` (ms13) en lugar del sondeo cada minuto.
