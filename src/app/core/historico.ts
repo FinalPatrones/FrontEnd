@@ -38,6 +38,9 @@ export interface HistoricoApi {
     maximoEn: string;
     variacion: string;
     variacionPct: string;
+    desviacion?: string | null;
+    volatilidadPct?: string | null;
+    entropia?: string | null;
   };
   fuente: string;
   obtenidoEn: string;
@@ -77,10 +80,17 @@ export function aHistorico(h: HistoricoApi): Historico {
     maximoEn: new Date(e.maximoEn),
     variacion: Number(e.variacion),
     variacionPct: Number(e.variacionPct),
+    desviacion: opcional(e.desviacion),
+    volatilidadPct: opcional(e.volatilidadPct),
+    entropia: opcional(e.entropia),
     fuente: h.fuente,
     actualizado: new Date(h.obtenidoEn),
     desactualizado: h.desactualizado,
   };
+}
+
+function opcional(t: string | null | undefined): number | null {
+  return t == null ? null : Number(t);
 }
 
 /** Fecha corta para el eje del gráfico, en hora de Nueva York. */

@@ -92,6 +92,10 @@ export interface Historico {
   maximoEn: Date;
   variacion: number;
   variacionPct: number;
+  /** Desviación de los cierres, volatilidad por barra (%) y entropía normalizada (S5-09); null si no hay. */
+  desviacion: number | null;
+  volatilidadPct: number | null;
+  entropia: number | null;
   fuente: string;
   actualizado: Date;
   desactualizado: boolean;

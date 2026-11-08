@@ -19,6 +19,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [x] 05-nov · UI-INV-03: el detalle usa el histórico real de ms03 (`GET /api/historico/{ticker}?rango=1D|1S|1M|3M|1A`) con un gráfico de línea (CMP-08, `compartido/grafico-historico.ts`) en lugar de velas simuladas: área degradada, verde o roja según el periodo, línea de promedio, puntos de mínimo y máximo, último precio, franja de volumen, cruz con tooltip (cursor y flechas) y tabla con los datos. La página sigue su ticker (antes solo tenía precio si se llegaba desde el dashboard), el aviso de proveedor caído solo sale con el dato desactualizado y rango 6M → 3M.
 - [x] 05-nov · UI-INV-03 sin datos inventados: empresa, mercado y sector salen del catálogo de ms02; posición, órdenes activas y capitalización se muestran con una raya (—) hasta que ms04/ms06 y ms03 las entreguen.
 
+- [x] 08-nov · AUD-201 (S5-10b): centro de notificaciones (UI-INV-20) con ms08, contador de avisos en la barra superior y estadísticas del activo (ms03) en el detalle. Apunte `2026-11-08-centro-notificaciones-estadisticas.md`.
+
 ## Pendiente
 
 - [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.
@@ -40,3 +42,5 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] UI-ADM-03 editable (horario, feriados, restricciones, acciones habilitadas) cuando ms02 tenga `/admin/mercados/*` (S5-07, S6-04); hoy es solo consulta.
 - [ ] Extraer de `paginas/inversionista/mercados.ts` la tabla de acciones y las tarjetas de estado a `compartido/` si una tercera pantalla las necesita (cumplimiento, junta).
 - [ ] Operar: reemplazar la validación local de saldo (×1,02 fijo) por `maximoCompra` de la capacidad cuando ms04 esté desplegado con el endpoint.
+- [ ] Probar en el navegador el centro de notificaciones y las estadísticas contra ms08 y ms03 desplegados (varios rangos y ventanas).
+- [ ] Contador y toasts de avisos en tiempo real por `/ws` (ms13) en lugar del sondeo cada minuto.
