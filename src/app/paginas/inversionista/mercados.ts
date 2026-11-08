@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Idioma } from '../../core/idioma';
@@ -25,6 +25,10 @@ type Codigo = 'NYSE' | 'NASDAQ';
  * UI-INV-02 · Mercados y catálogo de acciones. Combina ms02 (catálogo estático:
  * bolsas, estado y acciones habilitadas) con ms03 (precio, variación, volumen y
  * capitalización, HU-16 CA2). El JWT lo adjunta el interceptor; inf01 lo valida.
+ *
+ * Se reutiliza en /admin/mercados (UI-ADM-03) con `soloConsulta` (dato de la ruta):
+ * sin la columna "Operar", porque /app/operar es solo del inversionista. La edición
+ * de horarios, feriados y acciones queda para cuando ms02 tenga /admin/mercados/*.
  */
 @Component({
   selector: 'aud-mercados-inversionista',
@@ -37,6 +41,9 @@ type Codigo = 'NYSE' | 'NASDAQ';
         <p class="texto-suave">{{ 'mercados.subtitulo' | transloco }}</p>
       </div>
     </div>
+    @if (soloConsulta()) {
+      <div class="aviso aviso--info" role="note">{{ 'mercados.soloConsulta' | transloco }}</div>
+    }
 
     @if (cargandoMercados()) {
       <p class="texto-suave" aria-live="polite">{{ 'mercados.cargandoMercados' | transloco }}</p>
@@ -126,7 +133,9 @@ type Codigo = 'NYSE' | 'NASDAQ';
                 <th class="num">{{ 'mercados.variacion' | transloco }}</th>
                 <th class="num">{{ 'mercados.volumen' | transloco }}</th>
                 <th class="num">{{ 'mercados.capitalizacion' | transloco }}</th>
-                <th></th>
+                @if (!soloConsulta()) {
+                  <th></th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -162,18 +171,20 @@ type Codigo = 'NYSE' | 'NASDAQ';
                   <td class="num texto-suave">
                     {{ formatearCapitalizacion(accion.capitalizacion) }}
                   </td>
-                  <td class="accion">
-                    <a
-                      class="boton boton--primario"
-                      [routerLink]="['/app/operar']"
-                      [queryParams]="{ ticker: accion.ticker, lado: 'compra' }"
-                      >{{ 'mercados.operar' | transloco }}</a
-                    >
-                  </td>
+                  @if (!soloConsulta()) {
+                    <td class="accion">
+                      <a
+                        class="boton boton--primario"
+                        [routerLink]="['/app/operar']"
+                        [queryParams]="{ ticker: accion.ticker, lado: 'compra' }"
+                        >{{ 'mercados.operar' | transloco }}</a
+                      >
+                    </td>
+                  }
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="7" class="texto-suave vacio">
+                  <td [attr.colspan]="soloConsulta() ? 6 : 7" class="texto-suave vacio">
                     {{ 'mercados.sinAcciones' | transloco }}
                   </td>
                 </tr>
@@ -222,6 +233,13 @@ type Codigo = 'NYSE' | 'NASDAQ';
   `,
   styles: [
     `
+      .aviso--info {
+        margin-bottom: 20px;
+        border-left-color: var(--info);
+        background: var(--info-fondo);
+        color: var(--texto);
+        font-weight: 400;
+      }
       .encabezado {
         display: flex;
         justify-content: space-between;
@@ -460,6 +478,11 @@ type Codigo = 'NYSE' | 'NASDAQ';
   ],
 })
 export class MercadosInversionista {
+  /** Vista sin "Operar" para roles que no negocian (administrador). */
+  readonly soloConsulta = input(false);
+  /** Mercado inicial (parámetro :codigo de /admin/mercados/:codigo). */
+  readonly codigo = input<string>();
+
   private readonly catalogo = inject(CatalogoMercados);
   private readonly idioma = inject(Idioma);
   private readonly transloco = inject(TranslocoService);
@@ -527,6 +550,10 @@ export class MercadosInversionista {
           return;
         }
         this.mercados.set(lista);
+        const pedido = this.codigo()?.toUpperCase();
+        if (pedido && lista.some((m) => m.codigo === pedido)) {
+          this.activo.set(pedido as Codigo);
+        }
         if (!lista.some((m) => m.codigo === this.activo()) && lista.length > 0) {
           this.activo.set(lista[0].codigo as Codigo);
         }

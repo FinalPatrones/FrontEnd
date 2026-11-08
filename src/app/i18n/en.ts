@@ -400,6 +400,7 @@ export const EN: Traduccion = {
     },
   },
   mfa: {
+    automatico: 'It is verified automatically once all 6 digits are entered.',
     titulo: "Verify it's you",
     enviamosPor: 'We sent you a code by',
     vence: 'Expires in {{ tiempo }}.',
@@ -903,17 +904,29 @@ export const EN: Traduccion = {
   },
   comisionesAdmin: {
     titulo: 'Fee parameters',
-    subtitulo: 'Percentage per market and split with the broker. Changes apply from now on.',
+    subtitulo:
+      'What Acciones UD charges per trade and how it is split with the broker. Changes apply from now on; fees already charged do not change.',
+    cargando: 'Loading parameters…',
     mercado: 'Market',
-    porcentaje: 'Percentage',
-    vigente: 'Effective from',
-    porDefecto: 'Default (*)',
-    division: 'With a broker: {{ ud }} % Acciones UD and {{ comisionista }} % broker.',
-    cambiar: 'Change parameters',
-    mercadoCampo: 'Market (empty or * = default)',
-    porcentajeCampo: 'Fee percentage (0 to 10)',
-    udCampo: 'Acciones UD share with a broker (%)',
-    guardar: 'Save',
+    comisionTitulo: 'Fee per trade',
+    comisionAyuda:
+      'Pick a market and enter the percentage charged on the value of each buy or sell.',
+    todos: 'All markets',
+    todosAyuda: 'Used by markets without their own percentage',
+    desde: 'since {{ fecha }}',
+    heredado: 'uses the all-markets value',
+    nuevoPorcentaje: 'New percentage · {{ mercado }}',
+    rangoComision: 'Between 0 % and 10 %.',
+    ejemploComision: 'On a USD {{ monto }} trade the fee would be USD {{ comision }}.',
+    guardarComision: 'Save fee ({{ mercado }})',
+    repartoTitulo: 'Split with the broker',
+    repartoAyuda:
+      'Only applies when a broker places the trade. Move the slider: both parts always add up to 100 %.',
+    comisionista: 'Broker',
+    udCampo: 'Acciones UD share (%)',
+    ejemploReparto:
+      'From a USD {{ comision }} fee: USD {{ ud }} for Acciones UD and USD {{ comisionista }} for the broker.',
+    guardarReparto: 'Save split',
     guardado: 'Parameters updated.',
     errorCarga: 'The parameters could not be loaded.',
     errorGuardar: 'The parameters could not be saved.',
@@ -1057,6 +1070,8 @@ export const EN: Traduccion = {
     CONSUMO: 'Consumer',
   },
   mercados: {
+    soloConsulta:
+      'Read-only view: hours, status, enabled stocks and calendar from ms02. Editing hours, holidays and stocks will arrive once ms02 publishes its admin endpoints.',
     titulo: 'Markets',
     subtitulo: 'NYSE and NASDAQ stock catalog',
     cargandoMercados: 'Loading markets…',

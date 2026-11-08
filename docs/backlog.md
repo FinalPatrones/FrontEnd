@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 08-nov · MFA (UI-PUB-06) con el código en 6 casillas (`compartido/codigo-otp.ts`) y envío automático al llenar la sexta; UI-ADM-04 rehecha (lista de mercados con su comisión, ejemplo en USD y reparto con deslizador, cada parte se guarda sola); `/admin/mercados` reutiliza UI-INV-02 en modo consulta. Apunte `2026-11-08-otp-comisiones-mercados-admin.md`.
 - [x] 05-nov · Telegram en UI-INV-23 (vincular, comprobar, desvincular y columna en la matriz) y `TELEGRAM_ACTIVO` como interruptor en tiempo de ejecución por `/config.json`. Apunte `2026-11-05-telegram-activo.md`.
 - [x] 02-nov · **Todo ms01 en el frontend** (rama `feat/frontend/identidad/sesion-perfil-administracion`, sin commit; apunte `2026-11-02-identidad-sesion-perfil-administracion.md`): sesión que sobrevive a la recarga y se renueva con la cookie `ud_refresh` (refresco único por pestaña y serializado entre pestañas), reintento ante 401, logout real con cierre en todas las pestañas, reenvío del MFA, login con inactiva/bloqueo, UI-PUB-07 recuperar contraseña, UI-PUB-04 estado en custodio, UI-INV-22 perfil (nivel e intereses), UI-INV-23 preferencias (notificaciones, operaciones, visualización), UI-INV-25 seguridad, "Mi cuenta" de los roles internos, UI-ADM-02 con datos reales (filtros, paginación, alta, roles con certificación, estado con motivo), premium y estado restringido desde el token. Corrige el layout en celular. 159 pruebas, 93,7 % de líneas; `make e2e` con dos flujos contra ms01 real.
 - [x] 27-oct · Canal `correo` en la verificación (UI-PUB-03) y el MFA (UI-PUB-06): "por correo a an***@…", título "Verifica tu correo" y aviso del sandbox solo con WhatsApp. Tipos y nombres de canal en `core/canales.ts`.
@@ -34,3 +35,6 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Cotizaciones por /ws (ms13, `ticks.{ticker}`) cuando exista; hoy se consultan a ms03 cada 15 s.
 - [ ] Registro y perfil: tomar los sectores de ms02 en lugar de `catalogos-registro.ts` (FINANZAS frente a FINANCIERO; INDUSTRIA, COMUNICACIONES e INMOBILIARIO no tienen acciones).
 - [ ] UI-INV-03: llenar posición y órdenes activas (ms06, ms04) y la capitalización (ms03, `null` este sprint), hoy con raya.
+- [ ] Usar `CodigoOtp` también en UI-PUB-03 (verificar registro), UI-PUB-07 (recuperar) y fondos, que siguen con un campo de texto.
+- [ ] UI-ADM-03 editable (horario, feriados, restricciones, acciones habilitadas) cuando ms02 tenga `/admin/mercados/*` (S5-07, S6-04); hoy es solo consulta.
+- [ ] Extraer de `paginas/inversionista/mercados.ts` la tabla de acciones y las tarjetas de estado a `compartido/` si una tercera pantalla las necesita (cumplimiento, junta).

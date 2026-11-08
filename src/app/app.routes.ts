@@ -224,8 +224,15 @@ export const routes: Routes = [
         import('./paginas/administrador/nuevo-usuario').then((m) => m.NuevoUsuario),
       data: { pagina: true },
     },
-    { path: 'mercados', pathMatch: 'full', redirectTo: 'mercados/NYSE' },
-    pantalla('mercados/:codigo', 'UI-ADM-03', 'titulos.configMercados', 'S6'),
+    // UI-ADM-03 en modo consulta: reutiliza la pantalla del inversionista sin "Operar".
+    // La edición (horario, feriados, acciones) espera los endpoints /admin/* de ms02.
+    ...['mercados', 'mercados/:codigo'].map((path): Route => ({
+      path,
+      title: 'titulos.configMercados',
+      data: { soloConsulta: true },
+      loadComponent: () =>
+        import('./paginas/inversionista/mercados').then((m) => m.MercadosInversionista),
+    })),
     {
       path: 'comisiones',
       title: 'titulos.parametrosComision',

@@ -196,4 +196,25 @@ describe('MercadosInversionista', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No fue posible cargar los mercados');
   });
+
+  it('en modo consulta (administrador) abre el mercado pedido y no ofrece "Operar"', async () => {
+    fixture.componentRef.setInput('soloConsulta', true);
+    fixture.componentRef.setInput('codigo', 'nasdaq');
+    backend.expectOne('/api/mercados').flush(MERCADOS);
+    backend.expectOne('/api/mercados/NASDAQ/acciones').flush({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    backend.expectOne('/api/mercados/NASDAQ/calendario').flush(CALENDARIO_VACIO);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.pestaña.activa')?.textContent?.trim()).toBe('NASDAQ');
+    expect(el.textContent).toContain('Vista de consulta');
+    expect(el.querySelector('a[href^="/app/operar"]')).toBeNull();
+    expect(el.querySelector('td.vacio')?.getAttribute('colspan')).toBe('6');
+  });
 });

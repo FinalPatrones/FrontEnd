@@ -273,6 +273,23 @@ describe('Páginas de autenticación', () => {
       expect(router.navigateByUrl).toHaveBeenCalledWith('/app/inicio');
     });
 
+    it('al llenar la sexta casilla verifica solo, sin pulsar el botón', async () => {
+      const fixture = await conDesafio();
+      const casillas = fixture.nativeElement.querySelectorAll('.otp__casilla');
+      expect(casillas.length).toBe(6);
+
+      await escribir(fixture, 'codigo', '12345');
+      backend.expectNone('/api/auth/mfa/verificar');
+      await escribir(fixture, 'codigo', '12a3456');
+      expect(texto(fixture)).toContain('123456');
+
+      backend
+        .expectOne('/api/auth/mfa/verificar')
+        .flush({ accessToken: tokenDePrueba(), tokenType: 'Bearer', expiraEn: 900 });
+      await fixture.whenStable();
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/app/inicio');
+    });
+
     it('informa los intentos restantes', async () => {
       const fixture = await conDesafio();
       await escribir(fixture, 'codigo', '000000');
