@@ -1,8 +1,12 @@
 import { Component, computed, inject, output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, filter, switchMap, timer } from 'rxjs';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Autenticacion } from '../core/autenticacion';
 import { Mercados } from '../core/mercados';
+import { NotificacionesApi } from '../core/notificaciones';
 import { Reloj, horaEn } from '../core/reloj';
 import { RUTA_INICIAL, Sesion } from '../core/sesion';
 import { BotonTema } from './boton-tema';
@@ -39,11 +43,18 @@ import { SelectorIdioma } from './selector-idioma';
     <aud-boton-tema />
     @if (sesion.usuario(); as u) {
       <div class="usuario">
-        <!-- TODO(CMP-02): contador y toasts desde /ws (ms13). -->
+        <!-- TODO(CMP-02): toasts en tiempo real desde /ws (ms13). -->
         <aud-selector-idioma />
-        <button class="boton" type="button" [attr.aria-label]="'barra.avisos' | transloco">
-          {{ 'barra.avisos' | transloco }} <span class="contador">0</span>
-        </button>
+        @if (esInversionista()) {
+          <a
+            class="boton"
+            routerLink="/app/notificaciones"
+            [attr.aria-label]="'barra.avisosSinLeer' | transloco: { n: notificaciones.noLeidas() }"
+          >
+            {{ 'barra.avisos' | transloco }}
+            <span class="contador">{{ notificaciones.noLeidas() }}</span>
+          </a>
+        }
         <a
           class="perfil"
           [routerLink]="rutaPerfil()"
@@ -138,11 +149,28 @@ import { SelectorIdioma } from './selector-idioma';
 export class BarraSuperior {
   protected readonly sesion = inject(Sesion);
   protected readonly mercados = inject(Mercados);
+  protected readonly notificaciones = inject(NotificacionesApi);
   private readonly reloj = inject(Reloj);
   private readonly router = inject(Router);
   private readonly autenticacion = inject(Autenticacion);
 
   readonly abrirMenu = output<void>();
+
+  protected readonly esInversionista = computed(
+    () => this.sesion.usuario()?.rol === 'inversionista',
+  );
+
+  constructor() {
+    // Conteo de avisos sin leer de ms08 cada minuto (el tiempo real llegará por ms13).
+    toObservable(this.esInversionista)
+      .pipe(
+        filter(Boolean),
+        switchMap(() => timer(0, 60_000)),
+        switchMap(() => this.notificaciones.contar().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
 
   protected readonly horaEt = computed(() => horaEn(this.reloj.ahora(), 'America/New_York'));
   protected readonly horaBogota = computed(() => horaEn(this.reloj.ahora(), 'America/Bogota'));

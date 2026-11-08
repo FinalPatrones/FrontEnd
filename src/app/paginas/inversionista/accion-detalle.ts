@@ -8,6 +8,7 @@ import { Idioma } from '../../core/idioma';
 import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { EstadisticasActivo } from '../../compartido/estadisticas-activo';
 import { GraficoHistorico } from '../../compartido/grafico-historico';
 import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { nombreSector } from '../../core/catalogo-mercados';
@@ -34,7 +35,16 @@ const SIN_DATO = '—';
 
 @Component({
   selector: 'aud-accion-detalle',
-  imports: [TranslocoPipe, Numero, Dinero, FocoLuz, GraficoHistorico, Revelar, RouterLink],
+  imports: [
+    TranslocoPipe,
+    Numero,
+    Dinero,
+    EstadisticasActivo,
+    FocoLuz,
+    GraficoHistorico,
+    Revelar,
+    RouterLink,
+  ],
   template: `
     @if (cotizacion(); as c) {
       <div class="encabezado" audRevelar>
@@ -196,6 +206,28 @@ const SIN_DATO = '—';
                 <span class="etiqueta">{{ 'accion.cierreAnterior' | transloco }}</span>
                 <strong>{{ c.cierreAnterior | dinero }}</strong>
               </div>
+              @if (h.desviacion !== null) {
+                <div>
+                  <span class="etiqueta">{{ 'accion.desviacion' | transloco }}</span>
+                  <strong>{{ h.desviacion | dinero }}</strong>
+                </div>
+              }
+              @if (h.volatilidadPct !== null) {
+                <div>
+                  <span class="etiqueta">{{ 'accion.volatilidad' | transloco }}</span>
+                  <strong>{{ h.volatilidadPct | numero: '1.2-2' }} %</strong>
+                  <span class="texto-suave detalle-dato">{{ 'accion.porBarra' | transloco }}</span>
+                </div>
+              }
+              @if (h.entropia !== null) {
+                <div>
+                  <span class="etiqueta">{{ 'accion.entropia' | transloco }}</span>
+                  <strong>{{ h.entropia | numero: '1.2-2' }}</strong>
+                  <span class="texto-suave detalle-dato">{{
+                    'accion.entropiaEscala' | transloco
+                  }}</span>
+                </div>
+              }
             </div>
           } @else {
             @switch (estadoHistorico().tipo) {
@@ -258,6 +290,10 @@ const SIN_DATO = '—';
           </section>
         </aside>
       </div>
+
+      <section class="tarjeta panel-estadisticas" audRevelar>
+        <aud-estadisticas-activo [ticker]="c.ticker" />
+      </section>
     } @else {
       <section class="tarjeta estado-vacio" audRevelar>
         <h1>{{ 'accion.noDisponible' | transloco }}</h1>
@@ -541,6 +577,9 @@ const SIN_DATO = '—';
       .resumen-periodo {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+    }
+    .panel-estadisticas {
+      margin-top: 20px;
     }
   `,
 })

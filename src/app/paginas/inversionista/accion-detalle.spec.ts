@@ -25,7 +25,14 @@ describe('AccionDetalle (UI-INV-03)', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    // La tarjeta de estadísticas (ms03) se prueba en estadisticas-activo.spec.ts.
+    backend
+      .match((r) => r.url.endsWith('/indicadores'))
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ ticker: 'AAPL', estadisticas: null }));
+    backend.verify();
+  });
 
   async function crear(ticker = 'aapl', cotizacion = { desactualizado: false }) {
     const fixture = TestBed.createComponent(AccionDetalle);
