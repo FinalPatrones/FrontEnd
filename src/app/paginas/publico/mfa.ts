@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   OnDestroy,
@@ -132,6 +133,7 @@ export class Mfa implements OnInit, OnDestroy {
   protected readonly autenticacion = inject(Autenticacion);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
+  private readonly documento = inject(DOCUMENT);
 
   protected readonly codigo = signal('');
   /** Marca las casillas en rojo tras un código incorrecto, hasta que se vuelva a escribir. */
@@ -177,6 +179,15 @@ export class Mfa implements OnInit, OnDestroy {
     setTimeout(() => this.campoCodigo()?.enfocarCampo());
   }
 
+  /**
+   * Si la navegación falla (por ejemplo, no se pudo descargar el chunk de la
+   * pantalla tras un despliegue), se carga la ruta completa: la sesión se recupera
+   * con la cookie de refresh al arrancar.
+   */
+  protected cargarCompleta(ruta: string): void {
+    this.documento.defaultView?.location.assign(ruta);
+  }
+
   ngOnDestroy(): void {
     clearInterval(this.intervalo);
   }
@@ -215,9 +226,14 @@ export class Mfa implements OnInit, OnDestroy {
     }
   }
 
-  /** Se llama al llenar la sexta casilla o con el botón; nunca dos veces a la vez. */
+  /**
+   * Se llama al llenar la sexta casilla, con Enter o con el botón; nunca dos veces a
+   * la vez. Tras un código correcto el desafío ya no existe y el formulario queda
+   * bloqueado hasta salir de la página: un Enter mientras se descarga la siguiente
+   * pantalla no vuelve a verificar.
+   */
   protected verificar(): void {
-    if (this.enviando() || !this.codigoValido()) {
+    if (this.enviando() || !this.codigoValido() || !this.autenticacion.desafio()) {
       return;
     }
     this.enviando.set(true);
@@ -225,8 +241,9 @@ export class Mfa implements OnInit, OnDestroy {
     this.aviso.set(null);
     this.autenticacion.verificarCodigo(this.codigo()).subscribe({
       next: (usuario) => {
-        this.enviando.set(false);
-        this.router.navigateByUrl(rutaTrasIniciar(usuario.rol, this.destino()));
+        // enviando sigue en true: el formulario no se rehabilita mientras se navega.
+        const ruta = rutaTrasIniciar(usuario.rol, this.destino());
+        this.router.navigateByUrl(ruta).catch(() => this.cargarCompleta(ruta));
       },
       error: (e: unknown) => {
         this.enviando.set(false);

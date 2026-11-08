@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ErrorHandler } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Autenticacion } from '../../core/autenticacion';
@@ -250,6 +251,51 @@ describe('Páginas de autenticación', () => {
         .flush({ reintentarEn: 30 }, { status: 429, statusText: 'Too Many Requests' });
       await fixture.whenStable();
       expect(texto(fixture)).toContain('Espere 30 s');
+    });
+
+    it('un Enter durante la verificación o mientras se navega no vuelve a verificar', async () => {
+      const errores = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError');
+      const fixture = await conDesafio();
+      const otp = fixture.nativeElement.querySelector('aud-codigo-otp input') as HTMLInputElement;
+      otp.value = '123456';
+      otp.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      // El sexto dígito ya envió; el Enter con la petición en vuelo no envía otra.
+      await enviar(fixture);
+      const peticion = backend.expectOne('/api/auth/mfa/verificar');
+      peticion.flush({ accessToken: tokenDePrueba(), tokenType: 'Bearer', expiraEn: 900 });
+      await fixture.whenStable();
+      expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
+
+      // Ya con sesión, mientras se descarga la pantalla siguiente: otro Enter.
+      await enviar(fixture);
+      backend.expectNone('/api/auth/mfa/verificar');
+      const boton = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
+      expect(boton.disabled).toBe(true);
+      expect(texto(fixture)).not.toContain('venció');
+      // Antes se lanzaba "No hay un inicio de sesión en curso" y la pantalla quedaba colgada.
+      expect(errores).not.toHaveBeenCalled();
+    });
+
+    it('si no se puede cargar la pantalla siguiente, la carga completa', async () => {
+      vi.mocked(router.navigateByUrl).mockRejectedValueOnce(new Error('ChunkLoadError'));
+      const fixture = await conDesafio();
+      const cargar = vi
+        .spyOn(
+          fixture.componentInstance as unknown as { cargarCompleta(r: string): void },
+          'cargarCompleta',
+        )
+        .mockImplementation(() => undefined);
+      const otp = fixture.nativeElement.querySelector('aud-codigo-otp input') as HTMLInputElement;
+      otp.value = '123456';
+      otp.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      backend
+        .expectOne('/api/auth/mfa/verificar')
+        .flush({ accessToken: tokenDePrueba(), tokenType: 'Bearer', expiraEn: 900 });
+      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r));
+      expect(cargar).toHaveBeenCalledWith(expect.stringMatching(/^\/app/));
     });
 
     it('muestra el canal, el destino enmascarado y el tiempo', async () => {
