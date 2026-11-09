@@ -149,6 +149,26 @@ describe('AccionDetalle (UI-INV-03)', () => {
     }
   });
 
+  it('abre la alerta de precio junto a Comprar y Vender, sin pedir el catálogo otra vez', async () => {
+    const fixture = await crear();
+    backend.expectOne((r) => r.url === '/api/historico/AAPL').flush(historicoApi());
+    await fixture.whenStable();
+    const boton = [...fixture.nativeElement.querySelectorAll('.acciones button')].find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Crear alerta'),
+    ) as HTMLButtonElement;
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    boton.click();
+    await fixture.whenStable();
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    const panel = fixture.nativeElement.querySelector('#panel-alerta') as HTMLElement;
+    expect(panel.textContent).toContain('Alerta de precio de AAPL');
+    expect(panel.textContent).toContain('USD 349,50');
+    expect(panel.querySelector('select')).toBeNull();
+    (panel.querySelector('button.cerrar') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#panel-alerta')).toBeNull();
+  });
+
   it('muestra el aviso solo con la cotización desactualizada', async () => {
     const fixture = await crear('AAPL', { desactualizado: true });
     backend.expectOne((r) => r.url === '/api/historico/AAPL').flush(historicoApi());

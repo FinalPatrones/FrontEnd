@@ -1,22 +1,12 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
-import {
-  AlertasApi,
-  DireccionAlerta,
-  DisparoAlerta,
-  ReglaAlerta,
-  errorAlertas,
-} from '../../core/alertas';
+import { FormularioAlerta } from '../../compartido/formulario-alerta';
+import { AlertasApi, DisparoAlerta, ReglaAlerta, errorAlertas } from '../../core/alertas';
 import { Cotizaciones } from '../../core/cotizaciones';
-
-type Mensaje = { tipo: 'exito' | 'error'; clave: string; detalle?: string | null } | null;
-
-const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
 
 /**
  * UI-INV-19 · Alertas de precio (ms07). El usuario crea reglas "avísame cuando AAPL
@@ -25,7 +15,7 @@ const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
  */
 @Component({
   selector: 'aud-alertas',
-  imports: [Dinero, Fecha, FocoLuz, FormsModule, Revelar, RouterLink, TranslocoPipe],
+  imports: [Dinero, Fecha, FocoLuz, FormularioAlerta, Revelar, RouterLink, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -46,101 +36,13 @@ const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
       <div class="disposicion">
         <section class="tarjeta formulario-alerta" audRevelar audFocoLuz>
           <h2>{{ 'alertas.nueva' | transloco }}</h2>
-
-          <label class="campo">
-            <span class="etiqueta">{{ 'alertas.accion' | transloco }}</span>
-            <input
-              name="ticker"
-              autocomplete="off"
-              maxlength="10"
-              [placeholder]="'alertas.tickerAyuda' | transloco"
-              [ngModel]="simbolo()"
-              (ngModelChange)="cambiarTicker($event)"
-            />
-          </label>
-
-          <div class="campo">
-            <span class="etiqueta">{{ 'alertas.cuando' | transloco }}</span>
-            <div class="direcciones" role="group" [attr.aria-label]="'alertas.cuando' | transloco">
-              @for (d of direcciones; track d) {
-                <button
-                  class="direccion"
-                  type="button"
-                  [class.activo]="direccion() === d"
-                  [attr.aria-pressed]="direccion() === d"
-                  (click)="direccion.set(d)"
-                >
-                  {{ 'alertas.direccion.' + d | transloco }}
-                </button>
-              }
-            </div>
-          </div>
-
-          <label class="campo">
-            <span class="etiqueta">{{ 'alertas.umbral' | transloco }}</span>
-            <input
-              name="umbral"
-              type="number"
-              min="0.0001"
-              step="0.01"
-              inputmode="decimal"
-              [ngModel]="umbral()"
-              (ngModelChange)="umbral.set($event === '' || $event === null ? null : +$event)"
-            />
-            @if (precioActual() !== null) {
-              <span class="ayuda">
-                {{ 'alertas.precioActual' | transloco }}: {{ precioActual() | dinero }}
-              </span>
-            }
-            @if (yaSeCumple()) {
-              <span class="ayuda ayuda--aviso">{{ 'alertas.yaSeCumple' | transloco }}</span>
-            }
-          </label>
-
-          <label class="casilla-recurrente">
-            <input
-              type="checkbox"
-              name="recurrente"
-              [ngModel]="recurrente()"
-              (ngModelChange)="recurrente.set($event)"
-            />
-            <span>
-              {{ 'alertas.recurrente' | transloco }}
-              <small class="texto-suave">{{
-                'alertas.recurrenteAyuda' | transloco: { minutos: minutosEnfriamiento() }
-              }}</small>
-            </span>
-          </label>
-
-          <button
-            class="boton boton--primario boton--ancho"
-            type="button"
-            [disabled]="!valida() || enviando()"
-            (click)="crear()"
-          >
-            {{ (enviando() ? 'alertas.creando' : 'alertas.crear') | transloco }}
-          </button>
-
-          @if (mensaje(); as m) {
-            <div
-              class="aviso"
-              [class.aviso--exito]="m.tipo === 'exito'"
-              [class.aviso--error]="m.tipo === 'error'"
-              role="status"
-            >
-              {{ m.clave | transloco }}
-              @if (m.detalle) {
-                <span class="detalle">{{ m.detalle }}</span>
-              }
-            </div>
-          }
-
-          <p class="nota texto-suave">
-            {{ 'alertas.canal' | transloco }}
-            <a routerLink="/app/perfil/preferencias">{{ 'alertas.irPreferencias' | transloco }}</a>
-          </p>
+          <aud-formulario-alerta
+            [ticker]="ticker()"
+            [enfriamientoMinutos]="minutosEnfriamiento()"
+            (creada)="agregar($event)"
+            (premiumRequerido)="soloPremium.set(true)"
+          />
         </section>
-
         <section class="tarjeta lista-alertas" audRevelar>
           <div class="cabecera-lista">
             <h2>{{ 'alertas.misAlertas' | transloco }}</h2>
@@ -151,6 +53,9 @@ const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
             }
           </div>
 
+          @if (mensaje(); as m) {
+            <div class="aviso aviso--error" role="alert">{{ m.clave | transloco }}</div>
+          }
           @if (cargando()) {
             <p class="texto-suave">{{ 'alertas.cargando' | transloco }}</p>
           } @else if (errorCarga()) {
@@ -282,7 +187,7 @@ const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
     }
     .disposicion {
       display: grid;
-      grid-template-columns: 360px minmax(0, 1fr);
+      grid-template-columns: 380px minmax(0, 1fr);
       gap: 16px;
       align-items: start;
     }
@@ -290,93 +195,12 @@ const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
       margin: 0 0 8px;
       font-size: 1.05rem;
     }
-    .campo {
-      display: grid;
-      gap: 6px;
-      margin-top: 14px;
-    }
-    .campo input {
-      width: 100%;
-      min-height: 40px;
-      padding: 8px 12px;
-      border: 1px solid var(--border-default);
-      border-radius: 10px;
-      background: rgb(8 21 18 / 55%);
-      color: var(--texto);
-      font: inherit;
-      text-transform: none;
-    }
-    .campo input[name='ticker'] {
-      text-transform: uppercase;
-    }
-    .campo input:focus-visible {
-      outline: none;
-      border-color: var(--border-active);
-      box-shadow: 0 0 0 3px var(--glow-green);
-    }
-    .etiqueta {
-      color: var(--texto-suave);
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-    .direcciones {
-      display: flex;
-      gap: 8px;
-    }
-    .direccion {
-      flex: 1;
-      min-height: 40px;
-      border: 1px solid var(--border-default);
-      border-radius: 10px;
-      background: rgb(8 21 18 / 45%);
-      color: var(--texto-suave);
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .direccion.activo {
-      border-color: var(--border-active);
-      background: rgb(0 212 154 / 12%);
-      color: var(--color-mint);
-    }
-    .ayuda {
-      color: var(--texto-suave);
-      font-size: 0.78rem;
-    }
-    .ayuda--aviso {
-      color: var(--aviso);
-    }
-    .casilla-recurrente {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      margin-top: 14px;
-      cursor: pointer;
-    }
-    .casilla-recurrente small {
-      display: block;
-      margin-top: 2px;
-    }
-    .boton--ancho {
-      width: 100%;
-      margin-top: 16px;
-    }
     .boton:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
     .aviso {
       margin-top: 12px;
-    }
-    .detalle {
-      display: block;
-      margin-top: 4px;
-      font-size: 0.8rem;
-      opacity: 0.85;
-    }
-    .nota {
-      margin: 14px 0 0;
-      font-size: 0.8rem;
     }
     .cabecera-lista {
       display: flex;
@@ -424,14 +248,12 @@ const TICKER_VALIDO = /^[A-Z][A-Z.]{0,9}$/;
   `,
 })
 export class Alertas implements OnInit {
-  /** ?ticker=AAPL desde el detalle de la acción. */
+  /** ?ticker=AAPL desde el detalle de la acción u Operar. */
   readonly ticker = input<string | undefined>(undefined);
 
   private readonly api = inject(AlertasApi);
   private readonly cotizaciones = inject(Cotizaciones);
   private readonly destroyRef = inject(DestroyRef);
-
-  protected readonly direcciones: DireccionAlerta[] = ['SOBRE', 'BAJO'];
 
   protected readonly reglas = signal<ReglaAlerta[]>([]);
   protected readonly maximo = signal(0);
@@ -439,13 +261,8 @@ export class Alertas implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal(false);
   protected readonly soloPremium = signal(false);
-
-  protected readonly simbolo = signal('');
-  protected readonly direccion = signal<DireccionAlerta>('SOBRE');
-  protected readonly umbral = signal<number | null>(null);
-  protected readonly recurrente = signal(false);
-  protected readonly enviando = signal(false);
-  protected readonly mensaje = signal<Mensaje>(null);
+  /** Error de una acción sobre la lista (pausar, eliminar, historial). */
+  protected readonly mensaje = signal<{ clave: string } | null>(null);
 
   protected readonly ocupada = signal<string | null>(null);
   protected readonly confirmarEliminar = signal<string | null>(null);
@@ -456,39 +273,9 @@ export class Alertas implements OnInit {
     () => this.reglas().filter((r) => r.estado === 'ACTIVA').length,
   );
   protected readonly minutosEnfriamiento = computed(() => Math.round(this.enfriamiento() / 60));
-  protected readonly tickerValido = computed(() => TICKER_VALIDO.test(this.simbolo()));
-  protected readonly valida = computed(() => {
-    const u = this.umbral();
-    return this.tickerValido() && u !== null && Number.isFinite(u) && u > 0;
-  });
-  protected readonly precioActual = computed(() =>
-    this.tickerValido() ? (this.cotizaciones.de(this.simbolo())()?.precio ?? null) : null,
-  );
-  /** El precio ya cumple la condición: ms07 avisará con el siguiente precio. */
-  protected readonly yaSeCumple = computed(() => {
-    const precio = this.precioActual();
-    const u = this.umbral();
-    if (precio === null || u === null || !(u > 0)) {
-      return false;
-    }
-    return this.direccion() === 'SOBRE' ? precio >= u : precio <= u;
-  });
 
   ngOnInit(): void {
-    const inicial = (this.ticker() ?? '').trim().toUpperCase();
-    if (inicial) {
-      this.cambiarTicker(inicial);
-    }
     this.cargar();
-  }
-
-  protected cambiarTicker(valor: string): void {
-    const t = (valor ?? '').trim().toUpperCase();
-    this.simbolo.set(t);
-    this.mensaje.set(null);
-    if (TICKER_VALIDO.test(t)) {
-      this.cotizaciones.seguir([t], this.destroyRef);
-    }
   }
 
   protected precioDe(ticker: string): number | null {
@@ -520,37 +307,15 @@ export class Alertas implements OnInit {
     });
   }
 
-  protected crear(): void {
-    const umbral = this.umbral();
-    if (!this.valida() || umbral === null) {
-      return;
-    }
-    this.enviando.set(true);
-    this.mensaje.set(null);
-    this.api
-      .crear({
-        ticker: this.simbolo(),
-        direccion: this.direccion(),
-        umbral: String(umbral),
-        recurrente: this.recurrente(),
-      })
-      .subscribe({
-        next: (regla) => {
-          this.enviando.set(false);
-          this.reglas.update((rs) => [regla, ...rs]);
-          this.umbral.set(null);
-          this.mensaje.set({ tipo: 'exito', clave: 'alertas.creada' });
-        },
-        error: (e: unknown) => {
-          this.enviando.set(false);
-          this.mostrarError(e);
-        },
-      });
+  protected agregar(regla: ReglaAlerta): void {
+    this.reglas.update((rs) => [regla, ...rs]);
+    this.cotizaciones.seguir([regla.ticker], this.destroyRef);
   }
 
   protected alternar(r: ReglaAlerta): void {
     const estado = r.estado === 'ACTIVA' ? 'PAUSADA' : 'ACTIVA';
     this.ocupada.set(r.id);
+    this.mensaje.set(null);
     this.api.actualizar(r.id, { estado }).subscribe({
       next: (nueva) => {
         this.ocupada.set(null);
@@ -565,6 +330,7 @@ export class Alertas implements OnInit {
 
   protected eliminar(r: ReglaAlerta): void {
     this.confirmarEliminar.set(null);
+    this.mensaje.set(null);
     this.api.eliminar(r.id).subscribe({
       next: () => {
         this.reglas.update((rs) => rs.filter((x) => x.id !== r.id));
@@ -591,17 +357,13 @@ export class Alertas implements OnInit {
   }
 
   private mostrarError(e: unknown): void {
-    const { codigo, mensaje } = errorAlertas(e);
+    const { codigo } = errorAlertas(e);
     if (codigo === 'premium_requerido') {
       this.soloPremium.set(true);
       return;
     }
-    const conocidos = ['limite_reglas', 'ticker_no_encontrado', 'datos_invalidos'];
     this.mensaje.set({
-      tipo: 'error',
-      clave:
-        codigo && conocidos.includes(codigo) ? `alertas.errores.${codigo}` : 'alertas.errores.otro',
-      detalle: codigo === 'datos_invalidos' ? mensaje : null,
+      clave: codigo === 'limite_reglas' ? 'alertas.errores.limite_reglas' : 'alertas.errores.otro',
     });
   }
 }

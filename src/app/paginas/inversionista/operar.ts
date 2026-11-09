@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -51,7 +51,16 @@ const ACTIVOS: ActivoOperable[] = [
 
 @Component({
   selector: 'aud-operar',
-  imports: [TranslocoPipe, ConfirmarOrden, CotizacionEnVivo, Dinero, FocoLuz, FormsModule, Revelar],
+  imports: [
+    TranslocoPipe,
+    ConfirmarOrden,
+    CotizacionEnVivo,
+    Dinero,
+    FocoLuz,
+    FormsModule,
+    Revelar,
+    RouterLink,
+  ],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -112,6 +121,9 @@ const ACTIVOS: ActivoOperable[] = [
               <option [value]="a.ticker">{{ a.ticker }} · {{ a.empresa }}</option>
             }
           </select>
+          <a class="enlace-alerta" routerLink="/app/alertas" [queryParams]="{ ticker: activo() }"
+            >🔔 {{ 'operar.crearAlerta' | transloco: { ticker: activo() } }}</a
+          >
         </div>
 
         <div class="campo">
@@ -328,6 +340,10 @@ const ACTIVOS: ActivoOperable[] = [
     }
   `,
   styles: `
+    .enlace-alerta {
+      justify-self: start;
+      font-size: 0.8rem;
+    }
     .letrero {
       display: grid;
       gap: 6px;

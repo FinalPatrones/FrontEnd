@@ -67,6 +67,13 @@ describe('Alertas (UI-INV-19)', () => {
     }
   }
 
+  /** El formulario embebido pide el catálogo de ms02: se responde con un 503 (usa el respaldo). */
+  function catalogo() {
+    for (const r of backend.match('/api/mercados')) {
+      r.flush({ error: 'x' }, { status: 503, statusText: 'x' });
+    }
+  }
+
   async function crear(reglas: ReglaAlerta[] = [], ticker?: string) {
     const fixture = TestBed.createComponent(Alertas);
     if (ticker) {
@@ -74,20 +81,11 @@ describe('Alertas (UI-INV-19)', () => {
     }
     fixture.detectChanges();
     backend.expectOne('/api/alertas').flush(lista(reglas));
+    catalogo();
+    await fixture.whenStable();
     precios();
     await fixture.whenStable();
     return fixture;
-  }
-
-  async function escribir(f: ComponentFixture<Alertas>, nombre: string, valor: string) {
-    const input = (f.nativeElement as HTMLElement).querySelector(
-      `input[name="${nombre}"]`,
-    ) as HTMLInputElement;
-    input.value = valor;
-    input.dispatchEvent(new Event('input'));
-    await f.whenStable();
-    precios();
-    await f.whenStable();
   }
 
   it('lista las alertas con su precio actual, estado y cupo', async () => {
@@ -125,6 +123,7 @@ describe('Alertas (UI-INV-19)', () => {
     const f = TestBed.createComponent(Alertas);
     f.detectChanges();
     backend.expectOne('/api/alertas').flush({}, { status: 500, statusText: 'x' });
+    catalogo();
     await f.whenStable();
     expect(texto(f)).toContain('No pudimos cargar sus alertas.');
     boton(f, 'Reintentar').click();
@@ -133,56 +132,32 @@ describe('Alertas (UI-INV-19)', () => {
     expect(texto(f)).toContain('Aún no tiene alertas');
   });
 
-  it('crea una alerta con el ticker del detalle y avisa si ya se cumple', async () => {
+  it('agrega a la lista la alerta creada con el formulario (ticker del detalle)', async () => {
     const f = await crear([], 'aapl');
-    const crearBtn = boton(f, 'Crear alerta');
-    expect(crearBtn.disabled).toBe(true);
-    expect(texto(f)).not.toContain('ya cumple');
-
-    await escribir(f, 'umbral', '300');
-    expect(texto(f)).toContain('Precio actual: USD 349,50');
-    expect(texto(f)).toContain('El precio actual ya cumple la condición');
-
-    boton(f, 'Baje a').click();
+    expect(texto(f)).toContain('Precio actual de AAPL');
+    boton(f, '+5 %').click();
     await f.whenStable();
-    expect(texto(f)).not.toContain('ya cumple');
-
-    (f.nativeElement.querySelector('input[name="recurrente"]') as HTMLInputElement).click();
-    await f.whenStable();
-    expect(texto(f)).toContain('como máximo cada 15 min');
-
     boton(f, 'Crear alerta').click();
     const req = backend.expectOne((r) => r.method === 'POST' && r.url === '/api/alertas');
-    expect(req.request.body).toEqual({
-      ticker: 'AAPL',
-      direccion: 'BAJO',
-      umbral: '300',
-      recurrente: true,
-    });
-    req.flush(regla({ id: 'nueva', direccion: 'BAJO', umbral: '300', recurrente: true }));
+    expect(req.request.body.ticker).toBe('AAPL');
+    req.flush(regla({ id: 'nueva', umbral: '366.97' }));
     await f.whenStable();
-    expect(texto(f)).toContain('Alerta creada');
+    precios();
+    await f.whenStable();
     expect(f.nativeElement.querySelector('tr[data-regla="nueva"]')).toBeTruthy();
+    expect(texto(f)).toContain('1 de 50 activas');
   });
 
-  it('traduce los errores de ms07', async () => {
-    const f = await crear();
-    await escribir(f, 'ticker', 'zzzz');
-    await escribir(f, 'umbral', '10');
-    const casos: [string, string, string][] = [
-      ['ticker_no_encontrado', 'x', 'No encontramos esa acción'],
-      ['limite_reglas', 'x', 'Llegó al máximo de alertas activas'],
-      ['datos_invalidos', 'umbral con más de 4 decimales', 'umbral con más de 4 decimales'],
-      ['otro', 'x', 'No pudimos guardar el cambio'],
-    ];
-    for (const [codigo, mensaje, esperado] of casos) {
-      boton(f, 'Crear alerta').click();
-      backend
-        .expectOne((r) => r.method === 'POST')
-        .flush({ error: codigo, mensaje }, { status: 400, statusText: 'x' });
-      await f.whenStable();
-      expect(texto(f)).toContain(esperado);
-    }
+  it('pasa al muro Premium si el formulario recibe premium_requerido', async () => {
+    const f = await crear([], 'AAPL');
+    boton(f, '+5 %').click();
+    await f.whenStable();
+    boton(f, 'Crear alerta').click();
+    backend
+      .expectOne((r) => r.method === 'POST')
+      .flush({ error: 'premium_requerido', mensaje: 'x' }, { status: 403, statusText: 'x' });
+    await f.whenStable();
+    expect(texto(f)).toContain('Las alertas de precio son parte de Premium');
   });
 
   it('pausa, reanuda, muestra el historial y elimina con confirmación', async () => {
@@ -234,6 +209,7 @@ describe('Alertas (UI-INV-19)', () => {
     backend
       .expectOne('/api/alertas')
       .flush({ error: 'premium_requerido', mensaje: 'x' }, { status: 403, statusText: 'x' });
+    catalogo();
     await f.whenStable();
     expect(texto(f)).toContain('Las alertas de precio son parte de Premium');
     expect(f.nativeElement.querySelector('a[href="/app/premium"]')).toBeTruthy();

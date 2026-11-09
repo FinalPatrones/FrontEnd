@@ -1006,6 +1006,7 @@ export const EN: Traduccion = {
     okVisualizacion: 'We saved how to view your portfolio.',
   },
   operar: {
+    crearAlerta: 'Alert me about a {{ ticker }} price',
     capacidad: {
       compra: 'You can buy up to {{ n }} shares of {{ ticker }}',
       compraDetalle:
@@ -1131,6 +1132,26 @@ export const EN: Traduccion = {
     r1A: 'Last year',
   },
   alertas: {
+    verbo: {
+      SOBRE: 'rises to',
+      BAJO: 'falls to',
+    },
+    elegirAccion: 'Choose a stock',
+    precioDe: 'Current {{ ticker }} price',
+    llegueA: 'Notify me when the price reaches (USD)',
+    atajos: 'Shortcuts from the current price',
+    deslizador: 'Distance from the current price, in %',
+    actual: 'Current',
+    sinPrecio:
+      'We do not have the {{ ticker }} price yet: type the price and choose whether it should rise or fall.',
+    resumenSube:
+      'We will notify you when {{ ticker }} rises to {{ precio }} ({{ pct }} above current).',
+    resumenBaja:
+      'We will notify you when {{ ticker }} falls to {{ precio }} ({{ pct }} below current).',
+    resumenSinPrecio: 'We will notify you when {{ ticker }} {{ verbo }} {{ precio }}.',
+    verMisAlertas: 'See my alerts',
+    tituloPanel: '{{ ticker }} price alert',
+    cerrarPanel: 'Close the price alert',
     titulo: 'Price alerts',
     subtitulo:
       'We let you know when a stock reaches the price you care about. Alerts only notify: they never buy or sell for you.',
