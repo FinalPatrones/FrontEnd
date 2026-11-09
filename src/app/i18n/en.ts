@@ -874,6 +874,8 @@ export const EN: Traduccion = {
     retiroHecho: 'Withdrawal recorded.',
     errorGenerico: 'The operation could not be completed. Try again.',
     errorCarga: 'The balance could not be loaded.',
+    limites:
+      'The custodian (Alpaca) accepts up to USD 50,000 and one operation per business day in each direction. If it rejects a transfer, we reverse it and let you know.',
     nota: 'For security, every deposit or withdrawal asks for a one-time code (Alpaca sandbox: simulated bank).',
     movimientos: 'Transactions',
     sinMovimientos: 'No transactions yet.',
@@ -891,6 +893,8 @@ export const EN: Traduccion = {
       RETIRO: 'Withdrawal',
       COMPRA: 'Buy',
       VENTA: 'Sell',
+      REVERSO_DEPOSITO: 'Deposit rejected by the custodian',
+      REVERSO_RETIRO: 'Withdrawal rejected by the custodian',
     },
   },
   pyg: {

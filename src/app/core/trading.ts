@@ -128,7 +128,9 @@ export interface Saldo {
   actualizadoEn: string;
 }
 
-export type TipoMovimiento = 'DEPOSITO' | 'RETIRO' | 'COMPRA' | 'VENTA';
+/** REVERSO_*: el custodio rechazó la transferencia y ms06 compensó el depósito o el retiro. */
+export type TipoMovimiento =
+  'DEPOSITO' | 'RETIRO' | 'COMPRA' | 'VENTA' | 'REVERSO_DEPOSITO' | 'REVERSO_RETIRO';
 
 export interface Movimiento {
   id: string;
