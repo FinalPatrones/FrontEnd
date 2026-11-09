@@ -121,4 +121,30 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('Demasiados intentos');
   });
+
+  it('muestra el límite del custodio y los depósitos revertidos', async () => {
+    const fixture = TestBed.createComponent(Fondos);
+    backend.expectOne('/api/fondos/saldo').flush({ disponible: 0, reservado: 0, total: 0 });
+    backend
+      .expectOne((r) => r.url === '/api/fondos/movimientos')
+      .flush([
+        { id: 'm-2', tipo: 'REVERSO_DEPOSITO', monto: -10000, ocurridoEn: '2026-11-09T19:00:00Z' },
+        { id: 'm-1', tipo: 'DEPOSITO', monto: 10000, ocurridoEn: '2026-11-09T03:35:00Z' },
+      ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Depósito rechazado por el custodio');
+    expect(el.textContent).toContain('hasta USD 50.000 y una operación por día hábil');
+
+    (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
+    backend.expectOne('/api/fondos/otp').flush(
+      {
+        codigo: 'LIMITE_OPERACIONES',
+        detail: 'El custodio acepta 1 depósito por día hábil y ya hizo 1 el 2026-11-09.',
+      },
+      { status: 409, statusText: 'x' },
+    );
+    await fixture.whenStable();
+    expect(el.textContent).toContain('ya hizo 1 el 2026-11-09');
+  });
 });

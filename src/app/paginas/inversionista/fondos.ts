@@ -138,6 +138,7 @@ import {
         <div class="aviso aviso--error" role="alert">{{ error() | transloco }}</div>
       }
       <p class="nota texto-suave">{{ 'fondos.nota' | transloco }}</p>
+      <p class="nota texto-suave">{{ 'fondos.limites' | transloco }}</p>
     </section>
 
     <section audRevelar>

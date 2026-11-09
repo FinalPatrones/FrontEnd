@@ -879,6 +879,8 @@ export const ES = {
     retiroHecho: 'Retiro registrado.',
     errorGenerico: 'No fue posible completar la operación. Inténtelo nuevamente.',
     errorCarga: 'No se pudo cargar el saldo.',
+    limites:
+      'El custodio (Alpaca) acepta hasta USD 50.000 y una operación por día hábil en cada sentido. Si rechaza una transferencia, la revertimos y le avisamos.',
     nota: 'Por seguridad cada depósito o retiro pide un código de un solo uso (sandbox de Alpaca: banco simulado).',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aún no hay movimientos.',
@@ -896,6 +898,8 @@ export const ES = {
       RETIRO: 'Retiro',
       COMPRA: 'Compra',
       VENTA: 'Venta',
+      REVERSO_DEPOSITO: 'Depósito rechazado por el custodio',
+      REVERSO_RETIRO: 'Retiro rechazado por el custodio',
     },
   },
   pyg: {
