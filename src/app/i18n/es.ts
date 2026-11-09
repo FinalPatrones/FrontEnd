@@ -1012,6 +1012,7 @@ export const ES = {
     okVisualizacion: 'Se guardó la configuración de visualización de su portafolio.',
   },
   operar: {
+    crearAlerta: 'Avisarme de un precio de {{ ticker }}',
     capacidad: {
       compra: 'Puede comprar hasta {{ n }} acciones de {{ ticker }}',
       compraDetalle:
@@ -1138,6 +1139,26 @@ export const ES = {
     r1A: 'Último año',
   },
   alertas: {
+    verbo: {
+      SOBRE: 'suba a',
+      BAJO: 'baje a',
+    },
+    elegirAccion: 'Elija una acción',
+    precioDe: 'Precio actual de {{ ticker }}',
+    llegueA: 'Avisarme cuando el precio llegue a (USD)',
+    atajos: 'Atajos desde el precio actual',
+    deslizador: 'Distancia desde el precio actual, en %',
+    actual: 'Actual',
+    sinPrecio:
+      'Aún no tenemos el precio de {{ ticker }}: escriba el precio y elija si debe subir o bajar.',
+    resumenSube:
+      'Le avisaremos cuando {{ ticker }} suba a {{ precio }} ({{ pct }} sobre el actual).',
+    resumenBaja:
+      'Le avisaremos cuando {{ ticker }} baje a {{ precio }} ({{ pct }} bajo el actual).',
+    resumenSinPrecio: 'Le avisaremos cuando {{ ticker }} {{ verbo }} {{ precio }}.',
+    verMisAlertas: 'Ver mis alertas',
+    tituloPanel: 'Alerta de precio de {{ ticker }}',
+    cerrarPanel: 'Cerrar la alerta de precio',
     titulo: 'Alertas de precio',
     subtitulo:
       'Le avisamos cuando una acción llegue al precio que le interesa. Solo avisan: no compran ni venden por usted.',

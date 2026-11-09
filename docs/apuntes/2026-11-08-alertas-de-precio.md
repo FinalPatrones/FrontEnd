@@ -16,3 +16,18 @@ Pantalla `/app/alertas` contra ms07 (`/api/alertas`, rama `feat/ms07/alertas/reg
 
 - `make calidad` (con Docker, Node 24): `tsc` en las dos configuraciones, ESLint y Prettier sin errores, 321 pruebas (7 nuevas) con 89,97 % de líneas (la pantalla, 97,5 %) y `ng build` correcto.
 - Las pruebas cubren: listado con precios y estados, carga fallida y reintento, crear con el ticker del detalle y el aviso "ya se cumple", los cuatro errores, pausar y reanudar (incluido el 409), historial, eliminar con confirmación y el muro Premium.
+
+## 9 nov · Formulario más intuitivo
+
+Con la primera versión era difícil elegir la acción (había que escribir el ticker), ver el precio y calcular a ojo un umbral razonable. Cambios:
+
+- **Componente compartido** `compartido/formulario-alerta.ts`, usado en UI-INV-19 y en el detalle de la acción.
+- **Elegir la acción:** selector con el catálogo de ms02, ordenado por ticker. Si ms02 no responde, se usa una lista de respaldo.
+- **Ver el precio:** el precio actual se muestra en grande antes de elegir el umbral.
+- **Poner el umbral:** atajos −10, −5, −2, +2, +5 y +10 %, deslizador de ±20 % o el precio a mano.
+- **Dirección automática:** por encima del precio es "suba a" y por debajo "baje a". Solo si no hay precio (ms03 caído) se elige a mano.
+- **Resumen** en una frase: "Le avisaremos cuando AAPL suba a USD 384,45 (+10,0 % sobre el actual)".
+- **Detalle de la acción:** el botón "🔔 Crear alerta", junto a Comprar y Vender, abre el formulario en un panel en la misma página, sin selector, y enlaza a "Ver mis alertas".
+- **Operar:** debajo del selector de la acción hay un enlace "Avisarme de un precio de {ticker}".
+
+Verificación: 326 pruebas (5 nuevas del formulario, 1 del panel del detalle), 90,15 % de líneas, ESLint, Prettier y `ng build` sin errores.

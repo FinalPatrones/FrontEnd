@@ -7,6 +7,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Idioma } from '../../core/idioma';
 import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
+import { FormularioAlerta } from '../../compartido/formulario-alerta';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { EstadisticasActivo } from '../../compartido/estadisticas-activo';
 import { GraficoHistorico } from '../../compartido/grafico-historico';
@@ -36,14 +37,15 @@ const SIN_DATO = '—';
 @Component({
   selector: 'aud-accion-detalle',
   imports: [
-    TranslocoPipe,
-    Numero,
     Dinero,
     EstadisticasActivo,
     FocoLuz,
+    FormularioAlerta,
     GraficoHistorico,
+    Numero,
     Revelar,
     RouterLink,
+    TranslocoPipe,
   ],
   template: `
     @if (cotizacion(); as c) {
@@ -65,9 +67,16 @@ const SIN_DATO = '—';
           >
             {{ (enWatchlist() ? 'accion.enWatchlist' : 'accion.watchlist') | transloco }}
           </button>
-          <a class="boton" routerLink="/app/alertas" [queryParams]="{ ticker: c.ticker }">{{
-            'accion.crearAlerta' | transloco
-          }}</a>
+          <button
+            class="boton"
+            type="button"
+            [class.boton--activo]="alertaAbierta()"
+            [attr.aria-expanded]="alertaAbierta()"
+            aria-controls="panel-alerta"
+            (click)="alertaAbierta.set(!alertaAbierta())"
+          >
+            🔔 {{ 'accion.crearAlerta' | transloco }}
+          </button>
           <a
             class="boton boton--vender"
             routerLink="/app/operar"
@@ -82,6 +91,23 @@ const SIN_DATO = '—';
           >
         </div>
       </div>
+
+      @if (alertaAbierta()) {
+        <section id="panel-alerta" class="tarjeta panel-alerta" audRevelar>
+          <div class="cabecera-panel">
+            <h2>{{ 'alertas.tituloPanel' | transloco: { ticker: c.ticker } }}</h2>
+            <button
+              class="cerrar"
+              type="button"
+              [attr.aria-label]="'alertas.cerrarPanel' | transloco"
+              (click)="alertaAbierta.set(false)"
+            >
+              ×
+            </button>
+          </div>
+          <aud-formulario-alerta [ticker]="c.ticker" [fijo]="true" />
+        </section>
+      }
 
       @if (c.desactualizada && avisoVisible()) {
         <div class="aviso aviso--sistema" role="status" audRevelar>
@@ -305,6 +331,14 @@ const SIN_DATO = '—';
     }
   `,
   styles: `
+    .panel-alerta {
+      max-width: 560px;
+      margin: 0 0 16px auto;
+    }
+    .panel-alerta h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
     .encabezado {
       display: flex;
       justify-content: space-between;
@@ -600,6 +634,8 @@ export class AccionDetalle implements OnInit {
   protected readonly rango = signal<RangoHistorico>('1M');
   protected readonly enWatchlist = signal(false);
   protected readonly avisoVisible = signal(true);
+  /** Formulario de alerta de precio abierto junto a Comprar y Vender. */
+  protected readonly alertaAbierta = signal(false);
   protected readonly sinDato = SIN_DATO;
 
   private readonly simbolo = computed(() => this.ticker().trim().toUpperCase());
