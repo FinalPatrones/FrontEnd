@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 08-nov · UI-INV-19 Alertas de precio con ms07 (`/api/alertas`): crear (ticker del detalle por `?ticker=`, sube a / baja a, umbral, repetir), precio en vivo y aviso si ya se cumple, lista con cupo, pausar/reanudar/reactivar, historial de avisos y eliminar con confirmación; muro Premium ante 403 `premium_requerido`. Opción "Alertas" en el menú del inversionista. Apunte `2026-11-08-alertas-de-precio.md`.
 - [x] 08-nov · Operar: letrero de cuánto puede comprar y vender (`GET /api/ordenes/capacidad` de ms04, con comisión y margen del 2 % a mercado), botón "Usar máximo" y saldo apartado; detalle de orden en cola con su vencimiento (`expiraEn`, 2 días hábiles). Apunte `2026-11-08-capacidad-saldo-apartado.md`.
 - [x] 08-nov · MFA (UI-PUB-06) con el código en 6 casillas (`compartido/codigo-otp.ts`) y envío automático al llenar la sexta; UI-ADM-04 rehecha (lista de mercados con su comisión, ejemplo en USD y reparto con deslizador, cada parte se guarda sola); `/admin/mercados` reutiliza UI-INV-02 en modo consulta. Apunte `2026-11-08-otp-comisiones-mercados-admin.md`.
 - [x] 05-nov · Telegram en UI-INV-23 (vincular, comprobar, desvincular y columna en la matriz) y `TELEGRAM_ACTIVO` como interruptor en tiempo de ejecución por `/config.json`. Apunte `2026-11-05-telegram-activo.md`.
