@@ -65,7 +65,9 @@ const SIN_DATO = '—';
           >
             {{ (enWatchlist() ? 'accion.enWatchlist' : 'accion.watchlist') | transloco }}
           </button>
-          <a class="boton" routerLink="/app/alertas">{{ 'accion.crearAlerta' | transloco }}</a>
+          <a class="boton" routerLink="/app/alertas" [queryParams]="{ ticker: c.ticker }">{{
+            'accion.crearAlerta' | transloco
+          }}</a>
           <a
             class="boton boton--vender"
             routerLink="/app/operar"

@@ -166,7 +166,11 @@ export const routes: Routes = [
     pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
     pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),
     pantalla('watchlist', 'UI-INV-18', 'titulos.watchlist', 'S6'),
-    pantalla('alertas', 'UI-INV-19', 'titulos.alertasPrecio', 'S6'),
+    {
+      path: 'alertas',
+      title: 'titulos.alertasPrecio',
+      loadComponent: () => import('./paginas/inversionista/alertas').then((m) => m.Alertas),
+    },
     {
       path: 'notificaciones',
       title: 'titulos.notificaciones',
