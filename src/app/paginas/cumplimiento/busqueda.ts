@@ -1,0 +1,329 @@
+import { JsonPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Revelar } from '../../compartido/efectos';
+import { Fecha } from '../../compartido/formato';
+import {
+  AuditoriaApi,
+  RegistroAuditoria,
+  VerificacionCadena,
+  datosDelEvento,
+} from '../../core/auditoria';
+
+const LIMITE = 50;
+
+type ErrorCarga = 'sinPermiso' | 'noDisponible' | 'general';
+
+function tipoDeError(error: unknown): ErrorCarga {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 403) return 'sinPermiso';
+    if (error.status === 503) return 'noDisponible';
+  }
+  return 'general';
+}
+
+/**
+ * UI-OFC-02 · Registro de auditoría (S5-03): los eventos de negocio que ms09 guardó en
+ * db06, del más reciente al más antiguo, con el hash que los encadena. "Verificar
+ * cadena" recorre todo el registro en ms09 y muestra si está íntegro o en qué registro
+ * se rompió. Los filtros y la traza de una orden llegan con S6-06.
+ */
+@Component({
+  selector: 'aud-busqueda-auditoria',
+  imports: [Fecha, JsonPipe, Revelar, TranslocoPipe],
+  template: `
+    <div class="encabezado" audRevelar>
+      <div>
+        <span class="etiqueta">UI-OFC-02</span>
+        <h1>{{ 'auditoria.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'auditoria.subtitulo' | transloco }}</p>
+      </div>
+      <button
+        class="boton boton--primario"
+        type="button"
+        [disabled]="verificando()"
+        (click)="verificar()"
+      >
+        {{ (verificando() ? 'auditoria.verificando' : 'auditoria.verificar') | transloco }}
+      </button>
+    </div>
+
+    @if (verificacion(); as v) {
+      @if (v.integra) {
+        <div class="aviso aviso--exito verificacion" role="status">
+          <strong>{{ 'auditoria.integra' | transloco: { n: v.revisados } }}</strong>
+          @if (v.ultimoHash) {
+            <span class="hash" [attr.title]="v.ultimoHash">
+              {{ 'auditoria.ultimoHash' | transloco }} {{ corto(v.ultimoHash) }}
+            </span>
+          }
+          <span class="texto-suave">{{ v.verificadoEn | fecha: 'medium' }}</span>
+        </div>
+      } @else {
+        <div class="aviso aviso--error verificacion" role="alert">
+          <strong>{{
+            'auditoria.rota' | transloco: { secuencia: v.ruptura?.secuencia ?? '?' }
+          }}</strong>
+          <span>{{ 'auditoria.motivo.' + v.ruptura?.motivo | transloco }}</span>
+          @if (v.ruptura?.eventId) {
+            <span class="hash">{{ 'auditoria.evento' | transloco }} {{ v.ruptura?.eventId }}</span>
+          }
+          <span class="texto-suave">{{
+            'auditoria.revisadosHasta' | transloco: { n: v.revisados }
+          }}</span>
+        </div>
+      }
+    } @else if (errorVerificacion(); as e) {
+      <div class="aviso aviso--error verificacion" role="alert">
+        {{ 'auditoria.error.' + e | transloco }}
+      </div>
+    }
+
+    @if (error(); as e) {
+      <div class="aviso aviso--error" role="alert">{{ 'auditoria.error.' + e | transloco }}</div>
+    } @else if (!cargado()) {
+      <p class="texto-suave" role="status">{{ 'auditoria.cargando' | transloco }}</p>
+    } @else if (registros().length === 0) {
+      <section class="tarjeta vacio" audRevelar>
+        <p>{{ 'auditoria.vacio' | transloco }}</p>
+      </section>
+    } @else {
+      <p class="texto-suave nota">{{ 'auditoria.nota' | transloco }}</p>
+      <div class="tabla-contenedor tarjeta">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ 'auditoria.columnas.fecha' | transloco }}</th>
+              <th>{{ 'auditoria.columnas.tipo' | transloco }}</th>
+              <th>{{ 'auditoria.columnas.productor' | transloco }}</th>
+              <th>{{ 'auditoria.columnas.usuario' | transloco }}</th>
+              <th>{{ 'auditoria.columnas.orden' | transloco }}</th>
+              <th>{{ 'auditoria.columnas.hash' | transloco }}</th>
+              <th>
+                <span class="oculto">{{ 'auditoria.columnas.detalle' | transloco }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of registros(); track r.secuencia) {
+              <tr [class.rota]="esRuptura(r)">
+                <td class="numero">{{ r.secuencia }}</td>
+                <td>
+                  <time [attr.datetime]="r.ocurridoEn">{{ r.ocurridoEn | fecha: 'medium' }}</time>
+                </td>
+                <td>
+                  <span class="pastilla">{{ r.tipo }}</span>
+                </td>
+                <td>{{ r.productor ?? '—' }}</td>
+                <td class="hash" [attr.title]="r.usuarioId ?? null">{{ corto(r.usuarioId) }}</td>
+                <td class="hash" [attr.title]="r.ordenId ?? null">{{ corto(r.ordenId) }}</td>
+                <td class="hash" [attr.title]="r.hash">{{ corto(r.hash) }}</td>
+                <td>
+                  <button
+                    class="boton boton--texto"
+                    type="button"
+                    [attr.aria-expanded]="abierto() === r.secuencia"
+                    (click)="alternar(r.secuencia)"
+                  >
+                    {{
+                      (abierto() === r.secuencia ? 'auditoria.ocultar' : 'auditoria.ver')
+                        | transloco
+                    }}
+                  </button>
+                </td>
+              </tr>
+              @if (abierto() === r.secuencia) {
+                <tr class="detalle">
+                  <td colspan="8">
+                    <dl>
+                      <dt>{{ 'auditoria.detalle.eventId' | transloco }}</dt>
+                      <dd class="hash">{{ r.eventId }}</dd>
+                      <dt>{{ 'auditoria.detalle.registradoEn' | transloco }}</dt>
+                      <dd>{{ r.registradoEn | fecha: 'medium' }}</dd>
+                      <dt>{{ 'auditoria.detalle.hashAnterior' | transloco }}</dt>
+                      <dd class="hash">{{ r.hashAnterior }}</dd>
+                      <dt>{{ 'auditoria.detalle.hash' | transloco }}</dt>
+                      <dd class="hash">{{ r.hash }}</dd>
+                    </dl>
+                    <p class="texto-suave">{{ 'auditoria.detalle.datos' | transloco }}</p>
+                    <pre>{{ datos(r) | json }}</pre>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (siguiente() !== null) {
+        <div class="mas">
+          <button class="boton" type="button" [disabled]="cargandoMas()" (click)="cargarMas()">
+            {{ 'auditoria.cargarMas' | transloco }}
+          </button>
+        </div>
+      }
+    }
+  `,
+  styles: `
+    .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .encabezado h1 {
+      margin: 4px 0;
+    }
+    .encabezado p {
+      margin: 0;
+      max-width: 640px;
+    }
+    .verificacion {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    .nota {
+      margin: 0 0 10px;
+      font-size: 0.85rem;
+    }
+    .tabla-contenedor {
+      overflow-x: auto;
+    }
+    .hash {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+    .numero {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+    tr.rota td {
+      background: var(--negativo-fondo);
+    }
+    tr.rota .numero {
+      color: var(--negativo);
+    }
+    .detalle dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 4px 12px;
+      margin: 0 0 8px;
+    }
+    .detalle dt {
+      color: var(--texto-suave);
+    }
+    .detalle dd {
+      margin: 0;
+    }
+    .detalle p {
+      margin: 8px 0 4px;
+    }
+    .detalle pre {
+      margin: 0;
+      padding: 10px;
+      max-height: 260px;
+      overflow: auto;
+      border-radius: 8px;
+      background: rgb(0 0 0 / 18%);
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .oculto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .mas {
+      display: flex;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .vacio p {
+      margin: 0;
+    }
+  `,
+})
+export class BusquedaAuditoria {
+  private readonly api = inject(AuditoriaApi);
+
+  protected readonly registros = signal<RegistroAuditoria[]>([]);
+  protected readonly cargado = signal(false);
+  protected readonly cargandoMas = signal(false);
+  protected readonly siguiente = signal<number | null>(null);
+  protected readonly error = signal<ErrorCarga | null>(null);
+  protected readonly abierto = signal<number | null>(null);
+  protected readonly verificacion = signal<VerificacionCadena | null>(null);
+  protected readonly verificando = signal(false);
+  protected readonly errorVerificacion = signal<ErrorCarga | null>(null);
+
+  constructor() {
+    this.api.eventos(LIMITE).subscribe({
+      next: (p) => {
+        this.registros.set(p.eventos);
+        this.siguiente.set(p.siguiente);
+        this.cargado.set(true);
+      },
+      error: (e: unknown) => this.error.set(tipoDeError(e)),
+    });
+  }
+
+  protected cargarMas(): void {
+    this.cargandoMas.set(true);
+    this.api.eventos(LIMITE, this.siguiente()).subscribe({
+      next: (p) => {
+        this.registros.update((actuales) => [...actuales, ...p.eventos]);
+        this.siguiente.set(p.siguiente);
+        this.cargandoMas.set(false);
+      },
+      error: (e: unknown) => {
+        this.error.set(tipoDeError(e));
+        this.cargandoMas.set(false);
+      },
+    });
+  }
+
+  protected verificar(): void {
+    this.verificando.set(true);
+    this.errorVerificacion.set(null);
+    this.verificacion.set(null);
+    this.api.verificar().subscribe({
+      next: (v) => {
+        this.verificacion.set(v);
+        this.verificando.set(false);
+      },
+      error: (e: unknown) => {
+        this.errorVerificacion.set(tipoDeError(e));
+        this.verificando.set(false);
+      },
+    });
+  }
+
+  protected alternar(secuencia: number): void {
+    this.abierto.update((actual) => (actual === secuencia ? null : secuencia));
+  }
+
+  protected esRuptura(r: RegistroAuditoria): boolean {
+    const v = this.verificacion();
+    return !!v && !v.integra && v.ruptura?.secuencia === r.secuencia;
+  }
+
+  protected datos(r: RegistroAuditoria): Record<string, unknown> {
+    return datosDelEvento(r.evento);
+  }
+
+  /** Primeros 10 caracteres de un id o hash; el completo va en el title. */
+  protected corto(valor: string | null | undefined): string {
+    if (!valor) return '—';
+    return valor.length > 12 ? `${valor.slice(0, 10)}…` : valor;
+  }
+}

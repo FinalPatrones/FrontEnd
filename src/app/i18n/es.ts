@@ -1461,6 +1461,52 @@ export const ES = {
       proveedor: 'El proveedor rechazó el envío.',
     },
   },
+  auditoria: {
+    titulo: 'Registro de auditoría',
+    subtitulo:
+      'Cada evento de negocio queda guardado sin posibilidad de edición y encadenado por hash con el anterior. Si alguien altera o borra un registro, la verificación lo detecta.',
+    verificar: 'Verificar cadena',
+    verificando: 'Verificando…',
+    integra: 'Cadena íntegra: {{ n }} registros verificados.',
+    ultimoHash: 'Último hash',
+    rota: 'Cadena alterada en el registro #{{ secuencia }}.',
+    evento: 'Evento',
+    revisadosHasta: 'Se revisaron {{ n }} registros hasta la ruptura.',
+    motivo: {
+      SECUENCIA_FALTANTE: 'Falta un registro antes de este: alguien lo borró.',
+      SECUENCIA_REPETIDA: 'El número de registro está repetido o fuera de orden.',
+      ENLACE_ROTO: 'No corresponde al hash del registro anterior: se modificó un registro previo.',
+      HASH_ALTERADO: 'Su contenido no corresponde a su hash: el registro fue editado.',
+      REGISTRO_INVALIDO: 'Al registro le faltan los datos de la cadena.',
+    },
+    cargando: 'Cargando el registro…',
+    vacio: 'Aún no hay eventos registrados.',
+    nota: 'Del más reciente al más antiguo. Los filtros y la trazabilidad por orden llegan en el sprint 6.',
+    cargarMas: 'Cargar más antiguos',
+    ver: 'Ver',
+    ocultar: 'Ocultar',
+    columnas: {
+      fecha: 'Ocurrió',
+      tipo: 'Evento',
+      productor: 'Origen',
+      usuario: 'Usuario',
+      orden: 'Orden',
+      hash: 'Hash',
+      detalle: 'Detalle',
+    },
+    detalle: {
+      eventId: 'Id del evento',
+      registradoEn: 'Registrado',
+      hashAnterior: 'Hash anterior',
+      hash: 'Hash',
+      datos: 'Datos del evento',
+    },
+    error: {
+      sinPermiso: 'Solo el oficial de cumplimiento puede consultar la auditoría.',
+      noDisponible: 'El registro de auditoría no está disponible en este momento.',
+      general: 'No se pudo consultar el registro de auditoría.',
+    },
+  },
 };
 
 /** Misma forma que ES, con cualquier texto en las hojas. */

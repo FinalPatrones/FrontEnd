@@ -264,7 +264,12 @@ export const routes: Routes = [
   // 6. Oficial de cumplimiento
   division('cumplimiento', 'oficial', [
     pantalla('alertas', 'UI-OFC-01', 'titulos.alertasCumplimiento', 'S6'),
-    pantalla('busqueda', 'UI-OFC-02', 'titulos.busqueda', 'S6'),
+    {
+      path: 'busqueda',
+      title: 'titulos.busqueda',
+      loadComponent: () =>
+        import('./paginas/cumplimiento/busqueda').then((m) => m.BusquedaAuditoria),
+    },
     pantalla('usuarios/:id', 'UI-OFC-03', 'titulos.fichaInvestigado', 'S6'),
     pantalla('ordenes/:id', 'UI-OFC-04', 'titulos.trazabilidad', 'S6'),
     pantalla('reportes', 'UI-OFC-05', 'titulos.reportesAuditoria'),
