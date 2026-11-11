@@ -81,6 +81,14 @@ export class Sesion implements OnDestroy {
     this.renovador = renovar;
   }
 
+  /**
+   * Renueva el token ya, por ejemplo cuando ms13 avisa que el actual se revocó.
+   * Resuelve false sin renovador registrado o si ms01 no da un token nuevo.
+   */
+  renovarAhora(): Promise<boolean> {
+    return this.renovador ? this.renovador().catch(() => false) : Promise.resolve(false);
+  }
+
   ngOnDestroy(): void {
     clearTimeout(this.temporizador);
   }

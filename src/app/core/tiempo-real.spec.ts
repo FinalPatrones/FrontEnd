@@ -1,14 +1,21 @@
 import { TestBed } from '@angular/core/testing';
 import { Usuario } from './modelos';
 import { Sesion } from './sesion';
-import { FABRICA_SOCKET, MensajeTiempoReal, TiempoReal, urlSocket } from './tiempo-real';
+import {
+  AGRUPAR_MS,
+  CIERRE_SESION_REVOCADA,
+  FABRICA_SOCKET,
+  MensajeTiempoReal,
+  TiempoReal,
+  urlSocket,
+} from './tiempo-real';
 
 /** WebSocket falso: guarda la URL, los protocolos y deja disparar sus eventos. */
 class SocketFalso {
   static abiertos: SocketFalso[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((e: MessageEvent) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e?: CloseEvent) => void) | null = null;
   cerrado = false;
   constructor(
     readonly url: string,
@@ -114,6 +121,62 @@ describe('TiempoReal (socket de ms13)', () => {
     sesion.iniciar({ nombre: 'Demo', rol: 'inversionista' } as Usuario);
     TestBed.tick();
     expect(SocketFalso.abiertos).toHaveLength(0);
+  });
+
+  it('con 4403 (token revocado) renueva una vez y no reintenta con el mismo token', async () => {
+    const renovar = vi.fn().mockResolvedValue(false);
+    sesion.renovarCon(renovar);
+    sesion.iniciarConToken(token());
+    TestBed.tick();
+    SocketFalso.abiertos[0].onclose?.({ code: CIERRE_SESION_REVOCADA } as CloseEvent);
+    await Promise.resolve();
+    expect(renovar).toHaveBeenCalledTimes(1);
+    expect(tiempoReal.conectado()).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(SocketFalso.abiertos).toHaveLength(1);
+  });
+
+  it('con 4403 y un token nuevo de ms01 vuelve a conectar', async () => {
+    sesion.renovarCon(() => {
+      sesion.iniciarConToken(token(Math.floor(Date.now() / 1000) + 1800));
+      return Promise.resolve(true);
+    });
+    sesion.iniciarConToken(token());
+    TestBed.tick();
+    SocketFalso.abiertos[0].onclose?.({ code: CIERRE_SESION_REVOCADA } as CloseEvent);
+    await Promise.resolve();
+    TestBed.tick();
+    expect(SocketFalso.abiertos).toHaveLength(2);
+  });
+
+  it('con 4401 (token vencido) o una caída reconecta', () => {
+    sesion.iniciarConToken(token());
+    TestBed.tick();
+    SocketFalso.abiertos[0].onclose?.({ code: 4401 } as CloseEvent);
+    vi.advanceTimersByTime(1000);
+    expect(SocketFalso.abiertos).toHaveLength(2);
+  });
+
+  it('separa los mensajes por tipo y agrupa los cambios seguidos', () => {
+    sesion.iniciarConToken(token());
+    TestBed.tick();
+    const s = SocketFalso.abiertos[0];
+    const ordenes: string[] = [];
+    let recargas = 0;
+    tiempoReal.de('orden.estado').subscribe((e) => ordenes.push(`${e.ordenId}:${e.estadoNuevo}`));
+    tiempoReal.cambios('saldo', 'alerta').subscribe(() => recargas++);
+
+    s.recibir('{"tipo":"orden.estado","datos":{"ordenId":"o-1","estadoNuevo":"EJECUTADA"}}');
+    s.recibir('{"tipo":"orden.estado","datos":null}');
+    s.recibir('{"tipo":"saldo","datos":{"tipo":"SaldoActualizado","disponible":"10.00"}}');
+    s.recibir('{"tipo":"saldo","datos":{"tipo":"PortafolioActualizado","ticker":"AAPL"}}');
+    vi.advanceTimersByTime(AGRUPAR_MS);
+    s.recibir('{"tipo":"alerta","datos":{"reglaId":"r-1"}}');
+    s.recibir('{"tipo":"notificacion","datos":{}}');
+    vi.advanceTimersByTime(AGRUPAR_MS);
+
+    expect(ordenes).toEqual(['o-1:EJECUTADA']);
+    expect(recargas).toBe(2);
   });
 
   it('arma wss detrás de https', () => {

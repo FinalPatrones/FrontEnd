@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TiempoReal } from '../../core/tiempo-real';
 import { Orden } from '../../core/trading';
 import { OrdenDetalle } from './orden-detalle';
 
@@ -60,5 +61,33 @@ describe('UI-INV-09 · orden en cola con saldo apartado y vencimiento', () => {
   it('sin cola no muestra el aviso', async () => {
     const texto = await mostrar(orden({ encolada: false, expiraEn: null, estado: 'ENVIADA' }));
     expect(texto).not.toContain('ya tiene apartado');
+  });
+
+  it('cambia de estado en pantalla al llegar orden.estado por el socket, sin recargar', async () => {
+    const fixture = TestBed.createComponent(OrdenDetalle);
+    fixture.componentRef.setInput('id', 'o-1');
+    await fixture.whenStable();
+    backend.expectOne('/api/ordenes/o-1').flush(orden({ encolada: false, estado: 'ENVIADA' }));
+    backend.expectOne('/api/ordenes/o-1/estados').flush({ ordenId: 'o-1', estados: [] });
+    await fixture.whenStable();
+
+    const tiempoReal = TestBed.inject(TiempoReal);
+    // Una orden de otro no la recarga.
+    tiempoReal.mensajes.next({
+      tipo: 'orden.estado',
+      datos: { ordenId: 'o-2', estadoNuevo: 'EJECUTADA' },
+    });
+    backend.expectNone('/api/ordenes/o-1');
+    tiempoReal.mensajes.next({
+      tipo: 'orden.estado',
+      datos: { ordenId: 'o-1', estadoNuevo: 'EJECUTADA' },
+    });
+    backend
+      .expectOne('/api/ordenes/o-1')
+      .flush(orden({ encolada: false, estado: 'EJECUTADA', cantidadEjecutada: 2 }));
+    backend.expectOne('/api/ordenes/o-1/estados').flush({ ordenId: 'o-1', estados: [] });
+    await fixture.whenStable();
+    expect(fixture.componentInstance['orden']()?.estado).toBe('EJECUTADA');
+    fixture.destroy();
   });
 });

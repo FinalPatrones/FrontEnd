@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { TiempoReal } from '../../core/tiempo-real';
 import {
   DesafioOtp,
   DetalleMovimiento,
@@ -305,6 +306,11 @@ export class Fondos {
 
   constructor() {
     this.recargar();
+    // SaldoActualizado en vivo (ms13): reservas, liquidaciones, depósitos y retiros.
+    inject(TiempoReal)
+      .cambios('saldo')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.recargar());
   }
 
   private recargar(): void {

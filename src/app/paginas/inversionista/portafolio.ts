@@ -1,11 +1,13 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { startWith, switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Portafolio as PortafolioDatos, PortafolioApi } from '../../core/trading';
+import { TiempoReal } from '../../core/tiempo-real';
 
 /**
  * UI-INV-12 · Portafolio (CU-16 · HU-34 · RF-28): posiciones valorizadas con el último
@@ -181,11 +183,21 @@ export class Portafolio {
   protected readonly error = signal(false);
 
   constructor() {
-    inject(PortafolioApi)
-      .portafolio()
-      .pipe(takeUntilDestroyed())
+    const api = inject(PortafolioApi);
+    // Se vuelve a pedir con cada cambio de saldo o de posición en vivo (ms13). La
+    // valorización a precio de mercado no viaja en el evento: la calcula ms06.
+    inject(TiempoReal)
+      .cambios('saldo')
+      .pipe(
+        startWith(undefined),
+        switchMap(() => api.portafolio()),
+        takeUntilDestroyed(),
+      )
       .subscribe({
-        next: (p) => this.datos.set(p),
+        next: (p) => {
+          this.datos.set(p);
+          this.error.set(false);
+        },
         error: () => this.error.set(true),
       });
   }

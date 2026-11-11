@@ -1,10 +1,11 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, switchMap, takeWhile, timer } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { EMPTY, filter, merge, switchMap, takeWhile, timer } from 'rxjs';
 import { InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
 import { Orden, OrdenesApi, TransicionOrden } from '../../core/trading';
+import { TiempoReal } from '../../core/tiempo-real';
 import { RouterLink } from '@angular/router';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
@@ -351,6 +352,7 @@ export class OrdenDetalle {
   readonly id = input('');
 
   private readonly api = inject(OrdenesApi);
+  private readonly tiempoReal = inject(TiempoReal);
   protected readonly pasos = PASOS;
   protected readonly orden = signal<Orden | null>(null);
   protected readonly transiciones = signal<TransicionOrden[]>([]);
@@ -371,8 +373,14 @@ export class OrdenDetalle {
   });
 
   constructor() {
-    // Sigue la orden cada 3 s mientras no esté en un estado final (la ejecución tarda segundos).
-    timer(0, INTERVALO_MS)
+    // Recarga la orden cuando ms13 avisa que cambió de estado (OrdenEstadoCambiado). Si
+    // el socket no está conectado (caído o acceso de demostración), la consulta cada 3 s.
+    // En un estado final deja de seguirla.
+    merge(
+      toObservable(this.id), // al recibir el id de la ruta
+      this.tiempoReal.de('orden.estado').pipe(filter((e) => e.ordenId === this.id())),
+      timer(INTERVALO_MS, INTERVALO_MS).pipe(filter(() => !this.tiempoReal.conectado())),
+    )
       .pipe(
         switchMap(() => (this.id() ? this.api.detalle(this.id()) : EMPTY)),
         takeWhile((o) => !FINALES.has(o.estado), true),

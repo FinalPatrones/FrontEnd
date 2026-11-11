@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Dinero } from '../../compartido/dinero';
@@ -7,6 +8,7 @@ import { Fecha } from '../../compartido/formato';
 import { FormularioAlerta } from '../../compartido/formulario-alerta';
 import { AlertasApi, DisparoAlerta, ReglaAlerta, errorAlertas } from '../../core/alertas';
 import { Cotizaciones } from '../../core/cotizaciones';
+import { TiempoReal } from '../../core/tiempo-real';
 
 /**
  * UI-INV-19 · Alertas de precio (ms07). El usuario crea reglas "avísame cuando AAPL
@@ -274,6 +276,14 @@ export class Alertas implements OnInit {
   );
   protected readonly minutosEnfriamiento = computed(() => Math.round(this.enfriamiento() / 60));
 
+  constructor() {
+    // AlertaDisparada en vivo (ms13): actualiza disparos, último aviso y estado de la regla.
+    inject(TiempoReal)
+      .cambios('alerta')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.cargar(true));
+  }
+
   ngOnInit(): void {
     this.cargar();
   }
@@ -282,8 +292,9 @@ export class Alertas implements OnInit {
     return this.cotizaciones.de(ticker)()?.precio ?? null;
   }
 
-  cargar(): void {
-    this.cargando.set(true);
+  /** En silencio (aviso en vivo) no muestra el indicador de carga. */
+  cargar(silencioso = false): void {
+    this.cargando.set(!silencioso);
     this.errorCarga.set(false);
     this.api.listar().subscribe({
       next: (lista) => {

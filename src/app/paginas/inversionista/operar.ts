@@ -28,6 +28,7 @@ import {
   detalleError,
 } from '../../core/trading';
 import { ConfirmarOrden } from './confirmar-orden';
+import { TiempoReal } from '../../core/tiempo-real';
 
 type Sentido = 'compra' | 'venta';
 type TipoOrden = 'market' | 'limit';
@@ -741,6 +742,11 @@ export class Operar {
       });
     this.recargarCuenta();
     this.seguirCapacidad();
+    // Saldo y acciones libres en vivo (ms13): reservas y liquidaciones de otras órdenes.
+    inject(TiempoReal)
+      .cambios('saldo')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.recargarCuenta());
   }
 
   /** Pide la capacidad al cambiar acción, tipo o precio límite (con 300 ms de calma). */

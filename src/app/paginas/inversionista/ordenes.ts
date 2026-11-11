@@ -10,6 +10,7 @@ import { Revelar } from '../../compartido/efectos';
 import { ESTADOS_ORDEN, InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
 import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { EstadoOrden } from '../../core/modelos';
+import { TiempoReal } from '../../core/tiempo-real';
 import {
   Lado,
   Orden,
@@ -588,13 +589,41 @@ export class Ordenes {
         }
       });
 
+    this.seguirEstados();
     this.cargar();
   }
 
-  /** GET /api/ordenes (ms04) con los filtros aplicados y la página actual. */
-  protected cargar(): void {
+  /**
+   * Cambios de estado en vivo (ms13): el estado de la fila cambia al instante y luego
+   * la página se recarga en silencio (cantidad ejecutada, precio, órdenes nuevas).
+   */
+  private seguirEstados(): void {
+    inject(TiempoReal)
+      .de('orden.estado')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((e) => {
+        const cambiar = (o: Orden): Orden =>
+          o.id === e.ordenId ? { ...o, estado: e.estadoNuevo, motivo: e.motivo || o.motivo } : o;
+        const pagina = this.resultado();
+        if (pagina) {
+          this.resultado.set({ ...pagina, content: pagina.content.map(cambiar) });
+        }
+        const elegida = this.seleccionada();
+        if (elegida?.id === e.ordenId) {
+          this.seleccionada.set(cambiar(elegida));
+          this.pedirEstados.next(e.ordenId);
+        }
+        this.cargar(true);
+      });
+  }
+
+  /**
+   * GET /api/ordenes (ms04) con los filtros aplicados y la página actual. En
+   * silencio (aviso en vivo) no muestra el indicador de carga ni borra la tabla.
+   */
+  protected cargar(silencioso = false): void {
     const filtros = this.aplicados();
-    this.cargando.set(true);
+    this.cargando.set(!silencioso);
     this.error.set(false);
     this.errorDetalle.set('');
     this.api
