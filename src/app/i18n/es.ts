@@ -811,8 +811,8 @@ export const ES = {
     tipos: {
       MARKET: 'Mercado',
       LIMIT: 'Límite',
-      STOP_LOSS: 'Stop loss',
-      TAKE_PROFIT: 'Toma de ganancias',
+      STOP_LOSS: 'Stop Loss',
+      TAKE_PROFIT: 'Take Profit',
     },
     cantidad: 'Cantidad',
     precio: 'Precio',
@@ -1075,6 +1075,7 @@ export const ES = {
     tipoOrdenAria: 'Tipo de orden',
     cantidad: 'Cantidad',
     precioLimite: 'Precio límite (USD)',
+    precioStop: 'Precio stop (USD)',
     saldo: 'Saldo disponible',
     costo: 'Costo estimado',
     nota: 'El tipo predeterminado proviene de sus preferencias. Las comisiones se calculan en el servidor.',

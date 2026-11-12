@@ -1,11 +1,10 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, input, output, signal } from '@angular/core';
-import { Previsualizacion } from '../../core/trading';
+import { Previsualizacion, TipoOrden } from '../../core/trading';
 import { FormsModule } from '@angular/forms';
 import { Dinero } from '../../compartido/dinero';
 
 type Sentido = 'compra' | 'venta';
-type TipoOrden = 'market' | 'limit';
 
 @Component({
   selector: 'aud-confirmar-orden',
@@ -270,7 +269,14 @@ export class ConfirmarOrden {
   /** Sentido como clave de traducción; Market y Limit son nombres propios. */
   protected readonly operacion = computed(() => ({
     sentido: this.sentido() === 'compra' ? 'confirmar.compra' : 'confirmar.venta',
-    tipo: this.tipoOrden() === 'market' ? 'Market' : 'Limit',
+    tipo:
+      this.tipoOrden() === 'market'
+        ? 'Market'
+        : this.tipoOrden() === 'limit'
+          ? 'Limit'
+          : this.tipoOrden() === 'stopLoss'
+            ? 'Stop Loss'
+            : 'Take Profit',
   }));
   protected readonly subtotal = computed(
     () => this.previsualizacion()?.valorEstimado ?? this.cantidad() * this.precio(),
