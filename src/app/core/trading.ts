@@ -9,7 +9,8 @@ import { EstadoOrden } from './modelos';
  */
 
 export type Lado = 'COMPRA' | 'VENTA';
-export type TipoOrdenApi = 'MARKET' | 'LIMIT';
+export type TipoOrden = 'market' | 'limit' | 'stopLoss' | 'takeProfit';
+export type TipoOrdenApi = 'MARKET' | 'LIMIT' | 'STOP_LOSS' | 'TAKE_PROFIT';
 /** Tipos que puede tener una orden ya registrada en ms04. */
 export type TipoOrdenRegistrada = TipoOrdenApi | 'STOP_LOSS' | 'TAKE_PROFIT';
 export type ActorOrden = 'USUARIO' | 'SISTEMA' | 'MS01' | 'MS02' | 'MS05' | 'MS06' | 'MS12';
@@ -20,6 +21,7 @@ export interface SolicitudOrden {
   tipo: TipoOrdenApi;
   cantidad: number;
   precioLimite?: number | null;
+  precioStop?: number | null;
   confirmarEncolado?: boolean;
 }
 
@@ -33,6 +35,7 @@ export interface Previsualizacion {
   cantidad: number;
   precioReferencia: number | null;
   precioLimite: number | null;
+  precioStop: number | null;
   valorEstimado: number;
   porcentajeComision: number;
   comision: number;
@@ -74,6 +77,7 @@ export interface Orden {
   vigencia: string | null;
   cantidad: number;
   precioLimite: number | null;
+  precioStop: number | null;
   estado: EstadoOrden;
   motivo: string | null;
   montoEstimado: number | null;
@@ -204,7 +208,8 @@ export function claveIdempotencia(): string {
 /** Texto del error RFC 9457 (`detail`), o null para que la pantalla muestre uno genérico. */
 export function detalleError(error: unknown): string | null {
   if (error instanceof HttpErrorResponse && error.error && typeof error.error === 'object') {
-    const detalle = (error.error as { detail?: unknown }).detail;
+    const detalle = (error.error as { detail?: unknown; mensaje?: unknown }).detail
+      ?? (error.error as { mensaje?: unknown }).mensaje;
     return typeof detalle === 'string' && detalle ? detalle : null;
   }
   return null;
@@ -233,7 +238,7 @@ export class OrdenesApi {
     precioLimite?: number | null,
   ): Observable<Capacidad> {
     let params = new HttpParams().set('ticker', ticker).set('tipo', tipo);
-    if (tipo === 'LIMIT' && precioLimite) {
+    if (tipo === 'LIMIT' || tipo === 'TAKE_PROFIT') {
       params = params.set('precioLimite', String(precioLimite));
     }
     return this.http.get<Capacidad>('/api/ordenes/capacidad', { params });

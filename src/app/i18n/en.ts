@@ -1067,6 +1067,7 @@ export const EN: Traduccion = {
     tipoOrdenAria: 'Order type',
     cantidad: 'Quantity',
     precioLimite: 'Limit price (USD)',
+    precioStop: 'Stop price (USD)',
     saldo: 'Available balance',
     costo: 'Estimated cost',
     nota: 'The default type comes from your preferences. Commissions are calculated on the server.',

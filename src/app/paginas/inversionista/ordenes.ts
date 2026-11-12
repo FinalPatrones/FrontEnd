@@ -202,7 +202,9 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
                 </td>
                 <td>{{ 'ordenes.tipos.' + orden.tipo | transloco }}</td>
                 <td class="num">{{ orden.cantidad }}</td>
-                <td class="num">{{ orden.precioPromedio ?? orden.precioLimite | dinero }}</td>
+                <td class="num">
+                  {{ (orden.tipo === 'STOP_LOSS' ? orden.precioStop : orden.precioLimite) | dinero }}
+                </td>
                 <td class="num">{{ orden.montoEstimado | dinero }}</td>
                 <td>
                   <aud-insignia-estado-orden [estado]="orden.estado" [encolada]="orden.encolada" />
