@@ -281,7 +281,7 @@ export const EN: Traduccion = {
       rechazada: {
         titulo: 'The broker did not accept your details',
         detalle:
-          'Check that your identification details are correct. Corrections from the platform are not available yet: contact support.',
+          'Until the account is open you cannot deposit or trade. Correct your details in Profile > Broker details and we will request the account again automatically.',
       },
       cerrada: {
         titulo: 'Your brokerage account is closed',
@@ -482,6 +482,7 @@ export const EN: Traduccion = {
     notificaciones: 'Notification center',
     reportes: 'Reports',
     perfil: 'Profile',
+    datosBroker: 'Broker details',
     preferencias: 'Preferences',
     perfilInversion: 'Investment profile',
     seguridad: 'Security and session',
@@ -644,6 +645,26 @@ export const EN: Traduccion = {
     cerrando: 'Signing out…',
     cerrar: 'Sign out',
   },
+  datosBroker: {
+    titulo: 'Broker details',
+    datos: 'Details sent to the custodian',
+    corrija:
+      'The custodian (Alpaca) did not approve your account. Correct the highlighted fields and save: we will request the account again automatically.',
+    interno:
+      'The problem is not in your details: our team is reviewing it and will let you know when the account is open.',
+    motivo: 'Custodian reason:',
+    enviado:
+      'We saved your details and requested the account again. We will email you when the custodian answers.',
+    soloLectura: 'Your custodian account is already open: contact support to change these details.',
+    documentoAyuda: 'Leave it empty if your document number has not changed.',
+    guardar: 'Save and request the account again',
+    volver: 'Back to profile',
+    err: {
+      requerido: 'This field is required.',
+      simbolos: 'Use only letters, numbers and spaces (no periods or symbols).',
+      documento: 'It must have 4 to 20 letters, numbers or hyphens.',
+    },
+  },
   perfil: {
     titulo: 'Profile',
     datosPersonales: 'Personal details',
@@ -658,9 +679,11 @@ export const EN: Traduccion = {
     conocerPremium: 'Discover Premium',
     clienteDesde: 'Customer since',
     proximaVersion:
-      'Changing your email or phone (with a code sent to the new contact) and correcting the details sent to the broker will come in a future version.',
+      'Changing your email or phone (with a code sent to the new contact) will come in a future version.',
     cuentaBroker: 'Brokerage account',
     verEstado: 'View status',
+    corregirDatos: 'Correct my details',
+    verDatosBroker: 'View my broker details',
     experiencia: 'Trading experience',
     nivelAria: 'Experience level',
     guardando: 'Saving…',

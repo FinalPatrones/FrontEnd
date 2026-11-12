@@ -184,6 +184,12 @@ export const routes: Routes = [
       loadComponent: () => import('./paginas/inversionista/perfil').then((m) => m.Perfil),
     },
     {
+      path: 'perfil/datos-broker',
+      title: 'titulos.datosBroker',
+      loadComponent: () =>
+        import('./paginas/inversionista/datos-broker').then((m) => m.DatosBroker),
+    },
+    {
       path: 'perfil/preferencias',
       title: 'titulos.preferencias',
       loadComponent: () =>

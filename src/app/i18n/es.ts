@@ -284,7 +284,7 @@ export const ES = {
       rechazada: {
         titulo: 'El bróker no aceptó sus datos',
         detalle:
-          'Revise que sus datos de identificación sean correctos. La corrección desde la plataforma aún no está disponible: comuníquese con soporte.',
+          'Mientras la cuenta no esté abierta no puede depositar ni operar. Corrija sus datos en Perfil > Datos del bróker y volveremos a pedir la cuenta automáticamente.',
       },
       cerrada: {
         titulo: 'Su cuenta en el bróker está cerrada',
@@ -487,6 +487,7 @@ export const ES = {
     notificaciones: 'Centro de notificaciones',
     reportes: 'Reportes',
     perfil: 'Perfil',
+    datosBroker: 'Datos del bróker',
     preferencias: 'Preferencias',
     perfilInversion: 'Perfil de inversión',
     seguridad: 'Seguridad y sesión',
@@ -650,6 +651,27 @@ export const ES = {
     cerrando: 'Cerrando…',
     cerrar: 'Cerrar sesión',
   },
+  datosBroker: {
+    titulo: 'Datos del bróker',
+    datos: 'Datos enviados al custodio',
+    corrija:
+      'El custodio (Alpaca) no aprobó su cuenta. Corrija los campos marcados y guarde: volveremos a pedir la cuenta automáticamente.',
+    interno:
+      'El problema no está en sus datos: nuestro equipo lo está revisando y le avisaremos cuando la cuenta quede abierta.',
+    motivo: 'Motivo del custodio:',
+    enviado:
+      'Guardamos sus datos y volvimos a pedir la cuenta. Le avisaremos por correo cuando el custodio responda.',
+    soloLectura:
+      'Su cuenta en el custodio ya está abierta: para cambiar estos datos comuníquese con soporte.',
+    documentoAyuda: 'Déjelo vacío si su número de documento no cambia.',
+    guardar: 'Guardar y volver a pedir la cuenta',
+    volver: 'Volver al perfil',
+    err: {
+      requerido: 'Este dato es obligatorio.',
+      simbolos: 'Use solo letras, números y espacios (sin puntos ni símbolos).',
+      documento: 'Debe tener de 4 a 20 letras, números o guiones.',
+    },
+  },
   perfil: {
     titulo: 'Perfil',
     datosPersonales: 'Datos personales',
@@ -664,9 +686,11 @@ export const ES = {
     conocerPremium: 'Conocer Premium',
     clienteDesde: 'Cliente desde',
     proximaVersion:
-      'El cambio de correo o teléfono (con un código en el contacto nuevo) y la corrección de los datos enviados al bróker llegarán en una próxima versión.',
+      'El cambio de correo o teléfono (con un código en el contacto nuevo) llegará en una próxima versión.',
     cuentaBroker: 'Cuenta en el bróker',
     verEstado: 'Ver el estado',
+    corregirDatos: 'Corregir mis datos',
+    verDatosBroker: 'Ver mis datos del bróker',
     experiencia: 'Experiencia en bolsa',
     nivelAria: 'Nivel de experiencia',
     guardando: 'Guardando…',

@@ -6,6 +6,9 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 12-nov · **Corrección de datos del bróker** (HU-08 CA3): pantalla `/app/perfil/datos-broker` contra `GET/PUT /api/usuarios/me/datos-broker` (ms01) con el motivo del rechazo, los campos objetados marcados, validación de símbolos y documento enmascarado; el perfil muestra el aviso y el enlace. Rama `feat/frontend/perfil/correccion-datos-broker`.
+- [ ] **`make calidad DOCKER=1` no corre typecheck, lint ni pruebas:** dentro de `node:24-slim` (usuario no root, `HOME=/tmp`) `npm run …` sale con 0 sin ejecutar nada; solo `npx ng build` corre. En local con Node 22.22.2 hay que usar `npx ng test --watch=false --coverage` en Docker. Revisar la imagen o llamar a los binarios con `npx`.
+
 - [x] 09-nov · Fondos: tipos `REVERSO_DEPOSITO` y `REVERSO_RETIRO` (depósito o retiro rechazado por el custodio y revertido por ms06) y nota de los límites de Alpaca (USD 50.000 y una operación por día hábil). Los 409 `LIMITE_*` de ms06 se muestran con su mensaje. Rama `fix/frontend/fondos/limites-y-reversos`.
 - [x] 09-nov · Alertas más fáciles de crear (`compartido/formulario-alerta.ts`): selector de acción del catálogo de ms02, precio actual grande, atajos de ±2/5/10 %, deslizador de ±20 % y dirección automática (por encima = sube a, por debajo = baja a) con una frase de resumen. Se abre en el detalle de la acción junto a Comprar y Vender ("🔔 Crear alerta") y Operar tiene un acceso directo. Apunte `2026-11-08-alertas-de-precio.md`.
 - [x] 08-nov · UI-INV-19 Alertas de precio con ms07 (`/api/alertas`): crear (ticker del detalle por `?ticker=`, sube a / baja a, umbral, repetir), precio en vivo y aviso si ya se cumple, lista con cupo, pausar/reanudar/reactivar, historial de avisos y eliminar con confirmación; muro Premium ante 403 `premium_requerido`. Opción "Alertas" en el menú del inversionista. Apunte `2026-11-08-alertas-de-precio.md`.
