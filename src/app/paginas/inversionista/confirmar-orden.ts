@@ -269,8 +269,14 @@ export class ConfirmarOrden {
   /** Sentido como clave de traducción; Market y Limit son nombres propios. */
   protected readonly operacion = computed(() => ({
     sentido: this.sentido() === 'compra' ? 'confirmar.compra' : 'confirmar.venta',
-    tipo: this.tipoOrden() === 'market' ? 'Market' : this.tipoOrden() === 'limit' ? 'Limit'
-      : this.tipoOrden() === 'stopLoss' ? 'Stop Loss' : 'Take Profit',
+    tipo:
+      this.tipoOrden() === 'market'
+        ? 'Market'
+        : this.tipoOrden() === 'limit'
+          ? 'Limit'
+          : this.tipoOrden() === 'stopLoss'
+            ? 'Stop Loss'
+            : 'Take Profit',
   }));
   protected readonly subtotal = computed(
     () => this.previsualizacion()?.valorEstimado ?? this.cantidad() * this.precio(),
