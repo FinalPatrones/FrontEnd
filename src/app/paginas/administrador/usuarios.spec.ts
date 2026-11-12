@@ -3,11 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { UsuarioAdmin } from '../../core/administracion';
+import { Restriccion } from '../../core/cumplimiento';
 import { Sesion } from '../../core/sesion';
 import { boton, elegir, enviar, escribir, pulsar, texto } from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
 import { NuevoUsuario, fechaFutura } from './nuevo-usuario';
-import { UsuariosAdministrador } from './usuarios';
+import { ESPERA_ESTADO_MS, UsuariosAdministrador } from './usuarios';
 
 const usuario = (extra: Partial<UsuarioAdmin> = {}): UsuarioAdmin => ({
   id: 'u2',
@@ -20,6 +21,28 @@ const usuario = (extra: Partial<UsuarioAdmin> = {}): UsuarioAdmin => ({
   creadoEn: '2026-10-30T12:00:00Z',
   ...extra,
 });
+
+const restriccion = (extra: Partial<Restriccion> = {}): Restriccion => ({
+  id: 'r1',
+  usuarioId: 'u2',
+  origen: 'MANUAL',
+  motivo: 'Volumen atípico en 10 minutos',
+  horas: 6,
+  restringidaPor: 'yo',
+  restringidaEn: '2026-11-12T15:00:00.000000Z',
+  venceEn: '2026-11-12T21:00:00.000000Z',
+  vencida: false,
+  vigente: true,
+  eventoRestriccion: 'e1',
+  levantadaEn: null,
+  levantadaPor: null,
+  motivoLevantamiento: null,
+  eventoLevantamiento: null,
+  ...extra,
+});
+
+const inversionista = (extra: Partial<UsuarioAdmin> = {}) =>
+  usuario({ roles: ['INVERSIONISTA'], ...extra });
 
 const pagina = (contenido: UsuarioAdmin[], total = contenido.length, numero = 0) => ({
   contenido,
@@ -197,6 +220,129 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     expect(texto(fixture)).toContain('No puede desactivarse a sí mismo');
     await boton(fixture, 'Cancelar');
     expect(texto(fixture)).toContain('Nuevo usuario interno');
+  });
+
+  describe('restricción de un inversionista (ms09, S5-16)', () => {
+    const ruta = '/api/cumplimiento/usuarios/u2';
+
+    it('solo se ofrece para inversionistas activos o restringidos', async () => {
+      const fixture = await abrir([usuario(), inversionista({ id: 'u3', estado: 'INACTIVO' })]);
+      expect(texto(fixture)).not.toContain('Restringir');
+      expect(texto(fixture)).not.toContain('Levantar restricción');
+    });
+
+    it('restringe de 2 a 24 horas con motivo y avisa que el estado cambia en unos segundos', async () => {
+      const fixture = await abrir([inversionista()]);
+      await boton(fixture, 'Restringir');
+      expect(texto(fixture)).toContain('Restricción de Camila');
+      expect(texto(fixture)).toContain('no crear órdenes');
+      const enviarBoton = () =>
+        fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
+      await escribir(fixture, 'motivo', 'Volumen atípico en 10 minutos');
+      await escribir(fixture, 'horas', '25');
+      expect(enviarBoton().disabled).toBe(true);
+      await escribir(fixture, 'horas', '1');
+      expect(enviarBoton().disabled).toBe(true);
+      await escribir(fixture, 'horas', '6');
+      expect(enviarBoton().disabled).toBe(false);
+
+      await enviar(fixture, 0);
+      const peticion = backend.expectOne({ method: 'POST', url: `${ruta}/restringir` });
+      expect(peticion.request.body).toEqual({ motivo: 'Volumen atípico en 10 minutos', horas: 6 });
+      peticion.flush(restriccion(), { status: 201, statusText: 'Created' });
+      await fixture.whenStable();
+      lista().flush(pagina([inversionista()]));
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Restringimos a Camila');
+    });
+
+    it('vuelve a listar pasados unos segundos para ver el estado que aplicó ms01', async () => {
+      const fixture = await abrir([inversionista()]);
+      await boton(fixture, 'Restringir');
+      await escribir(fixture, 'motivo', 'Volumen atípico');
+      vi.useFakeTimers();
+      (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(
+        new Event('submit'),
+      );
+      backend.expectOne(`${ruta}/restringir`).flush(restriccion({ horas: 2 }));
+      lista().flush(pagina([inversionista()]));
+      backend.expectNone('/api/admin/usuarios');
+      vi.advanceTimersByTime(ESPERA_ESTADO_MS);
+      lista().flush(pagina([inversionista({ estado: 'OPERACIONES_RESTRINGIDAS' })]));
+    });
+
+    it('un 409 dice que ya tiene una restricción vigente', async () => {
+      const fixture = await abrir([inversionista()]);
+      await boton(fixture, 'Restringir');
+      await escribir(fixture, 'motivo', 'Volumen atípico');
+      await enviar(fixture, 0);
+      backend
+        .expectOne(`${ruta}/restringir`)
+        .flush(
+          { error: 'YA_RESTRINGIDO', restriccion: restriccion() },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('ya tiene una restricción vigente');
+    });
+
+    it('muestra la restricción vencida y la levanta con motivo', async () => {
+      const fixture = await abrir([inversionista({ estado: 'OPERACIONES_RESTRINGIDAS' })]);
+      await boton(fixture, 'Levantar restricción');
+      expect(texto(fixture)).toContain('Cargando');
+      backend
+        .expectOne({ method: 'GET', url: `${ruta}/restriccion` })
+        .flush(restriccion({ vencida: true }));
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Volumen atípico en 10 minutos');
+      expect(texto(fixture)).toContain('6 h');
+      expect(texto(fixture)).toContain('venció el');
+      expect(texto(fixture)).toContain('Manual');
+      expect(texto(fixture)).toContain('ya se cumplió');
+
+      await escribir(fixture, 'motivo', 'ab');
+      expect(
+        (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).disabled,
+      ).toBe(true);
+      await escribir(fixture, 'motivo', 'Investigación cerrada sin hallazgos');
+      await enviar(fixture, 0);
+      const peticion = backend.expectOne({ method: 'POST', url: `${ruta}/levantar-restriccion` });
+      expect(peticion.request.body).toEqual({ motivo: 'Investigación cerrada sin hallazgos' });
+      peticion.flush({
+        usuarioId: 'u2',
+        eventId: 'e2',
+        levantadaEn: '2026-11-12T22:00:00Z',
+        restriccion: restriccion({ vigente: false }),
+      });
+      await fixture.whenStable();
+      lista().flush(pagina([inversionista({ estado: 'OPERACIONES_RESTRINGIDAS' })]));
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Levantamos la restricción de Camila');
+    });
+
+    it('sin restricción en ms09 (se puso desde el estado) permite levantarla sin motivo', async () => {
+      const fixture = await abrir([inversionista({ estado: 'OPERACIONES_RESTRINGIDAS' })]);
+      await boton(fixture, 'Levantar restricción');
+      backend
+        .expectOne(`${ruta}/restriccion`)
+        .flush({ error: 'SIN_RESTRICCION' }, { status: 404, statusText: 'Not Found' });
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('no tiene registrada esta restricción');
+      await enviar(fixture, 0);
+      const peticion = backend.expectOne(`${ruta}/levantar-restriccion`);
+      expect(peticion.request.body).toEqual({});
+      peticion.flush({}, { status: 503, statusText: 'Unavailable' });
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('servicio de auditoría no respondió');
+    });
+
+    it('si ms09 no responde al consultar, lo dice', async () => {
+      const fixture = await abrir([inversionista({ estado: 'OPERACIONES_RESTRINGIDAS' })]);
+      await boton(fixture, 'Levantar restricción');
+      backend.expectOne(`${ruta}/restriccion`).flush({}, { status: 403, statusText: 'Forbidden' });
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Solo el administrador o el oficial de cumplimiento');
+    });
   });
 
   describe('alta de usuarios internos', () => {

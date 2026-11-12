@@ -24,13 +24,23 @@ import {
 } from '../../core/administracion';
 import { errorDeAutenticacion } from '../../core/autenticacion';
 import { ESTADOS_USUARIO, NOMBRES_ROL, nombreDe } from '../../core/cuenta';
+import {
+  CumplimientoApi,
+  HORAS_RESTRICCION,
+  Restriccion,
+  errorDeCumplimiento,
+} from '../../core/cumplimiento';
 import { Sesion } from '../../core/sesion';
 import { NUMERO_CERTIFICACION, NuevoUsuario, fechaFutura } from './nuevo-usuario';
 
 const TAMANO_PAGINA = 20;
 const ESPERA_BUSQUEDA_MS = 300;
+/** ms01 aplica la restricción de ms09 por RabbitMQ: se vuelve a listar un momento después. */
+export const ESPERA_ESTADO_MS = 2000;
+const MOTIVO_MINIMO = 5;
+const MOTIVO_MAXIMO = 300;
 
-type Modo = 'roles' | 'estado';
+type Modo = 'roles' | 'estado' | 'restriccion';
 
 /**
  * UI-ADM-02 · Usuarios internos y roles (HU-09, RF-40, CU-26) contra
@@ -38,6 +48,10 @@ type Modo = 'roles' | 'estado';
  * alta de usuarios internos, cambio de roles (con la certificación del comisionista)
  * y de estado con motivo. ms01 impide quitar el rol o desactivar al último
  * administrador habilitado y a uno mismo (409); el mensaje se muestra tal cual.
+ *
+ * Restricción de un inversionista (S5-16) contra /api/cumplimiento de ms09: restringir de
+ * 2 a 24 horas con motivo y levantarla. ms09 publica el evento y ms01 cambia el estado
+ * un momento después, por eso el listado se vuelve a pedir pasados unos segundos.
  */
 @Component({
   selector: 'aud-usuarios-administrador',
@@ -122,7 +136,12 @@ type Modo = 'roles' | 'estado';
                     <span
                       class="estado-badge"
                       [class.estado-badge--activo]="usuario.estado === 'ACTIVO'"
-                      [class.estado-badge--inactivo]="usuario.estado !== 'ACTIVO'"
+                      [class.estado-badge--restringido]="
+                        usuario.estado === 'OPERACIONES_RESTRINGIDAS'
+                      "
+                      [class.estado-badge--inactivo]="
+                        usuario.estado !== 'ACTIVO' && usuario.estado !== 'OPERACIONES_RESTRINGIDAS'
+                      "
                     >
                       {{ nombreEstado(usuario.estado) | transloco }}
                     </span>
@@ -151,6 +170,20 @@ type Modo = 'roles' | 'estado';
                             ) | transloco
                           }}
                         </button>
+                        @if (restringible(usuario)) {
+                          <button
+                            class="boton boton--texto"
+                            type="button"
+                            (click)="abrir(usuario, 'restriccion')"
+                          >
+                            {{
+                              (usuario.estado === 'ACTIVO'
+                                ? 'usuarios.restringir'
+                                : 'usuarios.levantarRestriccion'
+                              ) | transloco
+                            }}
+                          </button>
+                        }
                       </div>
                     }
                   </td>
@@ -200,10 +233,7 @@ type Modo = 'roles' | 'estado';
         @if (seleccionado(); as u) {
           <div class="formulario-card" audFocoLuz>
             <h2>
-              {{
-                (modo() === 'roles' ? 'usuarios.rolesDe' : 'usuarios.estadoDe')
-                  | transloco: { nombre: u.nombre }
-              }}
+              {{ titulos[modo()] | transloco: { nombre: u.nombre } }}
             </h2>
             <p class="texto-suave">
               {{ u.correo }} · {{ 'usuarios.desde' | transloco }}
@@ -280,7 +310,7 @@ type Modo = 'roles' | 'estado';
                   </button>
                 </div>
               </form>
-            } @else {
+            } @else if (modo() === 'estado') {
               <form (ngSubmit)="guardarEstado()">
                 <label class="campo">
                   <span class="campo-etiqueta">{{ 'usuarios.estadoNuevo' | transloco }}</span>
@@ -318,6 +348,102 @@ type Modo = 'roles' | 'estado';
                   >
                     {{
                       (guardando() ? 'usuarios.guardando' : 'usuarios.cambiarEstado') | transloco
+                    }}
+                  </button>
+                  <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
+                    {{ 'usuarios.cancelar' | transloco }}
+                  </button>
+                </div>
+              </form>
+            } @else if (u.estado === 'ACTIVO') {
+              <form (ngSubmit)="restringir()">
+                <label class="campo">
+                  <span class="campo-etiqueta">{{ 'usuarios.horas' | transloco }}</span>
+                  <input
+                    name="horas"
+                    type="number"
+                    class="campo-input"
+                    step="1"
+                    [min]="horasRestriccion.minimo"
+                    [max]="horasRestriccion.maximo"
+                    [(ngModel)]="horas"
+                  />
+                  <span class="texto-suave">{{ 'usuarios.horasAyuda' | transloco }}</span>
+                </label>
+                <label class="campo">
+                  <span class="campo-etiqueta">{{ 'usuarios.motivoRestriccion' | transloco }}</span>
+                  <textarea
+                    name="motivo"
+                    class="campo-input"
+                    rows="3"
+                    maxlength="300"
+                    [(ngModel)]="motivo"
+                  ></textarea>
+                  <span class="texto-suave"
+                    >{{ motivo().trim().length }}/300 · {{ 'usuarios.minimo' | transloco }}</span
+                  >
+                </label>
+                <p class="texto-suave">{{ 'usuarios.restringirAyuda' | transloco }}</p>
+                <div class="acciones-grupo">
+                  <button
+                    class="boton boton--primario"
+                    type="submit"
+                    [disabled]="guardando() || !restriccionValida()"
+                  >
+                    {{ (guardando() ? 'usuarios.guardando' : 'usuarios.restringir') | transloco }}
+                  </button>
+                  <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
+                    {{ 'usuarios.cancelar' | transloco }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              @if (cargandoRestriccion()) {
+                <p class="texto-suave">{{ 'usuarios.cargando' | transloco }}</p>
+              } @else if (restriccion(); as r) {
+                <dl class="restriccion-datos">
+                  <dt>{{ 'usuarios.restringidaDesde' | transloco }}</dt>
+                  <dd>{{ r.restringidaEn | fecha: 'medium' }}</dd>
+                  <dt>{{ 'usuarios.duracion' | transloco }}</dt>
+                  <dd>
+                    {{ 'usuarios.horasValor' | transloco: { n: r.horas } }} ·
+                    {{ (r.vencida ? 'usuarios.vencio' : 'usuarios.vence') | transloco }}
+                    {{ r.venceEn | fecha: 'medium' }}
+                  </dd>
+                  <dt>{{ 'usuarios.motivoRestriccion' | transloco }}</dt>
+                  <dd>{{ r.motivo }}</dd>
+                  <dt>{{ 'usuarios.origen' | transloco }}</dt>
+                  <dd>{{ 'usuarios.origenes.' + r.origen | transloco }}</dd>
+                </dl>
+                @if (r.vencida) {
+                  <div class="aviso" role="status">{{ 'usuarios.vencidaAyuda' | transloco }}</div>
+                }
+              } @else {
+                <p class="texto-suave">{{ 'usuarios.sinRestriccionMs09' | transloco }}</p>
+              }
+              <form (ngSubmit)="levantar()">
+                <label class="campo">
+                  <span class="campo-etiqueta">{{ 'usuarios.motivoLevantar' | transloco }}</span>
+                  <textarea
+                    name="motivo"
+                    class="campo-input"
+                    rows="3"
+                    maxlength="300"
+                    [(ngModel)]="motivo"
+                  ></textarea>
+                  <span class="texto-suave"
+                    >{{ motivo().trim().length }}/300 · {{ 'usuarios.opcional' | transloco }}</span
+                  >
+                </label>
+                <div class="acciones-grupo">
+                  <button
+                    class="boton boton--primario"
+                    type="submit"
+                    [disabled]="guardando() || cargandoRestriccion() || !levantamientoValido()"
+                  >
+                    {{
+                      (guardando() ? 'usuarios.guardando' : 'usuarios.levantarRestriccion')
+                        | transloco
                     }}
                   </button>
                   <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
@@ -435,6 +561,27 @@ type Modo = 'roles' | 'estado';
       .estado-badge--inactivo {
         background: rgb(169 201 190 / 10%);
         color: var(--texto-suave);
+      }
+      .estado-badge--restringido {
+        background: var(--aviso-fondo);
+        color: var(--aviso);
+      }
+      .restriccion-datos {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 6px 12px;
+        margin: 0 0 12px 0;
+        font-size: 0.875rem;
+      }
+      .restriccion-datos dt {
+        color: var(--texto-suave);
+      }
+      .restriccion-datos dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .aviso {
+        margin-bottom: 12px;
       }
       .acciones-grupo {
         display: flex;
@@ -574,6 +721,7 @@ type Modo = 'roles' | 'estado';
 })
 export class UsuariosAdministrador implements OnInit, OnDestroy {
   private readonly administracion = inject(Administracion);
+  private readonly cumplimiento = inject(CumplimientoApi);
   private readonly transloco = inject(TranslocoService);
   private readonly sesion = inject(Sesion);
 
@@ -584,6 +732,12 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
   protected readonly estadosFiltro = ESTADOS_USUARIO;
   protected readonly rolesInternos = ROLES_INTERNOS;
   protected readonly estadosAsignables = ESTADOS_ASIGNABLES;
+  protected readonly horasRestriccion = HORAS_RESTRICCION;
+  protected readonly titulos: Record<Modo, string> = {
+    roles: 'usuarios.rolesDe',
+    estado: 'usuarios.estadoDe',
+    restriccion: 'usuarios.restriccionDe',
+  };
 
   protected readonly texto = signal('');
   protected readonly rol = signal('');
@@ -607,6 +761,10 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
   protected readonly certVigencia = signal('');
   protected readonly estadoNuevo = signal<EstadoAsignable>('INACTIVO');
   protected readonly motivo = signal('');
+  protected readonly horas = signal<number>(HORAS_RESTRICCION.minimo);
+  /** Restricción vigente en ms09 del usuario seleccionado (null si ms09 no tiene una). */
+  protected readonly restriccion = signal<Restriccion | null>(null);
+  protected readonly cargandoRestriccion = signal(false);
 
   protected readonly certificacionValida = computed(
     () =>
@@ -626,8 +784,25 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     const largo = this.motivo().trim().length;
     return this.estadoNuevo() !== this.seleccionado()?.estado && largo >= 5 && largo <= 300;
   });
+  protected readonly restriccionValida = computed(() => {
+    const horas = Number(this.horas());
+    const largo = this.motivo().trim().length;
+    return (
+      Number.isInteger(horas) &&
+      horas >= HORAS_RESTRICCION.minimo &&
+      horas <= HORAS_RESTRICCION.maximo &&
+      largo >= MOTIVO_MINIMO &&
+      largo <= MOTIVO_MAXIMO
+    );
+  });
+  /** El motivo para levantar es opcional; si se escribe, de 5 a 300 caracteres. */
+  protected readonly levantamientoValido = computed(() => {
+    const largo = this.motivo().trim().length;
+    return largo === 0 || (largo >= MOTIVO_MINIMO && largo <= MOTIVO_MAXIMO);
+  });
 
   private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private recarga: ReturnType<typeof setTimeout> | undefined;
 
   ngOnInit(): void {
     this.cargar();
@@ -635,6 +810,15 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.temporizador);
+    clearTimeout(this.recarga);
+  }
+
+  /** Solo un inversionista activo o restringido se restringe o se levanta (ms09 → ms01). */
+  protected restringible(usuario: UsuarioAdmin): boolean {
+    return (
+      usuario.roles.includes('INVERSIONISTA') &&
+      (usuario.estado === 'ACTIVO' || usuario.estado === 'OPERACIONES_RESTRINGIDAS')
+    );
   }
 
   /** Claves de los roles (se muestran con `| lista`). */
@@ -698,6 +882,12 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     this.certVigencia.set('');
     this.estadoNuevo.set(usuario.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO');
     this.motivo.set('');
+    this.horas.set(HORAS_RESTRICCION.minimo);
+    this.restriccion.set(null);
+    this.cargandoRestriccion.set(false);
+    if (modo === 'restriccion' && usuario.estado === 'OPERACIONES_RESTRINGIDAS') {
+      this.cargarRestriccion(usuario.id);
+    }
     // El listado no trae la certificación; el detalle sí.
     if (modo === 'roles' && usuario.roles.includes('COMISIONISTA')) {
       this.administracion.detalle(usuario.id).subscribe({
@@ -711,6 +901,24 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
         error: () => undefined,
       });
     }
+  }
+
+  private cargarRestriccion(id: string): void {
+    this.cargandoRestriccion.set(true);
+    this.cumplimiento.restriccion(id).subscribe({
+      next: (r) => {
+        if (this.seleccionado()?.id === id) {
+          this.cargandoRestriccion.set(false);
+          this.restriccion.set(r);
+        }
+      },
+      error: (e: unknown) => {
+        if (this.seleccionado()?.id === id) {
+          this.cargandoRestriccion.set(false);
+          this.errorEdicion.set(errorDeCumplimiento(e) ?? errorDeAutenticacion(e).mensaje);
+        }
+      },
+    });
   }
 
   protected cerrarEdicion(): void {
@@ -759,7 +967,33 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     );
   }
 
-  private ejecutar(peticion: Observable<UsuarioAdmin>, mensaje: string): void {
+  /** ms09 guarda la restricción y su evento; ms01 cambia el estado un momento después. */
+  protected restringir(): void {
+    const u = this.seleccionado();
+    if (!u) {
+      return;
+    }
+    this.ejecutar(
+      this.cumplimiento.restringir(u.id, this.motivo().trim(), Number(this.horas())),
+      this.transloco.translate('usuarios.restriccionEnviada', { nombre: u.nombre }),
+      true,
+    );
+  }
+
+  protected levantar(): void {
+    const u = this.seleccionado();
+    if (!u) {
+      return;
+    }
+    this.ejecutar(
+      this.cumplimiento.levantar(u.id, this.motivo().trim()),
+      this.transloco.translate('usuarios.levantamientoEnviado', { nombre: u.nombre }),
+      true,
+    );
+  }
+
+  /** `asincrono`: el cambio lo aplica ms01 por un evento; se vuelve a listar después. */
+  private ejecutar(peticion: Observable<unknown>, mensaje: string, asincrono = false): void {
     this.guardando.set(true);
     this.errorEdicion.set(null);
     peticion.subscribe({
@@ -768,9 +1002,18 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
         this.seleccionado.set(null);
         this.avisoEdicion.set(mensaje);
         this.cargar();
+        if (asincrono) {
+          clearTimeout(this.recarga);
+          this.recarga = setTimeout(() => this.cargar(), ESPERA_ESTADO_MS);
+        }
       },
       error: (e: unknown) => {
         this.guardando.set(false);
+        const propio = errorDeCumplimiento(e);
+        if (propio) {
+          this.errorEdicion.set(propio);
+          return;
+        }
         const problema = errorDeAutenticacion(e);
         const campos = Object.entries(problema.campos).map(([k, v]) => `${k}: ${v}`);
         this.errorEdicion.set(campos.length > 0 ? campos.join(' · ') : problema.mensaje);
