@@ -6,6 +6,9 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 12-nov · **AUD-210 (S6-21)** · Reporte del inversionista (`/app/reportes`, UI-INV-21) con resumen del periodo y descarga del CSV de ms10, y dashboard de la junta (`/junta/dashboard`, UI-JUN-01) con KPIs del último trimestre y barras por trimestre, mercado, sector e intereses. Rama `feat/frontend/reportes/reporte-csv-y-dashboard-junta`.
+- [ ] UI-JUN-02 (exportaciones de la junta) sigue en construcción: depende de `POST /reportes/exportaciones` de ms10.
+
 - [x] 12-nov · **Corrección de datos del bróker** (HU-08 CA3): pantalla `/app/perfil/datos-broker` contra `GET/PUT /api/usuarios/me/datos-broker` (ms01) con el motivo del rechazo, los campos objetados marcados, validación de símbolos y documento enmascarado; el perfil muestra el aviso y el enlace. Rama `feat/frontend/perfil/correccion-datos-broker`.
 - [ ] **`make calidad DOCKER=1` no corre typecheck, lint ni pruebas:** dentro de `node:24-slim` (usuario no root, `HOME=/tmp`) `npm run …` sale con 0 sin ejecutar nada; solo `npx ng build` corre. En local con Node 22.22.2 hay que usar `npx ng test --watch=false --coverage` en Docker. Revisar la imagen o llamar a los binarios con `npx`.
 

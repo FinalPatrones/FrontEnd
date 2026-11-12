@@ -1,0 +1,142 @@
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+// Contratos de ms10 Reportes y Analítica (AUD-174, AUD-175). Los decimales llegan
+// como string (contratos de eventos §1.3): se convierten con `numero()` al mostrar.
+
+/** Reporte del usuario de un periodo (GET /api/reportes/usuario/resumen). */
+export interface ResumenUsuario {
+  usuarioId: string;
+  desde: string;
+  hasta: string;
+  /** Hasta qué momento llegan los eventos procesados por ms10 (HU-54 CA2). */
+  datosHasta: string | null;
+  saldo: { disponible: string; reservado: string; moneda: string } | null;
+  posiciones: {
+    ticker: string;
+    mercadoCodigo: string;
+    sector: string | null;
+    cantidad: string;
+    costoPromedio: string;
+    costoTotal: string;
+  }[];
+  transacciones: {
+    ordenId: string;
+    ejecutadaEn: string;
+    ticker: string;
+    mercadoCodigo: string;
+    lado: string;
+    cantidad: string;
+    precio: string;
+    monto: string;
+  }[];
+  comisiones: {
+    ordenId: string;
+    ocurridoEn: string;
+    ticker: string;
+    base: string;
+    porcentaje: string;
+    total: string;
+  }[];
+  movimientos: { ocurridoEn: string; tipo: string; monto: string }[];
+  pygRealizada: { ocurridoEn: string; ordenId: string; ticker: string; resultado: string }[];
+  totales: {
+    compras: string;
+    ventas: string;
+    comisiones: string;
+    pygRealizada: string;
+    depositos: string;
+    retiros: string;
+    numeroTransacciones: number;
+  };
+}
+
+export interface MetricaMercado {
+  mercado: string;
+  transacciones: number;
+  volumen: string;
+  comisiones: string;
+}
+
+export interface MetricaSector {
+  sector: string;
+  transacciones: number;
+  volumen: string;
+}
+
+export interface Trimestre {
+  trimestre: string;
+  desde: string;
+  hasta: string;
+  usuariosRegistrados: number;
+  usuariosNuevos: number;
+  usuariosActivos: number;
+  transacciones: number;
+  volumen: string;
+  ingresos: { comisiones: string; suscripciones: string; total: string };
+  porMercado: MetricaMercado[];
+  porSector: MetricaSector[];
+  tiposUsuario: { premium: number; basico: number; porRol: Record<string, number> };
+  intereses: {
+    mercados: { codigo: string; usuarios: number }[];
+    sectores: { codigo: string; usuarios: number }[];
+  };
+  variacionVolumenPct: number | null;
+  variacionActivosPct: number | null;
+}
+
+/** Dashboard de la junta (GET /api/reportes/junta/dashboard), del trimestre más viejo al más nuevo. */
+export interface DashboardJunta {
+  datosHasta: string | null;
+  incluyeSembrados: boolean;
+  trimestres: Trimestre[];
+}
+
+/** Decimal del contrato → número para mostrar (0 si falta o no es válido). */
+export function numero(valor: string | number | null | undefined): number {
+  const n = typeof valor === 'number' ? valor : Number(valor);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Nombre del archivo en `Content-Disposition`, o el respaldo. */
+export function nombreArchivo(disposicion: string | null, respaldo: string): string {
+  const coincidencia = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposicion ?? '');
+  return coincidencia ? decodeURIComponent(coincidencia[1]) : respaldo;
+}
+
+/** Guarda un Blob como archivo (enlace temporal). */
+export function guardarArchivo(blob: Blob, nombre: string): void {
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  URL.revokeObjectURL(url);
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReportesApi {
+  private readonly http = inject(HttpClient);
+
+  resumen(desde: string, hasta: string): Observable<ResumenUsuario> {
+    return this.http.get<ResumenUsuario>('/api/reportes/usuario/resumen', {
+      params: { desde, hasta },
+    });
+  }
+
+  /** El mismo reporte en CSV (UTF-8 con BOM, `;`): se pide como Blob para descargarlo. */
+  csv(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+    return this.http.get('/api/reportes/usuario/resumen', {
+      params: { desde, hasta, formato: 'csv' },
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  dashboard(trimestres = 3): Observable<DashboardJunta> {
+    return this.http.get<DashboardJunta>('/api/reportes/junta/dashboard', {
+      params: { trimestres },
+    });
+  }
+}
