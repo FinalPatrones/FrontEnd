@@ -16,6 +16,7 @@ function orden(extra: Partial<Orden>): Orden {
     vigencia: 'DIA',
     cantidad: 2,
     precioLimite: null,
+    precioStop: null,
     estado: 'PENDIENTE',
     motivo: null,
     montoEstimado: 400,
