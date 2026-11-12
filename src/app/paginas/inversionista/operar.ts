@@ -148,12 +148,22 @@ const ACTIVOS: ActivoOperable[] = [
             >
               Limit
             </button>
-            <button class="tipo" type="button" [class.activo]="tipoOrden() === 'stopLoss'"
-              [disabled]="sentido() !== 'venta' || disponibles() <= 0" (click)="tipoOrden.set('stopLoss')">
+            <button
+              class="tipo"
+              type="button"
+              [class.activo]="tipoOrden() === 'stopLoss'"
+              [disabled]="sentido() !== 'venta' || disponibles() <= 0"
+              (click)="tipoOrden.set('stopLoss')"
+            >
               Stop Loss
             </button>
-            <button class="tipo" type="button" [class.activo]="tipoOrden() === 'takeProfit'"
-              [disabled]="sentido() !== 'venta' || disponibles() <= 0" (click)="tipoOrden.set('takeProfit')">
+            <button
+              class="tipo"
+              type="button"
+              [class.activo]="tipoOrden() === 'takeProfit'"
+              [disabled]="sentido() !== 'venta' || disponibles() <= 0"
+              (click)="tipoOrden.set('takeProfit')"
+            >
               Take Profit
             </button>
           </div>
@@ -162,15 +172,32 @@ const ACTIVOS: ActivoOperable[] = [
         <div class="fila-campos">
           <div class="campo">
             <label for="cantidad">{{ 'operar.cantidad' | transloco }}</label>
-            <input id="cantidad" name="cantidad" type="number" min="1" step="1"
-              [ngModel]="cantidad()" (ngModelChange)="cantidad.set(+$event)" />
+            <input
+              id="cantidad"
+              name="cantidad"
+              type="number"
+              min="1"
+              step="1"
+              [ngModel]="cantidad()"
+              (ngModelChange)="cantidad.set(+$event)"
+            />
           </div>
           <div class="campo">
-            <label for="precio">{{ (tipoOrden() === 'stopLoss' ? 'operar.precioStop' : 'operar.precioLimite') | transloco }}</label>
-            <input id="precio" name="precio" type="number" min="0.01" step="0.01"
+            <label for="precio">{{
+              (tipoOrden() === 'stopLoss' ? 'operar.precioStop' : 'operar.precioLimite') | transloco
+            }}</label>
+            <input
+              id="precio"
+              name="precio"
+              type="number"
+              min="0.01"
+              step="0.01"
               [disabled]="tipoOrden() === 'market'"
               [ngModel]="tipoOrden() === 'stopLoss' ? precioStop() : precioLimite()"
-              (ngModelChange)="tipoOrden() === 'stopLoss' ? precioStop.set(+$event) : precioLimite.set(+$event)" />
+              (ngModelChange)="
+                tipoOrden() === 'stopLoss' ? precioStop.set(+$event) : precioLimite.set(+$event)
+              "
+            />
           </div>
         </div>
 
@@ -749,9 +776,18 @@ export class Operar {
   private seguirCapacidad(): void {
     const consulta = computed(() => ({
       ticker: this.activo(),
-      tipo: this.tipoOrden() === 'market' ? ('MARKET' as const) : this.tipoOrden() === 'limit' ? ('LIMIT' as const)
-        : this.tipoOrden() === 'stopLoss' ? ('STOP_LOSS' as const) : ('TAKE_PROFIT' as const),
-      precio: this.tipoOrden() === 'limit' || this.tipoOrden() === 'takeProfit' ? this.precioLimite() : null,
+      tipo:
+        this.tipoOrden() === 'market'
+          ? ('MARKET' as const)
+          : this.tipoOrden() === 'limit'
+            ? ('LIMIT' as const)
+            : this.tipoOrden() === 'stopLoss'
+              ? ('STOP_LOSS' as const)
+              : ('TAKE_PROFIT' as const),
+      precio:
+        this.tipoOrden() === 'limit' || this.tipoOrden() === 'takeProfit'
+          ? this.precioLimite()
+          : null,
     }));
     toObservable(consulta)
       .pipe(
@@ -818,7 +854,10 @@ export class Operar {
 
   protected cambiarSentido(sentido: Sentido): void {
     this.sentido.set(sentido);
-    if (sentido === 'compra' && (this.tipoOrden() === 'stopLoss' || this.tipoOrden() === 'takeProfit')) {
+    if (
+      sentido === 'compra' &&
+      (this.tipoOrden() === 'stopLoss' || this.tipoOrden() === 'takeProfit')
+    ) {
       this.tipoOrden.set('market');
     }
     this.precioLimite.set(0);
@@ -835,10 +874,19 @@ export class Operar {
     return {
       ticker: this.activo(),
       lado: this.sentido() === 'compra' ? 'COMPRA' : 'VENTA',
-      tipo: this.tipoOrden() === 'market' ? 'MARKET' : this.tipoOrden() === 'limit' ? 'LIMIT'
-        : this.tipoOrden() === 'stopLoss' ? 'STOP_LOSS' : 'TAKE_PROFIT',
+      tipo:
+        this.tipoOrden() === 'market'
+          ? 'MARKET'
+          : this.tipoOrden() === 'limit'
+            ? 'LIMIT'
+            : this.tipoOrden() === 'stopLoss'
+              ? 'STOP_LOSS'
+              : 'TAKE_PROFIT',
       cantidad: this.cantidad(),
-      precioLimite: this.tipoOrden() === 'limit' || this.tipoOrden() === 'takeProfit' ? this.precioLimite() : null,
+      precioLimite:
+        this.tipoOrden() === 'limit' || this.tipoOrden() === 'takeProfit'
+          ? this.precioLimite()
+          : null,
       precioStop: this.tipoOrden() === 'stopLoss' ? this.precioStop() : null,
       confirmarEncolado: encolar,
     };

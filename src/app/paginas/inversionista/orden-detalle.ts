@@ -37,7 +37,8 @@ const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FAL
                   : o.tipo === 'STOP_LOSS'
                     ? 'Stop Loss'
                     : 'Take Profit'
-            }} · {{ o.cantidad }} · {{ o.mercadoCodigo }} · {{ 'ordenDetalle.creada' | transloco }}
+            }}
+            · {{ o.cantidad }} · {{ o.mercadoCodigo }} · {{ 'ordenDetalle.creada' | transloco }}
             {{ o.creadaEn | date: 'medium' }}
           </p>
         </div>
@@ -97,7 +98,9 @@ const FINALES = new Set(['EJECUTADA', 'CANCELADA', 'RECHAZADA', 'EXPIRADA', 'FAL
         <div class="metricas">
           <div class="metrica">
             <span class="etiqueta">{{ 'ordenDetalle.precioReal' | transloco }}</span>
-            <strong>{{ o.precioPromedio ?? (o.tipo === 'STOP_LOSS' ? o.precioStop : o.precioLimite) | dinero }}</strong>
+            <strong>{{
+              o.precioPromedio ?? (o.tipo === 'STOP_LOSS' ? o.precioStop : o.precioLimite) | dinero
+            }}</strong>
           </div>
           <div class="metrica">
             <span class="etiqueta">{{ 'ordenDetalle.cantidadEjecutada' | transloco }}</span>

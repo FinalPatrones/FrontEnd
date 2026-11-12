@@ -208,8 +208,9 @@ export function claveIdempotencia(): string {
 /** Texto del error RFC 9457 (`detail`), o null para que la pantalla muestre uno genérico. */
 export function detalleError(error: unknown): string | null {
   if (error instanceof HttpErrorResponse && error.error && typeof error.error === 'object') {
-    const detalle = (error.error as { detail?: unknown; mensaje?: unknown }).detail
-      ?? (error.error as { mensaje?: unknown }).mensaje;
+    const detalle =
+      (error.error as { detail?: unknown; mensaje?: unknown }).detail ??
+      (error.error as { mensaje?: unknown }).mensaje;
     return typeof detalle === 'string' && detalle ? detalle : null;
   }
   return null;
