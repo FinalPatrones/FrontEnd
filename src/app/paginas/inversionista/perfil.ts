@@ -23,8 +23,8 @@ const MAX_MERCADOS = 10;
  * UI-INV-22 · Perfil: datos personales e intereses (HU-13, RF-57, CU-34) contra
  * GET · PATCH /api/usuarios/me y GET · PUT /api/usuarios/me/intereses (ms01).
  * Los datos personales y de contacto se muestran sin editar: el cambio de correo o
- * teléfono con código (HU-13 CA3) y la corrección de datos del bróker aún no existen
- * en ms01. El nivel bursátil y los intereses sí se guardan.
+ * teléfono con código (HU-13 CA3) aún no existe en ms01. Los datos del bróker se
+ * corrigen en /app/perfil/datos-broker si Alpaca rechazó la cuenta (HU-08 CA3).
  */
 @Component({
   selector: 'aud-perfil',
@@ -75,6 +75,22 @@ const MAX_MERCADOS = 10;
             <strong>{{ fase().titulo | transloco }}</strong>
           </p>
           <p class="texto-suave">{{ fase().detalle | transloco }}</p>
+          @if (u.perfil?.cuentaBrokerRechazo; as r) {
+            <div
+              class="aviso"
+              [class.aviso--error]="!r.interno"
+              [class.aviso--info]="r.interno"
+              role="alert"
+            >
+              {{ (r.interno ? 'datosBroker.interno' : 'datosBroker.corrija') | transloco }}
+            </div>
+          }
+          <a class="boton boton--texto" routerLink="/app/perfil/datos-broker">{{
+            (u.perfil?.cuentaBrokerRechazo && !u.perfil?.cuentaBrokerRechazo?.interno
+              ? 'perfil.corregirDatos'
+              : 'perfil.verDatosBroker'
+            ) | transloco
+          }}</a>
           <a class="boton boton--texto" routerLink="/registro/estado">{{
             'perfil.verEstado' | transloco
           }}</a>

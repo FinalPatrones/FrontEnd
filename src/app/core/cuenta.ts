@@ -18,12 +18,68 @@ export interface UsuarioMe {
   perfil?: {
     nivelExperiencia: NivelExperiencia;
     premiumHasta?: string;
-    /** Estado de la cuenta en Alpaca que informa ms05 (`CuentaBrokerCreada`). */
+    /** Estado de la cuenta en Alpaca que informa ms05 (`CuentaBrokerCreada`), o `CORRECCION_ENVIADA`. */
     cuentaBrokerEstado?: string;
+    /** Solo si Alpaca rechazó la cuenta: qué corregir en /app/perfil/datos-broker. */
+    cuentaBrokerRechazo?: RechazoCuenta;
     interesesMercado: string[];
     interesesSector: string[];
   };
 }
+
+/** Rechazo de la cuenta en Alpaca (ms05 → ms01). `interno`: lo corrige el equipo, no el usuario. */
+export interface RechazoCuenta {
+  motivo?: string;
+  campos: string[];
+  interno: boolean;
+}
+
+/** Datos con que se pidió la cuenta en Alpaca (GET/PUT /api/usuarios/me/datos-broker, ms01). */
+export interface DatosBrokerEditables {
+  nombre: string;
+  apellido: string;
+  identificacion: {
+    tipoDocumento: string;
+    /** En la respuesta va enmascarado (`*******756`); en el PUT, vacío = no cambia. */
+    numeroDocumento: string;
+    fechaNacimiento: string;
+    paisCiudadania: string;
+    paisNacimiento: string;
+    paisResidenciaFiscal: string;
+  };
+  direccion: {
+    linea: string;
+    ciudad: string;
+    departamento: string;
+    codigoPostal: string;
+    pais: string;
+  };
+}
+
+export interface MisDatosBroker extends DatosBrokerEditables {
+  cuentaBrokerEstado?: string;
+  rechazo?: RechazoCuenta;
+  /** false si Alpaca ya abrió la cuenta (el PUT respondería 409). */
+  corregible: boolean;
+}
+
+/** Campo del formulario (como lo nombra ms05 en `campos`) → clave de traducción. */
+export const NOMBRES_CAMPO_BROKER: Record<string, string> = {
+  nombre: 'registro.nombre',
+  apellido: 'registro.apellido',
+  fechaNacimiento: 'registro.fechaNacimiento',
+  numeroDocumento: 'registro.numeroDocumento',
+  paisCiudadania: 'registro.paisCiudadania',
+  paisNacimiento: 'registro.paisNacimiento',
+  paisResidenciaFiscal: 'registro.residenciaFiscal',
+  correo: 'perfil.correo',
+  telefono: 'perfil.telefono',
+  'direccion.linea': 'registro.direccion',
+  'direccion.ciudad': 'registro.ciudad',
+  'direccion.departamento': 'registro.departamento',
+  'direccion.codigoPostal': 'registro.codigoPostal',
+  'direccion.pais': 'registro.paisResidencia',
+};
 
 export interface Intereses {
   interesesMercado: string[];
@@ -177,6 +233,16 @@ export class Cuenta {
   /** PATCH /api/usuarios/me: hoy solo cambia el nivel bursátil (409 si es interno). */
   cambiarNivel(nivelExperiencia: NivelExperiencia): Observable<UsuarioMe> {
     return this.http.patch<UsuarioMe>('/api/usuarios/me', { nivelExperiencia });
+  }
+
+  /** Datos enviados al bróker, estado de la cuenta y rechazo (409 si es un usuario interno). */
+  datosBroker(): Observable<MisDatosBroker> {
+    return this.http.get<MisDatosBroker>('/api/usuarios/me/datos-broker');
+  }
+
+  /** PUT: guarda la corrección y ms05 vuelve a pedir la cuenta (`DatosBrokerActualizados`). */
+  corregirDatosBroker(datos: DatosBrokerEditables): Observable<MisDatosBroker> {
+    return this.http.put<MisDatosBroker>('/api/usuarios/me/datos-broker', datos);
   }
 
   intereses(): Observable<Intereses> {
