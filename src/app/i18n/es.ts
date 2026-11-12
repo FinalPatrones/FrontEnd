@@ -1429,6 +1429,37 @@ export const ES = {
     sinRolAdmin: 'Su cuenta ya no tiene el rol de administrador.',
     rolesActualizados: 'Actualizamos los roles de {{ nombre }}.',
     quedo: '{{ nombre }} quedó {{ estado }}.',
+    restringir: 'Restringir',
+    levantarRestriccion: 'Levantar restricción',
+    restriccionDe: 'Restricción de {{ nombre }}',
+    horas: 'Duración (horas)',
+    horasAyuda: 'De 2 a 24 horas. Al vencer no se levanta sola: hay que levantarla aquí.',
+    motivoRestriccion: 'Motivo de la restricción',
+    motivoLevantar: 'Motivo para levantarla',
+    opcional: 'opcional',
+    restringirAyuda:
+      'Mientras esté restringido, el inversionista puede consultar pero no crear órdenes. Sus sesiones toman el estado nuevo al renovarse.',
+    restringidaDesde: 'Restringido desde',
+    duracion: 'Duración',
+    horasValor: '{{ n }} h',
+    vence: 'vence el',
+    vencio: 'venció el',
+    origen: 'Origen',
+    origenes: {
+      MANUAL: 'Manual',
+      AUTOMATICA: 'Automática (regla de anomalías)',
+    },
+    vencidaAyuda: 'El plazo de la restricción ya se cumplió. Sigue vigente hasta que la levante.',
+    sinRestriccionMs09:
+      'Auditoría no tiene registrada esta restricción (se aplicó cambiando el estado). Puede levantarla igual.',
+    restriccionEnviada:
+      'Restringimos a {{ nombre }}. Su estado cambia en unos segundos, cuando identidad aplique el evento.',
+    levantamientoEnviado:
+      'Levantamos la restricción de {{ nombre }}. Vuelve a operar en unos segundos.',
+    errYaRestringido: 'El usuario ya tiene una restricción vigente.',
+    errSinPermisoRestriccion:
+      'Solo el administrador o el oficial de cumplimiento pueden gestionar restricciones.',
+    errCumplimiento: 'El servicio de auditoría no respondió. Intente de nuevo en unos minutos.',
   },
   estadisticas: {
     titulo: 'Estadísticas del activo',

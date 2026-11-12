@@ -1422,6 +1422,37 @@ export const EN: Traduccion = {
     sinRolAdmin: 'Your account no longer has the administrator role.',
     rolesActualizados: 'We updated the roles of {{ nombre }}.',
     quedo: '{{ nombre }} is now {{ estado }}.',
+    restringir: 'Restrict',
+    levantarRestriccion: 'Lift restriction',
+    restriccionDe: 'Restriction of {{ nombre }}',
+    horas: 'Duration (hours)',
+    horasAyuda: 'From 2 to 24 hours. It does not lift itself when it expires: lift it here.',
+    motivoRestriccion: 'Reason for the restriction',
+    motivoLevantar: 'Reason for lifting it',
+    opcional: 'optional',
+    restringirAyuda:
+      'While restricted, the investor can view their account but cannot place orders. Their sessions pick up the new status when they renew.',
+    restringidaDesde: 'Restricted since',
+    duracion: 'Duration',
+    horasValor: '{{ n }} h',
+    vence: 'expires on',
+    vencio: 'expired on',
+    origen: 'Origin',
+    origenes: {
+      MANUAL: 'Manual',
+      AUTOMATICA: 'Automatic (anomaly rule)',
+    },
+    vencidaAyuda: 'The restriction period is over. It stays in force until you lift it.',
+    sinRestriccionMs09:
+      'Audit has no record of this restriction (it was applied by changing the status). You can still lift it.',
+    restriccionEnviada:
+      'We restricted {{ nombre }}. Their status changes in a few seconds, once identity applies the event.',
+    levantamientoEnviado:
+      'We lifted the restriction of {{ nombre }}. They can trade again in a few seconds.',
+    errYaRestringido: 'The user already has an active restriction.',
+    errSinPermisoRestriccion:
+      'Only the administrator or the compliance officer can manage restrictions.',
+    errCumplimiento: 'The audit service did not respond. Try again in a few minutes.',
   },
   estadisticas: {
     titulo: 'Asset statistics',
