@@ -538,7 +538,7 @@ export const EN: Traduccion = {
     restringida: {
       titulo: 'Your account has restricted operations',
       mensaje:
-        'You can view your portfolio and orders, but not trade while compliance reviews your activity.',
+        'You can view your portfolio and orders, but not trade while compliance reviews your activity. We emailed you the reason and the term; we will also email you when an administrator lifts the restriction.',
     },
     noEncontrada: {
       titulo: "We couldn't find this page",
@@ -1496,7 +1496,7 @@ export const EN: Traduccion = {
     motivoLevantar: 'Reason for lifting it',
     opcional: 'optional',
     restringirAyuda:
-      'While restricted, the investor can view their account but cannot place orders. Their sessions pick up the new status when they renew.',
+      'While restricted, the user can view their account but cannot place orders. We email them the reason and the term, and their open sessions pick up the new status within seconds.',
     restringidaDesde: 'Restricted since',
     duracion: 'Duration',
     horasValor: '{{ n }} h',
@@ -1511,9 +1511,9 @@ export const EN: Traduccion = {
     sinRestriccionMs09:
       'Audit has no record of this restriction (it was applied by changing the status). You can still lift it.',
     restriccionEnviada:
-      'We restricted {{ nombre }}. Their status changes in a few seconds, once identity applies the event.',
+      'We restricted {{ nombre }}. Their status changes in a few seconds, once identity applies the event, and we emailed them the reason.',
     levantamientoEnviado:
-      'We lifted the restriction of {{ nombre }}. They can trade again in a few seconds.',
+      'We lifted the restriction of {{ nombre }}. They can trade again in a few seconds and we notify them by email.',
     errYaRestringido: 'The user already has an active restriction.',
     errSinPermisoRestriccion:
       'Only the administrator or the compliance officer can manage restrictions.',

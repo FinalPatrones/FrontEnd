@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 13-nov · **AUD-226 · Aviso de restricción por correo:** el centro de notificaciones muestra los avisos `RESTRICCION` (lleva a `/cuenta-restringida`) y `RESTRICCION_LEVANTADA` (lleva a `/app/operar`) de ms08; al llegar por el socket se renueva el token para que el aviso de cuenta restringida aparezca o se quite al instante. El administrador puede restringir también a comisionistas, y los textos de *Usuarios* y de `/cuenta-restringida` dicen que el usuario recibe un correo. Rama `feat/frontend/cumplimiento/aviso-restriccion`.
 - [x] 12-nov · **AUD-210 (S6-21)** · Reporte del inversionista (`/app/reportes`, UI-INV-21) con resumen del periodo y descarga del CSV de ms10, y dashboard de la junta (`/junta/dashboard`, UI-JUN-01) con KPIs del último trimestre y barras por trimestre, mercado, sector e intereses. Rama `feat/frontend/reportes/reporte-csv-y-dashboard-junta`.
 - [ ] UI-JUN-02 (exportaciones de la junta) sigue en construcción: depende de `POST /reportes/exportaciones` de ms10.
 

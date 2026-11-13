@@ -544,7 +544,7 @@ export const ES = {
     restringida: {
       titulo: 'Su cuenta tiene operaciones restringidas',
       mensaje:
-        'Puede consultar su portafolio y sus órdenes, pero no operar mientras cumplimiento revisa su actividad.',
+        'Puede consultar su portafolio y sus órdenes, pero no operar mientras cumplimiento revisa su actividad. Le enviamos un correo con el motivo y el plazo; cuando un administrador levante la restricción también le avisaremos por correo.',
     },
     noEncontrada: {
       titulo: 'No encontramos esta página',
@@ -1503,7 +1503,7 @@ export const ES = {
     motivoLevantar: 'Motivo para levantarla',
     opcional: 'opcional',
     restringirAyuda:
-      'Mientras esté restringido, el inversionista puede consultar pero no crear órdenes. Sus sesiones toman el estado nuevo al renovarse.',
+      'Mientras esté restringido, el usuario puede consultar pero no crear órdenes. Le enviamos un correo con el motivo y el plazo, y sus sesiones abiertas toman el estado nuevo en unos segundos.',
     restringidaDesde: 'Restringido desde',
     duracion: 'Duración',
     horasValor: '{{ n }} h',
@@ -1518,9 +1518,9 @@ export const ES = {
     sinRestriccionMs09:
       'Auditoría no tiene registrada esta restricción (se aplicó cambiando el estado). Puede levantarla igual.',
     restriccionEnviada:
-      'Restringimos a {{ nombre }}. Su estado cambia en unos segundos, cuando identidad aplique el evento.',
+      'Restringimos a {{ nombre }}. Su estado cambia en unos segundos, cuando identidad aplique el evento, y le enviamos un correo con el motivo.',
     levantamientoEnviado:
-      'Levantamos la restricción de {{ nombre }}. Vuelve a operar en unos segundos.',
+      'Levantamos la restricción de {{ nombre }}. Vuelve a operar en unos segundos y le avisamos por correo.',
     errYaRestringido: 'El usuario ya tiene una restricción vigente.',
     errSinPermisoRestriccion:
       'Solo el administrador o el oficial de cumplimiento pueden gestionar restricciones.',

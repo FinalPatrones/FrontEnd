@@ -222,13 +222,19 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     expect(texto(fixture)).toContain('Nuevo usuario interno');
   });
 
-  describe('restricción de un inversionista (ms09, S5-16)', () => {
+  describe('restricción de un inversionista o comisionista (ms09, S5-16)', () => {
     const ruta = '/api/cumplimiento/usuarios/u2';
 
     it('solo se ofrece para inversionistas activos o restringidos', async () => {
       const fixture = await abrir([usuario(), inversionista({ id: 'u3', estado: 'INACTIVO' })]);
       expect(texto(fixture)).not.toContain('Restringir');
       expect(texto(fixture)).not.toContain('Levantar restricción');
+    });
+
+    it('también se ofrece para comisionistas y avisa que el usuario recibe un correo', async () => {
+      const fixture = await abrir([usuario({ roles: ['COMISIONISTA'] })]);
+      await boton(fixture, 'Restringir');
+      expect(texto(fixture)).toContain('Le enviamos un correo con el motivo y el plazo');
     });
 
     it('restringe de 2 a 24 horas con motivo y avisa que el estado cambia en unos segundos', async () => {
