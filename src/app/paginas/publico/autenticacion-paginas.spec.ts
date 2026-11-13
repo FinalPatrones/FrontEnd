@@ -423,11 +423,12 @@ describe('Páginas de autenticación', () => {
     it('valida el paso 1 con las reglas de ms01 sin avanzar ni llamar al backend', async () => {
       const fixture = TestBed.createComponent(Registro);
       await fixture.whenStable();
-      await escribir(fixture, 'telefono', '3001234567');
+      // Con el +57 automático faltan dígitos: 300 123 no es un celular de Colombia.
+      await escribir(fixture, 'telefono', '300123');
       await escribir(fixture, 'contrasena', 'corta');
       await enviar(fixture);
 
-      expect(texto(fixture)).toContain('formato internacional');
+      expect(texto(fixture)).toContain('le faltan o le sobran dígitos');
       expect(texto(fixture)).toContain('entre 10 y 72 caracteres');
       expect(fixture.nativeElement.querySelector('[name="nombre"]')).not.toBeNull();
       backend.expectNone('/api/auth/registro');

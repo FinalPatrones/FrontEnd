@@ -296,6 +296,10 @@ export const EN: Traduccion = {
       NASDAQ: 'NASDAQ',
     },
   },
+  telefono: {
+    pais: 'Mobile country',
+    numero: 'Mobile number',
+  },
   registro: {
     pasos: {
       cuenta: 'Your account',
@@ -308,7 +312,7 @@ export const EN: Traduccion = {
     nombre: 'First name',
     apellido: 'Last name',
     correo: 'Email',
-    celular: 'Mobile (with country code)',
+    celular: 'Mobile',
     celularAyuda: 'We will send the code to verify your account and to sign in here.',
     contrasena: 'Password',
     contrasenaAyuda: 'At least 10 characters, with letters and numbers.',
@@ -355,7 +359,7 @@ export const EN: Traduccion = {
       nombre: 'Enter your first name.',
       apellido: 'Enter your last name.',
       correo: 'Enter a valid email.',
-      telefono: 'Use the international format, for example +573001234567.',
+      telefono: 'Check the number: it has too few or too many digits for the selected country.',
       contrasena: 'It must have 10 to 72 characters, with letters and numbers.',
       confirmacion: 'Passwords do not match.',
       documento: '4 to 20 letters or numbers, without spaces or periods.',

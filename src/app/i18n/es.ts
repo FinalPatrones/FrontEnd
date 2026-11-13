@@ -299,6 +299,10 @@ export const ES = {
       NASDAQ: 'NASDAQ',
     },
   },
+  telefono: {
+    pais: 'País del celular',
+    numero: 'Número de celular',
+  },
   registro: {
     pasos: {
       cuenta: 'Su cuenta',
@@ -311,7 +315,7 @@ export const ES = {
     nombre: 'Nombre',
     apellido: 'Apellido',
     correo: 'Correo',
-    celular: 'Celular (con indicativo)',
+    celular: 'Celular',
     celularAyuda: 'Aquí le enviaremos el código para verificar la cuenta y para iniciar sesión.',
     contrasena: 'Contraseña',
     contrasenaAyuda: 'Mínimo 10 caracteres, con letras y números.',
@@ -358,7 +362,7 @@ export const ES = {
       nombre: 'Ingrese su nombre.',
       apellido: 'Ingrese su apellido.',
       correo: 'Ingrese un correo válido.',
-      telefono: 'Utilice el formato internacional, por ejemplo +573001234567.',
+      telefono: 'Revise el número: le faltan o le sobran dígitos para el país elegido.',
       contrasena: 'Debe tener entre 10 y 72 caracteres, con letras y números.',
       confirmacion: 'Las contraseñas no coinciden.',
       documento: 'De 4 a 20 letras o números, sin espacios ni puntos.',
