@@ -177,7 +177,11 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/inversionista/notificaciones').then((m) => m.Notificaciones),
     },
-    pantalla('reportes', 'UI-INV-21', 'titulos.reportes', 'S6'),
+    {
+      path: 'reportes',
+      title: 'titulos.reportes',
+      loadComponent: () => import('./paginas/inversionista/reportes').then((m) => m.Reportes),
+    },
     {
       path: 'perfil',
       title: 'titulos.perfil',
@@ -285,7 +289,11 @@ export const routes: Routes = [
 
   // 7. Junta directiva
   division('junta', 'junta', [
-    pantalla('dashboard', 'UI-JUN-01', 'titulos.dashboard', 'S6'),
+    {
+      path: 'dashboard',
+      title: 'titulos.dashboard',
+      loadComponent: () => import('./paginas/junta/dashboard').then((m) => m.DashboardJuntaPagina),
+    },
     pantalla('reportes', 'UI-JUN-02', 'titulos.exportaciones'),
     miCuenta,
   ]),
