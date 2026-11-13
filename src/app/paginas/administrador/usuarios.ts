@@ -49,9 +49,10 @@ type Modo = 'roles' | 'estado' | 'restriccion';
  * y de estado con motivo. ms01 impide quitar el rol o desactivar al último
  * administrador habilitado y a uno mismo (409); el mensaje se muestra tal cual.
  *
- * Restricción de un inversionista (S5-16) contra /api/cumplimiento de ms09: restringir de
- * 2 a 24 horas con motivo y levantarla. ms09 publica el evento y ms01 cambia el estado
- * un momento después, por eso el listado se vuelve a pedir pasados unos segundos.
+ * Restricción de un inversionista o comisionista (S5-16) contra /api/cumplimiento de ms09:
+ * restringir de 2 a 24 horas con motivo y levantarla. ms09 publica el evento, ms01 cambia
+ * el estado un momento después (por eso el listado se vuelve a pedir pasados unos
+ * segundos) y ms08 le avisa al usuario por correo (AUD-226).
  */
 @Component({
   selector: 'aud-usuarios-administrador',
@@ -813,10 +814,13 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     clearTimeout(this.recarga);
   }
 
-  /** Solo un inversionista activo o restringido se restringe o se levanta (ms09 → ms01). */
+  /**
+   * Solo quien opera (inversionista o comisionista) activo o restringido se restringe o
+   * se levanta (ms09 → ms01). ms08 le avisa por correo en ambos casos (AUD-226).
+   */
   protected restringible(usuario: UsuarioAdmin): boolean {
     return (
-      usuario.roles.includes('INVERSIONISTA') &&
+      (usuario.roles.includes('INVERSIONISTA') || usuario.roles.includes('COMISIONISTA')) &&
       (usuario.estado === 'ACTIVO' || usuario.estado === 'OPERACIONES_RESTRINGIDAS')
     );
   }

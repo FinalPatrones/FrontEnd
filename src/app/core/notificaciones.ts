@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, filter, map, tap } from 'rxjs';
+import { Sesion } from './sesion';
 import { TiempoReal } from './tiempo-real';
 
 /** Estado de un canal en un aviso de ms08. */
@@ -40,7 +41,12 @@ const RUTA_POR_CODIGO: Record<string, string> = {
   MERCADO_APERTURA: '/app/mercados',
   MERCADO_CIERRE: '/app/mercados',
   HORARIO_MERCADO: '/app/mercados',
+  RESTRICCION: '/cuenta-restringida',
+  RESTRICCION_LEVANTADA: '/app/operar',
 };
+
+/** Avisos de ms08 que acompañan un cambio de estado de la cuenta en ms01 (AUD-226). */
+const CAMBIAN_ESTADO = new Set(['RESTRICCION', 'RESTRICCION_LEVANTADA']);
 
 /**
  * A dónde lleva un aviso: la acción (órdenes y alertas, con su gráfico), fondos
@@ -78,6 +84,8 @@ export class NotificacionesApi {
   /** Avisos que llegan en vivo (toast). */
   readonly nuevas = new Subject<Notificacion>();
 
+  private readonly sesion = inject(Sesion);
+
   constructor() {
     inject(TiempoReal)
       .mensajes.pipe(
@@ -89,6 +97,11 @@ export class NotificacionesApi {
         this.noLeidas.update((c) => c + 1);
         this.recientes.update((r) => [n, ...r.filter((x) => x.id !== n.id)].slice(0, RECIENTES));
         this.nuevas.next(n);
+        if (CAMBIAN_ESTADO.has(n.codigo)) {
+          // El token lleva el estado: se renueva ya para mostrar (o quitar) el aviso
+          // de cuenta restringida sin esperar a que venza.
+          void this.sesion.renovarAhora();
+        }
       });
   }
 

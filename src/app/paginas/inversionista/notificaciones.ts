@@ -24,6 +24,8 @@ const ICONOS: Record<string, string> = {
   HORARIO_MERCADO: '◷',
   ALERTA_PRECIO: '!',
   BIENVENIDA: '★',
+  RESTRICCION: '⚠',
+  RESTRICCION_LEVANTADA: '✓',
 };
 
 /**

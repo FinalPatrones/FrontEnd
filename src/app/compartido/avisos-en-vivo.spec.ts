@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { Notificacion, NotificacionesApi, destinoAviso } from '../core/notificaciones';
+import { Sesion } from '../core/sesion';
 import { MensajeTiempoReal, TiempoReal } from '../core/tiempo-real';
 import { PanelAvisos } from './panel-avisos';
 import { DURACION_TOAST_MS, ToastsAvisos } from './toasts-avisos';
@@ -61,6 +62,22 @@ describe('destino de cada aviso', () => {
     [
       aviso({ codigo: 'ORDEN_ESTADO', titulo: 'sin ticker', enlace: undefined }),
       '/app/notificaciones',
+    ],
+    [
+      aviso({
+        codigo: 'RESTRICCION',
+        titulo: 'Sus operaciones fueron restringidas',
+        enlace: undefined,
+      }),
+      '/cuenta-restringida',
+    ],
+    [
+      aviso({
+        codigo: 'RESTRICCION_LEVANTADA',
+        titulo: 'Ya puede volver a operar',
+        enlace: undefined,
+      }),
+      '/app/operar',
     ],
   ])('%#', (n, ruta) => {
     expect(destinoAviso(n)).toBe(ruta);
@@ -127,6 +144,22 @@ describe('avisos en vivo (toast y panel de la barra)', () => {
     f.detectChanges();
     expect(el.querySelector('.toast')).toBeNull();
     f.destroy();
+  });
+
+  it('un aviso de restricción o de levantamiento renueva el token para mostrar el estado nuevo', () => {
+    const renovar = vi.spyOn(TestBed.inject(Sesion), 'renovarAhora').mockResolvedValue(true);
+    TestBed.inject(NotificacionesApi);
+    socket.next({ tipo: 'notificacion', datos: aviso() });
+    expect(renovar).not.toHaveBeenCalled();
+    socket.next({
+      tipo: 'notificacion',
+      datos: aviso({ id: 'r1:u', codigo: 'RESTRICCION', enlace: '/cuenta-restringida' }),
+    });
+    socket.next({
+      tipo: 'notificacion',
+      datos: aviso({ id: 'r2:u', codigo: 'RESTRICCION_LEVANTADA', enlace: undefined }),
+    });
+    expect(renovar).toHaveBeenCalledTimes(2);
   });
 
   it('el panel lista los últimos, marca todo como leído al abrirse y redirige', async () => {
