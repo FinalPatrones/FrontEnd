@@ -128,7 +128,12 @@ export const routes: Routes = [
       title: 'titulos.ordenes',
       loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes),
     },
-    pantalla('ordenes/revision', 'UI-INV-11', 'titulos.ordenesRevision', 'S6'),
+    {
+      path: 'ordenes/revision',
+      title: 'titulos.ordenesRevision',
+      loadComponent: () =>
+        import('./paginas/inversionista/ordenes-revision').then((m) => m.OrdenesRevision),
+    },
     {
       path: 'ordenes/:id',
       title: 'titulos.orden',
@@ -165,7 +170,12 @@ export const routes: Routes = [
     pantalla('premium', 'UI-INV-16', 'titulos.planes', 'S6'),
     pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
     pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),
-    pantalla('watchlist', 'UI-INV-18', 'titulos.watchlist', 'S6'),
+    {
+      path: 'watchlist',
+      title: 'titulos.watchlist',
+      loadComponent: () =>
+        import('./paginas/inversionista/watchlist').then((m) => m.WatchlistPagina),
+    },
     {
       path: 'alertas',
       title: 'titulos.alertasPrecio',
@@ -243,14 +253,20 @@ export const routes: Routes = [
         import('./paginas/administrador/nuevo-usuario').then((m) => m.NuevoUsuario),
       data: { pagina: true },
     },
-    // UI-ADM-03 en modo consulta: reutiliza la pantalla del inversionista sin "Operar".
-    // La edición (horario, feriados, acciones) espera los endpoints /admin/* de ms02.
-    ...['mercados', 'mercados/:codigo'].map((path): Route => ({
-      path,
+    // UI-ADM-03: horario semanal, feriados y contingencias de ms02 (AUD-170). La vista de
+    // consulta (acciones habilitadas y calendario) reutiliza la pantalla del inversionista.
+    {
+      path: 'mercados/consulta',
       title: 'titulos.configMercados',
       data: { soloConsulta: true },
       loadComponent: () =>
         import('./paginas/inversionista/mercados').then((m) => m.MercadosInversionista),
+    },
+    ...['mercados', 'mercados/:codigo'].map((path): Route => ({
+      path,
+      title: 'titulos.configMercados',
+      loadComponent: () =>
+        import('./paginas/administrador/mercados-admin').then((m) => m.MercadosAdmin),
     })),
     {
       path: 'comisiones',
@@ -260,20 +276,34 @@ export const routes: Routes = [
     },
     pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
     pantalla('notificaciones', 'UI-ADM-06', 'titulos.plantillas'),
-    pantalla('alarmas', 'UI-ADM-07', 'titulos.alarmas'),
+    {
+      path: 'alarmas',
+      title: 'titulos.alarmas',
+      loadComponent: () => import('./paginas/administrador/alarmas').then((m) => m.AlarmasTecnicas),
+    },
     {
       path: 'integraciones',
       title: 'titulos.integraciones',
       loadComponent: () =>
         import('./paginas/administrador/integraciones').then((m) => m.Integraciones),
     },
-    pantalla('reglas-anomalia', 'UI-ADM-09', 'titulos.reglas', 'S6'),
+    {
+      path: 'reglas-anomalia',
+      title: 'titulos.reglas',
+      loadComponent: () =>
+        import('./paginas/administrador/reglas-anomalia').then((m) => m.ReglasAnomalia),
+    },
     miCuenta,
   ]),
 
   // 6. Oficial de cumplimiento
   division('cumplimiento', 'oficial', [
-    pantalla('alertas', 'UI-OFC-01', 'titulos.alertasCumplimiento', 'S6'),
+    {
+      path: 'alertas',
+      title: 'titulos.alertasCumplimiento',
+      loadComponent: () =>
+        import('./paginas/cumplimiento/alertas-cumplimiento').then((m) => m.AlertasCumplimiento),
+    },
     {
       path: 'busqueda',
       title: 'titulos.busqueda',
@@ -281,7 +311,12 @@ export const routes: Routes = [
         import('./paginas/cumplimiento/busqueda').then((m) => m.BusquedaAuditoria),
     },
     pantalla('usuarios/:id', 'UI-OFC-03', 'titulos.fichaInvestigado', 'S6'),
-    pantalla('ordenes/:id', 'UI-OFC-04', 'titulos.trazabilidad', 'S6'),
+    {
+      path: 'ordenes/:ordenId',
+      title: 'titulos.trazabilidad',
+      loadComponent: () =>
+        import('./paginas/cumplimiento/traza-orden').then((m) => m.TrazaOrdenPagina),
+    },
     pantalla('reportes', 'UI-OFC-05', 'titulos.reportesAuditoria'),
     pantalla('notificaciones', 'UI-OFC-06', 'titulos.panelNotificaciones'),
     miCuenta,

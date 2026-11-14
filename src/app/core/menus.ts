@@ -25,6 +25,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'menus.ordenes', ruta: '/app/ordenes' },
       { texto: 'menus.portafolio', ruta: '/app/portafolio' },
       { texto: 'menus.fondos', ruta: '/app/fondos' },
+      { texto: 'menus.watchlist', ruta: '/app/watchlist' },
       { texto: 'menus.alertas', ruta: '/app/alertas' },
       { texto: 'menus.premium', ruta: '/app/premium' },
       { texto: 'menus.reportes', ruta: '/app/reportes' },
