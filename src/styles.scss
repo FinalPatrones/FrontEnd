@@ -281,7 +281,8 @@ a {
   gap: 12px;
 }
 
-.formulario label {
+.formulario label,
+.formulario .grupo-campo {
   display: grid;
   gap: 6px;
 }

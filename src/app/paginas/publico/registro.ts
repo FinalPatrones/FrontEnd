@@ -2,6 +2,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { CampoTelefono, telefonoValido } from '../../compartido/campo-telefono';
 import { Revelar } from '../../compartido/efectos';
 import {
   Autenticacion,
@@ -25,8 +26,7 @@ import {
 } from '../../core/catalogos-registro';
 import { esCorreo } from '../../core/validacion';
 
-/** Las mismas reglas que valida ms01 (SolicitudRegistroDto). */
-const TELEFONO_E164 = /^\+[1-9]\d{7,14}$/;
+/** Las mismas reglas que valida ms01 (SolicitudRegistroDto); el celular, telefonoValido. */
 const CONTRASENA = /^(?=.*[A-Za-z])(?=.*\d).{10,72}$/;
 const DOCUMENTO = /^[A-Za-z0-9-]{4,20}$/;
 const CODIGO_POSTAL = /^[A-Za-z0-9 -]{3,12}$/;
@@ -78,7 +78,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
  */
 @Component({
   selector: 'aud-registro',
-  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar],
+  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar, CampoTelefono],
   template: `
     <div class="logo-centro">
       <img
@@ -144,21 +144,16 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
                 <span class="error-campo">{{ mensaje('correo') | transloco }}</span>
               }
             </label>
-            <label>
-              <span class="etiqueta">{{ 'registro.celular' | transloco }}</span>
-              <input
-                name="telefono"
-                type="tel"
-                [(ngModel)]="telefono"
-                placeholder="+573001234567"
-                autocomplete="tel"
-                [class.invalido]="mostrar('telefono')"
-              />
+            <div class="grupo-campo" role="group" aria-labelledby="etiqueta-celular">
+              <span class="etiqueta" id="etiqueta-celular">{{
+                'registro.celular' | transloco
+              }}</span>
+              <aud-campo-telefono [(valor)]="telefono" [invalido]="mostrar('telefono')" />
               <span class="texto-suave">{{ 'registro.celularAyuda' | transloco }}</span>
               @if (mostrar('telefono')) {
                 <span class="error-campo">{{ mensaje('telefono') | transloco }}</span>
               }
-            </label>
+            </div>
             <label>
               <span class="etiqueta">{{ 'registro.contrasena' | transloco }}</span>
               <input
@@ -581,7 +576,7 @@ export class Registro {
     if (!this.nombre().trim()) e['nombre'] = 'registro.err.nombre';
     if (!this.apellido().trim()) e['apellido'] = 'registro.err.apellido';
     if (!esCorreo(this.correo().trim())) e['correo'] = 'registro.err.correo';
-    if (!TELEFONO_E164.test(this.telefono().trim())) e['telefono'] = 'registro.err.telefono';
+    if (!telefonoValido(this.telefono())) e['telefono'] = 'registro.err.telefono';
     if (!CONTRASENA.test(this.contrasena())) e['contrasena'] = 'registro.err.contrasena';
     if (this.confirmacion() !== this.contrasena()) e['confirmacion'] = 'registro.err.confirmacion';
 

@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 13-nov · Registro: celular con bandera e indicativo (+57 por defecto, lista de países) y formato `+57 319 207 5462`; componente `aud-campo-telefono`. Apunte `2026-11-13-celular-con-indicativo.md`.
 - [x] 13-nov · **AUD-168/170/171 (pantallas de S6-02, S6-04 y S6-05):**
   - UI-INV-18 Watchlist (ms07): lista con precio y empresa, agregar con el catálogo, quitar y muro Premium;
   - el botón ☆ de la ficha de la acción ahora guarda en ms07;
