@@ -125,6 +125,18 @@ describe('Autenticacion', () => {
     expect(servicio.desafio()).toBeNull();
   });
 
+  it('un usuario sin 2FA recibe la sesión en el paso 1', () => {
+    let resultado: string | undefined;
+    servicio.iniciarSesion('prueba@x.co', 'Secreta12345').subscribe((r) => (resultado = r.tipo));
+    const peticion = backend.expectOne('/api/auth/login');
+    expect(peticion.request.withCredentials).toBe(true);
+    peticion.flush({ accessToken: tokenDePrueba(), tokenType: 'Bearer', expiraEn: 900 });
+
+    expect(resultado).toBe('sesion');
+    expect(TestBed.inject(Sesion).activa()).toBe(true);
+    expect(servicio.desafio()).toBeNull();
+  });
+
   it('no verifica sin un paso 1', () => {
     expect(() => servicio.verificarCodigo('123456')).toThrow();
   });

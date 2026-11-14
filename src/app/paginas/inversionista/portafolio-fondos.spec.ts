@@ -105,6 +105,29 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     expect(el.textContent).toContain('Comisión (2 %)');
   });
 
+  it('a una cuenta de prueba sin 2FA no le pide el código', async () => {
+    const fixture = TestBed.createComponent(Fondos);
+    backend.expectOne('/api/fondos/saldo').flush({ disponible: 0, reservado: 0, total: 0 });
+    backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
+    backend.expectOne('/api/fondos/otp').flush({ canal: 'exento', destino: '', expiraEn: 300 });
+    await fixture.whenStable();
+
+    expect(el.querySelector('#codigo')).toBeNull();
+    expect(el.textContent).toContain('no necesita código');
+    const confirmar = el.querySelector('.acciones .boton--primario') as HTMLButtonElement;
+    expect(confirmar.disabled).toBe(false);
+    confirmar.click();
+    const deposito = backend.expectOne('/api/fondos/depositos');
+    expect(deposito.request.body.codigo).toBe('000000');
+    deposito.flush({ id: 'm-1', tipo: 'DEPOSITO', monto: 100 });
+    backend.expectOne('/api/fondos/saldo').flush({ disponible: 100, reservado: 0, total: 100 });
+    backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
+  });
+
   it('muestra el error del código incorrecto', async () => {
     const fixture = TestBed.createComponent(Fondos);
     fixture.componentRef.setInput('operacion', 'RETIRO');

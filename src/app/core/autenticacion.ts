@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { getTranslocoActiveLang, translate } from '../i18n/traducir';
-import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of } from 'rxjs';
 import { CanalCodigo } from './canales';
 import { Usuario } from './modelos';
 import { TokenAcceso } from './renovacion';
@@ -82,6 +82,10 @@ export interface DesafioMfa {
   destino: string;
   expiraEn: number;
 }
+
+/** Resultado del paso 1: hay que escribir el código o, sin verificación en dos pasos, ya hay sesión. */
+export type ResultadoLogin =
+  { tipo: 'codigo'; desafio: DesafioMfa } | { tipo: 'sesion'; usuario: Usuario };
 
 /** Desafío en curso: a quién y hasta cuándo. Nunca guarda la contraseña ni el código. */
 export interface DesafioPendiente extends DesafioMfa {
@@ -184,17 +188,33 @@ export class Autenticacion implements OnDestroy {
       );
   }
 
-  iniciarSesion(correo: string, contrasena: string): Observable<DesafioMfa> {
+  /**
+   * Paso 1. Normalmente ms01 responde 202 con el desafío y el código va en camino. A un
+   * usuario de prueba al que el administrador le apagó la verificación en dos pasos le
+   * responde 200 con la sesión (y la cookie ud_refresh), así que se entra de una vez.
+   */
+  iniciarSesion(correo: string, contrasena: string): Observable<ResultadoLogin> {
     const limpio = correo.trim().toLowerCase();
-    return this.http.post<DesafioMfa>('/api/auth/login', { correo: limpio, contrasena }).pipe(
-      tap((desafio) =>
-        this.pendiente.set({
-          ...desafio,
-          correo: limpio,
-          venceEn: Date.now() + desafio.expiraEn * 1000,
+    return this.http
+      .post<DesafioMfa | TokenAcceso>(
+        '/api/auth/login',
+        { correo: limpio, contrasena },
+        { withCredentials: true },
+      )
+      .pipe(
+        map((respuesta): ResultadoLogin => {
+          if ('accessToken' in respuesta) {
+            this.pendiente.set(null);
+            return { tipo: 'sesion', usuario: this.sesion.iniciarConToken(respuesta.accessToken) };
+          }
+          this.pendiente.set({
+            ...respuesta,
+            correo: limpio,
+            venceEn: Date.now() + respuesta.expiraEn * 1000,
+          });
+          return { tipo: 'codigo', desafio: respuesta };
         }),
-      ),
-    );
+      );
   }
 
   verificarCodigo(codigo: string): Observable<Usuario> {

@@ -26,6 +26,8 @@ export interface UsuarioAdmin {
   creadoEn: string;
   estadoCambiadoEn?: string;
   certificacion?: Certificacion;
+  /** Usuario de prueba: entra y mueve fondos sin el código de la verificación en dos pasos. */
+  mfaExento?: boolean;
 }
 
 export interface PaginaUsuarios {
@@ -103,6 +105,17 @@ export class Administracion {
     return this.http.patch<UsuarioAdmin>(`/api/admin/usuarios/${encodeURIComponent(id)}/roles`, {
       roles,
       ...(certificacion ? { certificacion } : {}),
+    });
+  }
+
+  /**
+   * Usuarios de prueba: `exigido=false` apaga la verificación en dos pasos (el login no pide
+   * código, los depósitos y retiros tampoco, y una cuenta que no confirmó el código del
+   * registro queda activa); `true` la vuelve a exigir y cierra sus sesiones.
+   */
+  cambiarMfa(id: string, exigido: boolean): Observable<UsuarioAdmin> {
+    return this.http.patch<UsuarioAdmin>(`/api/admin/usuarios/${encodeURIComponent(id)}/mfa`, {
+      exigido,
     });
   }
 

@@ -92,6 +92,23 @@ describe('Páginas de autenticación', () => {
       });
     });
 
+    it('sin 2FA entra directo, sin pasar por el código', async () => {
+      const fixture = TestBed.createComponent(Login);
+      fixture.componentRef.setInput('destino', '/app/portafolio');
+      await fixture.whenStable();
+      await escribir(fixture, 'correo', 'prueba@x.co');
+      await escribir(fixture, 'contrasena', 'Secreta12345');
+      await enviar(fixture);
+
+      backend
+        .expectOne('/api/auth/login')
+        .flush({ accessToken: tokenDePrueba(), tokenType: 'Bearer', expiraEn: 900 });
+      await fixture.whenStable();
+
+      expect(router.navigate).not.toHaveBeenCalledWith(['/login/mfa'], expect.anything());
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/app/portafolio');
+    });
+
     it('muestra el error genérico de credenciales', async () => {
       const fixture = TestBed.createComponent(Login);
       await fixture.whenStable();
