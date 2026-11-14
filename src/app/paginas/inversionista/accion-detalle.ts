@@ -2,10 +2,10 @@ import { Numero } from '../../compartido/formato';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Idioma } from '../../core/idioma';
-import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { FormularioAlerta } from '../../compartido/formulario-alerta';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
@@ -20,7 +20,9 @@ import {
   RANGOS_HISTORICO,
   fechaLarga,
 } from '../../core/historico';
+import { errorAlertas } from '../../core/alertas';
 import { Accion, Historico, RangoHistorico } from '../../core/modelos';
+import { WatchlistApi } from '../../core/watchlist';
 import { horaEn } from '../../core/reloj';
 
 /** Estado del histórico que entrega ms03. */
@@ -628,6 +630,8 @@ export class AccionDetalle implements OnInit {
   private readonly catalogo = inject(CatalogoAcciones);
   private readonly idioma = inject(Idioma);
   private readonly transloco = inject(TranslocoService);
+  private readonly watchlist = inject(WatchlistApi);
+  private readonly router = inject(Router);
 
   protected readonly rangos = RANGOS_HISTORICO;
   protected readonly nombres = NOMBRES_RANGO;
@@ -675,6 +679,13 @@ export class AccionDetalle implements OnInit {
   });
 
   ngOnInit(): void {
+    // ¿Ya está en la watchlist? Si ms07 no responde o no es premium, el botón queda en "agregar".
+    this.watchlist
+      .listar()
+      .pipe(catchError(() => of(null)))
+      .subscribe((w) =>
+        this.enWatchlist.set(!!w?.acciones.some((a) => a.ticker === this.simbolo())),
+      );
     // Sin esto la página solo vería el precio si se llegó desde el dashboard.
     this.cotizaciones.seguir([this.simbolo()], this.destroyRef);
   }
@@ -719,8 +730,22 @@ export class AccionDetalle implements OnInit {
     return horaEn(h.actualizado, 'America/New_York');
   }
 
+  /** Agrega o quita la acción de la watchlist de ms07 (AUD-168). Sin premium, va al muro. */
   protected alternarWatchlist(): void {
-    this.enWatchlist.update((valor) => !valor);
+    const ticker = this.simbolo();
+    const estaba = this.enWatchlist();
+    this.enWatchlist.set(!estaba);
+    const peticion: Observable<unknown> = estaba
+      ? this.watchlist.quitar(ticker)
+      : this.watchlist.agregar(ticker);
+    peticion.subscribe({
+      error: (e: unknown) => {
+        this.enWatchlist.set(estaba);
+        if (errorAlertas(e).codigo === 'premium_requerido') {
+          this.router.navigateByUrl('/app/premium').catch(() => false);
+        }
+      },
+    });
   }
 
   protected formatearVolumen(valor: number): string {
