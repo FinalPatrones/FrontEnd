@@ -290,6 +290,14 @@ export class OrdenesApi {
   cancelar(id: string): Observable<Orden> {
     return this.http.post<Orden>(`/api/ordenes/${encodeURIComponent(id)}/cancelar`, {});
   }
+
+  /**
+   * POST /api/ordenes/{id}/reconfirmar (AUD-171): una orden EN_REVISION por un cambio de
+   * horario vuelve a la cola con la próxima apertura del horario nuevo.
+   */
+  reconfirmar(id: string): Observable<Orden> {
+    return this.http.post<Orden>(`/api/ordenes/${encodeURIComponent(id)}/reconfirmar`, {});
+  }
 }
 
 @Injectable({ providedIn: 'root' })
