@@ -21,13 +21,29 @@ const SEPARACION_ROTULOS = 18;
 
 let siguienteId = 0;
 
+/** Tipo de gráfico: línea de cierres con su promedio, o velas japonesas (OHLC). */
+export type TipoGrafico = 'linea' | 'velas';
+
+/** Preferencia del usuario en este navegador (solo comodidad: si falla, vale `linea`). */
+export const CLAVE_TIPO_GRAFICO = 'aud.grafico.tipo';
+
+function tipoGuardado(): TipoGrafico {
+  try {
+    return localStorage.getItem(CLAVE_TIPO_GRAFICO) === 'velas' ? 'velas' : 'linea';
+  } catch {
+    return 'linea';
+  }
+}
+
 interface Punto {
   x: number;
   y: number;
 }
 
 /**
- * CMP-08 · Gráfico histórico de precios de cierre con promedio, mínimo y máximo (UI-INV-03).
+ * CMP-08 · Gráfico histórico de precios con promedio, mínimo y máximo (UI-INV-03).
+ * Se ve como línea de cierres (con su área) o como velas japonesas con la apertura, el
+ * máximo, el mínimo y el cierre de cada barra de ms03; el usuario elige y se recuerda.
  * Una sola serie, así que no lleva leyenda: el título de la página la nombra y las
  * referencias van rotuladas sobre el gráfico. La línea es verde si el periodo sube y roja
  * si baja. Debajo va el volumen en su propia franja (no comparte eje con el precio).
@@ -39,7 +55,22 @@ interface Punto {
   imports: [TranslocoPipe, Dinero, Numero],
   template: `
     @let g = geometria();
-    <div class="lienzo" [class.baja]="!g.sube">
+    <div class="tipos" role="radiogroup" [attr.aria-label]="'grafico.tipo' | transloco">
+      @for (t of tipos; track t) {
+        <button
+          type="button"
+          role="radio"
+          class="tipo"
+          [class.tipo--activo]="tipo() === t"
+          [attr.aria-checked]="tipo() === t"
+          [attr.data-tipo]="t"
+          (click)="elegir(t)"
+        >
+          {{ 'grafico.tipos.' + t | transloco }}
+        </button>
+      }
+    </div>
+    <div class="lienzo" [class.baja]="!g.sube" [class.lienzo--velas]="tipo() === 'velas'">
       <svg
         [attr.viewBox]="'0 0 ' + ancho + ' ' + alto"
         role="img"
@@ -90,6 +121,8 @@ interface Punto {
         @for (v of g.volumen; track $index) {
           <rect
             class="volumen"
+            [class.volumen--sube]="tipo() === 'velas' && g.velas[$index].sube"
+            [class.volumen--baja]="tipo() === 'velas' && !g.velas[$index].sube"
             [class.volumen--activo]="indice() === $index"
             [attr.x]="v.x"
             [attr.y]="v.y"
@@ -99,10 +132,38 @@ interface Punto {
           />
         }
 
-        <!-- Se recrea con cada histórico para que la línea vuelva a trazarse. -->
-        @for (h of [historico()]; track h) {
-          <path class="area" [attr.d]="g.area" [attr.fill]="'url(#' + idDegradado + ')'" />
-          <path class="linea" [attr.d]="g.linea" pathLength="1" />
+        @if (tipo() === 'velas') {
+          <g class="velas">
+            @for (v of g.velas; track $index) {
+              <g
+                class="vela"
+                [class.vela--sube]="v.sube"
+                [class.vela--baja]="!v.sube"
+                [class.vela--activa]="indice() === $index"
+              >
+                <line
+                  class="mecha"
+                  [attr.x1]="v.x"
+                  [attr.x2]="v.x"
+                  [attr.y1]="v.yMaximo"
+                  [attr.y2]="v.yMinimo"
+                />
+                <rect
+                  class="cuerpo"
+                  [attr.x]="v.x - v.ancho / 2"
+                  [attr.y]="v.yCuerpo"
+                  [attr.width]="v.ancho"
+                  [attr.height]="v.altoCuerpo"
+                />
+              </g>
+            }
+          </g>
+        } @else {
+          <!-- Se recrea con cada histórico para que la línea vuelva a trazarse. -->
+          @for (h of [historico()]; track h) {
+            <path class="area" [attr.d]="g.area" [attr.fill]="'url(#' + idDegradado + ')'" />
+            <path class="linea" [attr.d]="g.linea" pathLength="1" />
+          }
         }
 
         <line
@@ -192,6 +253,15 @@ interface Punto {
         >
           <span class="texto-suave">{{ s.fecha }}</span>
           <strong>{{ s.barra.cierre | dinero }}</strong>
+          @if (tipo() === 'velas') {
+            <span
+              class="cambio"
+              [class.cambio--sube]="s.barra.cierre >= s.barra.apertura"
+              [class.cambio--baja]="s.barra.cierre < s.barra.apertura"
+            >
+              {{ 'grafico.cambioVela' | transloco: { valor: cambioVela(s.barra) } }}
+            </span>
+          }
           <dl>
             <dt>{{ 'grafico.apertura' | transloco }}</dt>
             <dd>{{ s.barra.apertura | numero: '1.2-2' }}</dd>
@@ -239,6 +309,68 @@ interface Punto {
   styles: `
     :host {
       display: block;
+    }
+    .tipos {
+      display: inline-flex;
+      gap: 2px;
+      margin-bottom: 8px;
+      padding: 3px;
+      border: 1px solid var(--border-default);
+      border-radius: 999px;
+    }
+    .tipo {
+      padding: 4px 12px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--texto-suave);
+      font: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .tipo:focus-visible {
+      outline: 2px solid var(--border-active);
+      outline-offset: 2px;
+    }
+    .tipo--activo {
+      background: var(--color-primary);
+      color: var(--primario-texto);
+      font-weight: 600;
+    }
+    .vela--sube {
+      --vela: var(--positivo);
+    }
+    .vela--baja {
+      --vela: var(--negativo);
+    }
+    .mecha {
+      stroke: var(--vela);
+      stroke-width: 1;
+    }
+    .cuerpo {
+      fill: var(--vela);
+      stroke: var(--vela);
+      stroke-width: 1;
+      animation: aparecer 500ms ease-out both;
+    }
+    .vela--activa .cuerpo,
+    .vela--activa .mecha {
+      stroke-width: 2;
+    }
+    .volumen--sube {
+      fill: var(--positivo);
+    }
+    .volumen--baja {
+      fill: var(--negativo);
+    }
+    .cambio {
+      font-variant-numeric: tabular-nums;
+    }
+    .cambio--sube {
+      color: var(--positivo);
+    }
+    .cambio--baja {
+      color: var(--negativo);
     }
     .lienzo {
       --serie: var(--color-primary);
@@ -435,6 +567,7 @@ interface Punto {
     @media (prefers-reduced-motion: reduce) {
       .linea,
       .area,
+      .cuerpo,
       .halo {
         animation: none;
       }
@@ -458,7 +591,13 @@ export class GraficoHistorico {
   /** Barra bajo el cursor o elegida con el teclado. */
   protected readonly indice = signal<number | null>(null);
 
-  protected readonly geometria = computed(() => geometria(this.historico(), this.idioma.locale()));
+  protected readonly tipos: TipoGrafico[] = ['linea', 'velas'];
+  /** Línea con promedio o velas japonesas; se recuerda en este navegador. */
+  readonly tipo = signal<TipoGrafico>(tipoGuardado());
+
+  protected readonly geometria = computed(() =>
+    geometria(this.historico(), this.idioma.locale(), this.tipo()),
+  );
 
   protected readonly seleccion = computed(() => {
     const i = this.indice();
@@ -517,20 +656,44 @@ export class GraficoHistorico {
     }
   }
 
+  protected elegir(tipo: TipoGrafico): void {
+    this.tipo.set(tipo);
+    try {
+      localStorage.setItem(CLAVE_TIPO_GRAFICO, tipo);
+    } catch {
+      // Sin almacenamiento: la elección vale solo mientras la pantalla siga abierta.
+    }
+  }
+
+  /** Variación de la vela (cierre frente a apertura) con signo y en porcentaje. */
+  protected cambioVela(barra: BarraHistorica): string {
+    const cambio =
+      barra.apertura === 0 ? 0 : ((barra.cierre - barra.apertura) / barra.apertura) * 100;
+    const texto = Math.abs(cambio).toLocaleString(this.idioma.locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${cambio >= 0 ? '+' : '−'}${texto} %`;
+  }
+
   protected fecha(barra: BarraHistorica): string {
     return fechaLarga(barra.hora, this.historico().rango, this.idioma.locale());
   }
 }
 
-/** Escalas, trazos, marcas de los ejes y posición de las referencias. */
-export function geometria(h: Historico, locale = 'es-CO') {
+/**
+ * Escalas, trazos, marcas de los ejes y posición de las referencias. En velas la escala
+ * cubre además el máximo y el mínimo de cada barra, para que ninguna mecha se salga.
+ */
+export function geometria(h: Historico, locale = 'es-CO', tipo: TipoGrafico = 'linea') {
   const barras = h.barras;
   const n = barras.length;
   const anchoUtil = ANCHO - IZQ - DER;
   const altoUtil = PRECIO_ABAJO - PRECIO_ARRIBA;
 
-  const bajo = Math.min(h.minimo, ...barras.map((b) => b.cierre));
-  const alto = Math.max(h.maximo, ...barras.map((b) => b.cierre));
+  const extremos = tipo === 'velas' ? barras.flatMap((b) => [b.minimo, b.maximo]) : [];
+  const bajo = Math.min(h.minimo, ...barras.map((b) => b.cierre), ...extremos);
+  const alto = Math.max(h.maximo, ...barras.map((b) => b.cierre), ...extremos);
   const marcas = marcasLimpias(bajo, alto, 4);
   const y0 = Math.min(bajo, marcas[0]);
   const y1 = Math.max(alto, marcas[marcas.length - 1]);
@@ -559,6 +722,22 @@ export function geometria(h: Historico, locale = 'es-CO') {
     };
   });
 
+  // Velas: cuerpo de la apertura al cierre (al menos 1 de alto) y mecha del mínimo al máximo.
+  const anchoVela = Math.max(1, Math.min(14, paso * 0.7));
+  const velas = barras.map((b, i) => {
+    const yApertura = escalaY(b.apertura);
+    const yCierre = escalaY(b.cierre);
+    return {
+      x: escalaX(i),
+      ancho: anchoVela,
+      yMaximo: escalaY(b.maximo),
+      yMinimo: escalaY(b.minimo),
+      yCuerpo: Math.min(yApertura, yCierre),
+      altoCuerpo: Math.max(1, Math.abs(yApertura - yCierre)),
+      sube: b.cierre >= b.apertura,
+    };
+  });
+
   const iMin = indicePorHora(barras, h.minimoEn);
   const iMax = indicePorHora(barras, h.maximoEn);
   const minimo = { x: escalaX(iMin), y: escalaY(h.minimo) };
@@ -581,6 +760,7 @@ export function geometria(h: Historico, locale = 'es-CO') {
     puntos,
     linea,
     area,
+    velas,
     volumen,
     marcasY: marcas.map((valor) => ({ valor, y: escalaY(valor) })),
     formatoY: salto < 1 ? '1.2-2' : '1.0-0',
