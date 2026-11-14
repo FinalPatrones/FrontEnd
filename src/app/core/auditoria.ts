@@ -28,6 +28,66 @@ export interface PaginaAuditoria {
   eventos: RegistroAuditoria[];
   /** Valor de `antes` para pedir la página siguiente (más antigua); null si no hay más. */
   siguiente: number | null;
+  /** false para el administrador: los datos personales llegan como "***" (S6-06). */
+  datosCompletos?: boolean;
+}
+
+/** Filtros de GET /auditoria/eventos (S6-06, AUD-172). Todos opcionales y combinables. */
+export interface FiltrosAuditoria {
+  usuario?: string;
+  orden?: string;
+  ticker?: string;
+  /** Uno o varios tipos de evento separados por coma (OrdenCreada,OrdenEjecutada). */
+  tipo?: string;
+  /** Estado de la orden que deja el evento (EJECUTADA, EN_REVISION…). */
+  estado?: string;
+  /** AAAA-MM-DD; `hasta` incluye todo ese día. */
+  desde?: string;
+  hasta?: string;
+}
+
+export type EtapaOrden =
+  | 'CREACION'
+  | 'VALIDACION'
+  | 'ENVIO'
+  | 'EJECUCION'
+  | 'REVISION'
+  | 'RECHAZO'
+  | 'CANCELACION'
+  | 'OTRO';
+
+export interface EtapaTraza {
+  etapa: EtapaOrden;
+  tipo: string;
+  ocurridoEn: string;
+  secuencia: number;
+  eventId: string;
+  productor?: string | null;
+  estado: string | null;
+  hash?: string | null;
+  /** Transición, actor y motivo. */
+  detalle: Record<string, unknown>;
+  /** Condiciones de mercado del paso: encolada, precios límite/stop, precio de ejecución… */
+  mercado: Record<string, unknown>;
+}
+
+/** GET /auditoria/ordenes/{id}/traza (S6-06): qué pasó con una orden y en qué condiciones. */
+export interface TrazaOrden {
+  orden: Record<string, unknown> & { ordenId: string };
+  estadoActual: string | null;
+  finalizada: boolean;
+  hitos: { creacion: boolean; validacion: boolean; envio: boolean; ejecucion: boolean };
+  desde: string | null;
+  hasta: string | null;
+  etapas: EtapaTraza[];
+  condicionesMercado: {
+    tipo: string;
+    ocurridoEn: string;
+    secuencia: number;
+    detalle: Record<string, unknown>;
+  }[];
+  eventos: RegistroAuditoria[];
+  datosCompletos: boolean;
 }
 
 export type MotivoRuptura =
@@ -63,12 +123,27 @@ export class AuditoriaApi {
   private readonly http = inject(HttpClient);
 
   /** Registros más recientes primero; con `antes`, los anteriores a esa secuencia. */
-  eventos(limite: number, antes?: number | null): Observable<PaginaAuditoria> {
+  eventos(
+    limite: number,
+    antes?: number | null,
+    filtros: FiltrosAuditoria = {},
+  ): Observable<PaginaAuditoria> {
     let params = new HttpParams().set('limite', limite);
     if (antes != null) {
       params = params.set('antes', antes);
     }
+    for (const [clave, valor] of Object.entries(filtros)) {
+      const limpio = typeof valor === 'string' ? valor.trim() : '';
+      if (limpio) {
+        params = params.set(clave, limpio);
+      }
+    }
     return this.http.get<PaginaAuditoria>('/api/auditoria/eventos', { params });
+  }
+
+  /** Trazabilidad completa de una orden; 404 `ORDEN_SIN_EVENTOS` si no hay registros. */
+  traza(ordenId: string): Observable<TrazaOrden> {
+    return this.http.get<TrazaOrden>(`/api/auditoria/ordenes/${encodeURIComponent(ordenId)}/traza`);
   }
 
   /** Recorre toda la cadena en ms09 y dice si está íntegra o dónde se rompió. */

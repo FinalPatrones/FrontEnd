@@ -1,11 +1,15 @@
 import { JsonPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
 import {
   AuditoriaApi,
+  FiltrosAuditoria,
+  PaginaAuditoria,
   RegistroAuditoria,
   VerificacionCadena,
   datosDelEvento,
@@ -13,25 +17,62 @@ import {
 
 const LIMITE = 50;
 
-type ErrorCarga = 'sinPermiso' | 'noDisponible' | 'general';
+type ErrorCarga = 'sinPermiso' | 'noDisponible' | 'filtros' | 'general';
+
+/** Tipos de evento frecuentes para el filtro (se puede escribir cualquier otro). */
+export const TIPOS_FRECUENTES = [
+  'OrdenCreada',
+  'OrdenEstadoCambiado',
+  'OrdenEjecutada',
+  'OrdenRechazada',
+  'OrdenCancelada',
+  'UsuarioRestringido',
+  'AnomaliaDetectada',
+  'FondosDepositados',
+] as const;
+
+/** Estados de la orden (ms04) para el filtro. */
+export const ESTADOS_ORDEN = [
+  'PENDIENTE',
+  'ENVIADA',
+  'EN_EJECUCION',
+  'EJECUTADA',
+  'EN_REVISION',
+  'RECHAZADA',
+  'CANCELADA',
+  'EXPIRADA',
+] as const;
 
 function tipoDeError(error: unknown): ErrorCarga {
   if (error instanceof HttpErrorResponse) {
+    if (error.status === 400) return 'filtros';
     if (error.status === 403) return 'sinPermiso';
     if (error.status === 503) return 'noDisponible';
   }
   return 'general';
 }
 
+const VACIOS: FiltrosAuditoria = {
+  usuario: '',
+  orden: '',
+  ticker: '',
+  tipo: '',
+  estado: '',
+  desde: '',
+  hasta: '',
+};
+
 /**
  * UI-OFC-02 · Registro de auditoría (S5-03): los eventos de negocio que ms09 guardó en
  * db06, del más reciente al más antiguo, con el hash que los encadena. "Verificar
  * cadena" recorre todo el registro en ms09 y muestra si está íntegro o en qué registro
- * se rompió. Los filtros y la traza de una orden llegan con S6-06.
+ * se rompió. Filtros por usuario, orden, activo, tipo, estado y periodo, y enlace a la
+ * trazabilidad completa de cada orden (S6-06, AUD-172). El administrador entra con los
+ * datos personales enmascarados.
  */
 @Component({
   selector: 'aud-busqueda-auditoria',
-  imports: [Fecha, JsonPipe, Revelar, TranslocoPipe],
+  imports: [Fecha, FormsModule, JsonPipe, Revelar, RouterLink, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -80,8 +121,72 @@ function tipoDeError(error: unknown): ErrorCarga {
       </div>
     }
 
+    <form class="tarjeta filtros" (ngSubmit)="aplicar()" audRevelar>
+      <label>
+        <span>{{ 'auditoria.filtros.usuario' | transloco }}</span>
+        <input type="text" name="usuario" [(ngModel)]="filtros.usuario" placeholder="UUID" />
+      </label>
+      <label>
+        <span>{{ 'auditoria.filtros.orden' | transloco }}</span>
+        <input type="text" name="orden" [(ngModel)]="filtros.orden" placeholder="UUID" />
+      </label>
+      <label>
+        <span>{{ 'auditoria.filtros.ticker' | transloco }}</span>
+        <input
+          type="text"
+          name="ticker"
+          maxlength="15"
+          [(ngModel)]="filtros.ticker"
+          placeholder="AAPL"
+        />
+      </label>
+      <label>
+        <span>{{ 'auditoria.filtros.tipo' | transloco }}</span>
+        <input type="text" name="tipo" list="tipos-evento" [(ngModel)]="filtros.tipo" />
+        <datalist id="tipos-evento">
+          @for (t of tipos; track t) {
+            <option [value]="t"></option>
+          }
+        </datalist>
+      </label>
+      <label>
+        <span>{{ 'auditoria.filtros.estado' | transloco }}</span>
+        <select name="estado" [(ngModel)]="filtros.estado">
+          <option value="">{{ 'auditoria.filtros.todos' | transloco }}</option>
+          @for (e of estados; track e) {
+            <option [value]="e">{{ e }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>{{ 'auditoria.filtros.desde' | transloco }}</span>
+        <input type="date" name="desde" [(ngModel)]="filtros.desde" />
+      </label>
+      <label>
+        <span>{{ 'auditoria.filtros.hasta' | transloco }}</span>
+        <input type="date" name="hasta" [(ngModel)]="filtros.hasta" />
+      </label>
+      <div class="acciones-filtro">
+        <button class="boton boton--primario" type="submit">
+          {{ 'auditoria.filtros.buscar' | transloco }}
+        </button>
+        <button class="boton boton--texto" type="button" (click)="limpiar()">
+          {{ 'auditoria.filtros.limpiar' | transloco }}
+        </button>
+      </div>
+    </form>
+
+    @if (datosCompletos() === false) {
+      <p class="aviso aviso--info" role="note">{{ 'auditoria.enmascarado' | transloco }}</p>
+    }
+
     @if (error(); as e) {
-      <div class="aviso aviso--error" role="alert">{{ 'auditoria.error.' + e | transloco }}</div>
+      <div class="aviso aviso--error" role="alert">
+        {{ 'auditoria.error.' + e | transloco }}
+        @for (c of camposInvalidos(); track c) {
+          <span class="pastilla">{{ 'auditoria.filtros.' + c | transloco }}</span>
+        }
+      </div>
     } @else if (!cargado()) {
       <p class="texto-suave" role="status">{{ 'auditoria.cargando' | transloco }}</p>
     } @else if (registros().length === 0) {
@@ -118,7 +223,15 @@ function tipoDeError(error: unknown): ErrorCarga {
                 </td>
                 <td>{{ r.productor ?? '—' }}</td>
                 <td class="hash" [attr.title]="r.usuarioId ?? null">{{ corto(r.usuarioId) }}</td>
-                <td class="hash" [attr.title]="r.ordenId ?? null">{{ corto(r.ordenId) }}</td>
+                <td class="hash" [attr.title]="r.ordenId ?? null">
+                  @if (r.ordenId) {
+                    <a [routerLink]="['/cumplimiento/ordenes', r.ordenId]">{{
+                      corto(r.ordenId)
+                    }}</a>
+                  } @else {
+                    —
+                  }
+                </td>
                 <td class="hash" [attr.title]="r.hash">{{ corto(r.hash) }}</td>
                 <td>
                   <button
@@ -251,6 +364,24 @@ function tipoDeError(error: unknown): ErrorCarga {
     .vacio p {
       margin: 0;
     }
+    .filtros {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px 14px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+    .filtros label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+    }
+    .acciones-filtro {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   `,
 })
 export class BusquedaAuditoria {
@@ -265,28 +396,77 @@ export class BusquedaAuditoria {
   protected readonly verificacion = signal<VerificacionCadena | null>(null);
   protected readonly verificando = signal(false);
   protected readonly errorVerificacion = signal<ErrorCarga | null>(null);
+  protected readonly datosCompletos = signal<boolean | null>(null);
+  protected readonly camposInvalidos = signal<string[]>([]);
+
+  protected readonly tipos = TIPOS_FRECUENTES;
+  protected readonly estados = ESTADOS_ORDEN;
+  protected filtros: FiltrosAuditoria = { ...VACIOS };
+  /** Los filtros de la última búsqueda (los usa "Cargar más"). */
+  private aplicados: FiltrosAuditoria = {};
 
   constructor() {
-    this.api.eventos(LIMITE).subscribe({
+    // Desde una anomalía o un enlace: /cumplimiento/busqueda?usuario=…&orden=…
+    const consulta = inject(ActivatedRoute).snapshot.queryParamMap;
+    for (const clave of ['usuario', 'orden', 'ticker', 'tipo'] as const) {
+      const valor = consulta.get(clave);
+      if (valor) {
+        this.filtros[clave] = valor;
+      }
+    }
+    this.aplicados = { ...this.filtros };
+    this.buscar();
+  }
+
+  protected aplicar(): void {
+    this.aplicados = { ...this.filtros };
+    this.buscar();
+  }
+
+  protected limpiar(): void {
+    this.filtros = { ...VACIOS };
+    this.aplicar();
+  }
+
+  private buscar(): void {
+    this.cargado.set(false);
+    this.error.set(null);
+    this.camposInvalidos.set([]);
+    this.abierto.set(null);
+    this.api.eventos(LIMITE, null, this.aplicados).subscribe({
       next: (p) => {
         this.registros.set(p.eventos);
-        this.siguiente.set(p.siguiente);
+        this.recibir(p);
         this.cargado.set(true);
       },
-      error: (e: unknown) => this.error.set(tipoDeError(e)),
+      error: (e: unknown) => this.fallo(e),
     });
+  }
+
+  private recibir(p: PaginaAuditoria): void {
+    this.siguiente.set(p.siguiente);
+    this.datosCompletos.set(p.datosCompletos ?? null);
+  }
+
+  private fallo(e: unknown): void {
+    this.error.set(tipoDeError(e));
+    const campos =
+      e instanceof HttpErrorResponse
+        ? (e.error as { campos?: Record<string, string> } | null)?.campos
+        : null;
+    this.camposInvalidos.set(campos ? Object.keys(campos) : []);
   }
 
   protected cargarMas(): void {
     this.cargandoMas.set(true);
-    this.api.eventos(LIMITE, this.siguiente()).subscribe({
+    this.api.eventos(LIMITE, this.siguiente(), this.aplicados).subscribe({
       next: (p) => {
         this.registros.update((actuales) => [...actuales, ...p.eventos]);
-        this.siguiente.set(p.siguiente);
+        this.recibir(p);
         this.cargandoMas.set(false);
       },
       error: (e: unknown) => {
-        this.error.set(tipoDeError(e));
+        this.fallo(e);
         this.cargandoMas.set(false);
       },
     });
