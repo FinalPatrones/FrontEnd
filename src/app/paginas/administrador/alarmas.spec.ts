@@ -14,9 +14,16 @@ function estado(extra: Partial<EstadoTuberia> = {}): EstadoTuberia {
     lineas_procesadas: 120,
     documentos_indexados: 95,
     errores: 25,
+    continuaciones: 4,
     servicios: {
       ms13: { lineas: 25, ok: 0, descartadas: 25, niveles: {} },
-      ms09: { lineas: 95, ok: 95, descartadas: 0, niveles: { INFO: 80, ERROR: 12, FATAL: 1 } },
+      ms09: {
+        lineas: 95,
+        ok: 91,
+        continuaciones: 4,
+        descartadas: 0,
+        niveles: { INFO: 80, ERROR: 12, FATAL: 1 },
+      },
     },
     niveles: { INFO: 80, ERROR: 12, FATAL: 1 },
     alarmas: [],
@@ -103,6 +110,10 @@ describe('UI-ADM-07 · tubería de logs y alarmas técnicas (S6-22, AUD-211)', (
     const filas = [...raiz(f).querySelectorAll('tbody')[0].querySelectorAll('tr')];
     expect(filas.map((r) => r.cells[0].textContent!.trim())).toEqual(['ms09', 'ms13']);
     expect(filas[1].classList.contains('alerta')).toBe(true);
+    // Continuación: ms09 trae 4; ms13 (ms14 anterior al 14-nov) no trae el campo y muestra 0.
+    expect(filas.map((r) => r.cells[3].textContent!.trim())).toEqual(['4', '0']);
+    expect(t).toContain('Continuaciones');
+    expect(t).toContain('pertenece al registro anterior');
     expect(raiz(f).querySelectorAll('tbody')[1].querySelectorAll('tr').length).toBe(1);
   });
 

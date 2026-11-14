@@ -1805,7 +1805,10 @@ export const ES = {
     ultima: 'Último día procesado',
     lineas: 'Líneas leídas',
     normalizadas: 'Normalizadas',
+    continuaciones: 'Continuaciones',
     ilegibles: 'Ilegibles',
+    ayudaContinuaciones:
+      'Continuación: línea sin hora que pertenece al registro anterior (stack trace, banner de arranque, salida de migraciones). Ilegible: línea con un formato que la tubería no reconoce.',
     erroresServicios: 'ERROR / FATAL',
     alarmas: 'Alarmas técnicas recientes',
     sinAlarmas: 'Sin alarmas técnicas.',
@@ -1831,6 +1834,7 @@ export const ES = {
       servicio: 'Servicio',
       lineas: 'Líneas',
       ok: 'Normalizadas',
+      continuaciones: 'Continuación',
       ilegibles: 'Ilegibles',
       dia: 'Día',
       ejecutada: 'Ejecutada',
