@@ -1,3 +1,4 @@
+import { AvatarUsuarioComponent } from '../../compartido/avatar-usuario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Fecha, Lista } from '../../compartido/formato';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
@@ -17,7 +18,15 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
  */
 @Component({
   selector: 'aud-seguridad',
-  imports: [TranslocoPipe, CambioContrasena, Fecha, Lista, PestanasPerfil, Revelar],
+  imports: [
+    AvatarUsuarioComponent,
+    TranslocoPipe,
+    CambioContrasena,
+    Fecha,
+    Lista,
+    PestanasPerfil,
+    Revelar,
+  ],
   template: `
     <span class="etiqueta">{{
       conDatos() ? ('seguridad.miCuenta' | transloco) : 'UI-INV-25'
@@ -33,6 +42,18 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
         @if (error()) {
           <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
         } @else if (usuario(); as u) {
+          <div class="identidad">
+            <aud-avatar
+              [usuarioId]="u.id"
+              [avatar]="u.avatar"
+              [nombre]="u.nombre + ' ' + u.apellido"
+              [tamano]="72"
+            />
+            <div>
+              <strong>{{ u.nombre }} {{ u.apellido }}</strong>
+              <span class="texto-suave">{{ u.correo }}</span>
+            </div>
+          </div>
           <dl class="datos">
             <dt>{{ 'seguridad.nombre' | transloco }}</dt>
             <dd>{{ u.nombre }} {{ u.apellido }}</dd>
@@ -87,6 +108,18 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
     }
     h2 {
       margin-bottom: 12px;
+    }
+    .identidad {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .identidad div {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .datos {
       display: grid;
