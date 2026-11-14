@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { NivelExperiencia } from './autenticacion';
 import { Opcion } from './catalogos-registro';
+import { AvatarUsuario } from './avatar';
 
 /** Respuesta de GET/PATCH /api/usuarios/me (ms01). `perfil` solo en inversionistas. */
 export interface UsuarioMe {
@@ -15,6 +16,8 @@ export interface UsuarioMe {
   estado: string;
   creadoEn: string;
   premium: boolean;
+  /** Avatar de ms01 (AUD-232); mientras ms01 no lo envíe, el color se calcula del id. */
+  avatar?: AvatarUsuario;
   perfil?: {
     nivelExperiencia: NivelExperiencia;
     premiumHasta?: string;
