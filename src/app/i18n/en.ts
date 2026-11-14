@@ -958,6 +958,7 @@ export const EN: Traduccion = {
     monto: 'Amount (USD)',
     pedirCodigo: 'Send verification code',
     codigoEnviado: 'We sent a code to {{ destino }}. It is valid only for this amount.',
+    sinCodigo: 'This test account does not need a code: confirm the operation.',
     codigo: '6-digit code',
     cancelar: 'Cancel',
     confirmarDeposito: 'Confirm deposit',
@@ -1495,6 +1496,20 @@ export const EN: Traduccion = {
     restringir: 'Restrict',
     levantarRestriccion: 'Lift restriction',
     restriccionDe: 'Restriction of {{ nombre }}',
+    mfaDe: 'Two-step verification of {{ nombre }}',
+    sinMfa: 'No 2FA',
+    sinMfaAyuda: 'Test user: signs in and moves funds without a code.',
+    apagarMfa: 'Turn off 2FA',
+    exigirMfa: 'Require 2FA',
+    apagarMfaAyuda:
+      'The user will sign in and make deposits and withdrawals without a code until it is required again.',
+    apagarMfaPendiente:
+      'They filled in the sign-up form but did not confirm the code: the account will become active anyway.',
+    exigirMfaAyuda:
+      'Their open sessions will be closed and they will need the code to sign in again.',
+    soloPruebas: 'Use it only with test accounts.',
+    mfaApagado: '{{ nombre }} no longer needs the code.',
+    mfaExigido: '{{ nombre }} will need the code again; their sessions were closed.',
     horas: 'Duration (hours)',
     horasAyuda: 'From 2 to 24 hours. It does not lift itself when it expires: lift it here.',
     motivoRestriccion: 'Reason for the restriction',

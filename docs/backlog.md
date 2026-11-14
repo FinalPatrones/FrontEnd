@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 14-nov · **Usuarios de prueba sin 2FA** (ms01 `PATCH /admin/usuarios/{id}/mfa`): en *Usuarios* (UI-ADM-02) el administrador apaga o vuelve a exigir la verificación en dos pasos, también en cuentas que llenaron el registro sin confirmar el código; insignia "Sin 2FA". El login entra directo cuando ms01 responde 200 con la sesión, y en *Fondos* el depósito o retiro de una cuenta exenta (`canal: exento`) se confirma sin escribir código. Rama `feat/frontend/administracion/usuarios-sin-2fa`. Apunte `2026-11-14-usuarios-sin-2fa.md`.
 - [x] 13-nov · Registro: celular con bandera e indicativo (+57 por defecto, lista de países) y formato `+57 319 207 5462`; componente `aud-campo-telefono`. Apunte `2026-11-13-celular-con-indicativo.md`.
 - [x] 13-nov · **AUD-168/170/171 (pantallas de S6-02, S6-04 y S6-05):**
   - UI-INV-18 Watchlist (ms07): lista con precio y empresa, agregar con el catálogo, quitar y muro Premium;

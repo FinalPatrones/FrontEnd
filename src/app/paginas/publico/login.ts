@@ -14,7 +14,8 @@ const AVISOS = ['salida', 'contrasena', 'restablecida'];
 /**
  * UI-PUB-05 · Inicio de sesión (paso 1 de 2): correo y contraseña contra
  * POST /api/auth/login. Si son correctos, ms01 envía el código y se pasa a
- * UI-PUB-06. El error es genérico: no revela si el correo existe.
+ * UI-PUB-06; si el administrador le apagó el código al usuario (usuario de prueba),
+ * entra directo. El error es genérico: no revela si el correo existe.
  */
 @Component({
   selector: 'aud-login',
@@ -159,9 +160,15 @@ export class Login {
     this.enviando.set(true);
     this.error.set(null);
     this.autenticacion.iniciarSesion(this.correo(), this.contrasena()).subscribe({
-      next: () => {
+      next: (resultado) => {
         // La contraseña no se conserva más allá del paso 1.
         this.contrasena.set('');
+        if (resultado.tipo === 'sesion') {
+          // Usuario de prueba sin verificación en dos pasos: ya hay sesión, no se pide código.
+          const ruta = rutaTrasIniciar(resultado.usuario.rol, this.destino());
+          this.router.navigateByUrl(ruta);
+          return;
+        }
         this.enviando.set(false);
         this.router.navigate(['/login/mfa'], { queryParams: { destino: this.destino() } });
       },

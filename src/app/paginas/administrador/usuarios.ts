@@ -40,7 +40,7 @@ export const ESPERA_ESTADO_MS = 2000;
 const MOTIVO_MINIMO = 5;
 const MOTIVO_MAXIMO = 300;
 
-type Modo = 'roles' | 'estado' | 'restriccion';
+type Modo = 'roles' | 'estado' | 'restriccion' | 'mfa';
 
 /**
  * UI-ADM-02 · Usuarios internos y roles (HU-09, RF-40, CU-26) contra
@@ -146,10 +146,26 @@ type Modo = 'roles' | 'estado' | 'restriccion';
                     >
                       {{ nombreEstado(usuario.estado) | transloco }}
                     </span>
+                    @if (usuario.mfaExento) {
+                      <span
+                        class="estado-badge estado-badge--restringido"
+                        [title]="'usuarios.sinMfaAyuda' | transloco"
+                        >{{ 'usuarios.sinMfa' | transloco }}</span
+                      >
+                    }
                   </td>
                   <td>
                     @if (usuario.estado === 'PENDIENTE_VERIFICACION') {
-                      <span class="texto-suave">{{ 'usuarios.sinVerificar' | transloco }}</span>
+                      <div class="acciones-grupo">
+                        <span class="texto-suave">{{ 'usuarios.sinVerificar' | transloco }}</span>
+                        <button
+                          class="boton boton--texto"
+                          type="button"
+                          (click)="abrir(usuario, 'mfa')"
+                        >
+                          {{ 'usuarios.apagarMfa' | transloco }}
+                        </button>
+                      </div>
                     } @else {
                       <div class="acciones-grupo">
                         <button
@@ -171,6 +187,18 @@ type Modo = 'roles' | 'estado' | 'restriccion';
                             ) | transloco
                           }}
                         </button>
+                        @if (usuario.id !== miId()) {
+                          <button
+                            class="boton boton--texto"
+                            type="button"
+                            (click)="abrir(usuario, 'mfa')"
+                          >
+                            {{
+                              (usuario.mfaExento ? 'usuarios.exigirMfa' : 'usuarios.apagarMfa')
+                                | transloco
+                            }}
+                          </button>
+                        }
                         @if (restringible(usuario)) {
                           <button
                             class="boton boton--texto"
@@ -349,6 +377,33 @@ type Modo = 'roles' | 'estado' | 'restriccion';
                   >
                     {{
                       (guardando() ? 'usuarios.guardando' : 'usuarios.cambiarEstado') | transloco
+                    }}
+                  </button>
+                  <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
+                    {{ 'usuarios.cancelar' | transloco }}
+                  </button>
+                </div>
+              </form>
+            } @else if (modo() === 'mfa') {
+              <form (ngSubmit)="guardarMfa()">
+                @if (u.mfaExento) {
+                  <p>{{ 'usuarios.exigirMfaAyuda' | transloco }}</p>
+                } @else {
+                  <p>{{ 'usuarios.apagarMfaAyuda' | transloco }}</p>
+                  @if (u.estado === 'PENDIENTE_VERIFICACION') {
+                    <p class="texto-suave">{{ 'usuarios.apagarMfaPendiente' | transloco }}</p>
+                  }
+                  <div class="aviso" role="note">{{ 'usuarios.soloPruebas' | transloco }}</div>
+                }
+                <div class="acciones-grupo">
+                  <button class="boton boton--primario" type="submit" [disabled]="guardando()">
+                    {{
+                      (guardando()
+                        ? 'usuarios.guardando'
+                        : u.mfaExento
+                          ? 'usuarios.exigirMfa'
+                          : 'usuarios.apagarMfa'
+                      ) | transloco
                     }}
                   </button>
                   <button class="boton boton--texto" type="button" (click)="cerrarEdicion()">
@@ -738,6 +793,7 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     roles: 'usuarios.rolesDe',
     estado: 'usuarios.estadoDe',
     restriccion: 'usuarios.restriccionDe',
+    mfa: 'usuarios.mfaDe',
   };
 
   protected readonly texto = signal('');
@@ -967,6 +1023,21 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
         estado: this.transloco
           .translate(nombreDe(ESTADOS_USUARIO, this.estadoNuevo()))
           .toLowerCase(),
+      }),
+    );
+  }
+
+  /** Usuarios de prueba: apaga o vuelve a exigir el código del login y de los fondos. */
+  protected guardarMfa(): void {
+    const u = this.seleccionado();
+    if (!u) {
+      return;
+    }
+    const exigido = !!u.mfaExento;
+    this.ejecutar(
+      this.administracion.cambiarMfa(u.id, exigido),
+      this.transloco.translate(exigido ? 'usuarios.mfaExigido' : 'usuarios.mfaApagado', {
+        nombre: u.nombre,
       }),
     );
   }

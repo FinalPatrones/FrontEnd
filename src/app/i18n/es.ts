@@ -964,6 +964,7 @@ export const ES = {
     monto: 'Monto (USD)',
     pedirCodigo: 'Enviar código de verificación',
     codigoEnviado: 'Enviamos un código a {{ destino }}. Es válido únicamente para este monto.',
+    sinCodigo: 'Esta cuenta de prueba no necesita código: confirme la operación.',
     codigo: 'Código de 6 dígitos',
     cancelar: 'Cancelar',
     confirmarDeposito: 'Confirmar depósito',
@@ -1502,6 +1503,20 @@ export const ES = {
     restringir: 'Restringir',
     levantarRestriccion: 'Levantar restricción',
     restriccionDe: 'Restricción de {{ nombre }}',
+    mfaDe: 'Verificación en dos pasos de {{ nombre }}',
+    sinMfa: 'Sin 2FA',
+    sinMfaAyuda: 'Usuario de prueba: entra y mueve fondos sin código.',
+    apagarMfa: 'Apagar 2FA',
+    exigirMfa: 'Exigir 2FA',
+    apagarMfaAyuda:
+      'El usuario entrará sin código y hará depósitos y retiros sin código, hasta que se le vuelva a exigir.',
+    apagarMfaPendiente:
+      'Llenó el registro pero no confirmó el código: la cuenta quedará activa sin confirmarlo.',
+    exigirMfaAyuda:
+      'Se cerrarán sus sesiones abiertas y para volver a entrar necesitará el código.',
+    soloPruebas: 'Úselo solo con cuentas de prueba.',
+    mfaApagado: '{{ nombre }} ya no necesita el código.',
+    mfaExigido: '{{ nombre }} volverá a necesitar el código; sus sesiones se cerraron.',
     horas: 'Duración (horas)',
     horasAyuda: 'De 2 a 24 horas. Al vencer no se levanta sola: hay que levantarla aquí.',
     motivoRestriccion: 'Motivo de la restricción',

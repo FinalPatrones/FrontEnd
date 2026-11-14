@@ -222,6 +222,39 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     expect(texto(fixture)).toContain('Nuevo usuario interno');
   });
 
+  it('apaga el 2FA de una cuenta sin verificar y lo vuelve a exigir', async () => {
+    const pendiente = inversionista({ estado: 'PENDIENTE_VERIFICACION' });
+    const fixture = await abrir([pendiente]);
+    await boton(fixture, 'Apagar 2FA');
+    expect(texto(fixture)).toContain('no confirmó el código');
+    await enviar(fixture, 0);
+    const apagar = backend.expectOne({ method: 'PATCH', url: '/api/admin/usuarios/u2/mfa' });
+    expect(apagar.request.body).toEqual({ exigido: false });
+    const exento = inversionista({ estado: 'ACTIVO', mfaExento: true });
+    apagar.flush(exento);
+    await fixture.whenStable();
+    lista().flush(pagina([exento]));
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Camila ya no necesita el código');
+    expect(texto(fixture)).toContain('Sin 2FA');
+
+    await boton(fixture, 'Exigir 2FA');
+    expect(texto(fixture)).toContain('Se cerrarán sus sesiones');
+    await enviar(fixture, 0);
+    const exigir = backend.expectOne('/api/admin/usuarios/u2/mfa');
+    expect(exigir.request.body).toEqual({ exigido: true });
+    exigir.flush(inversionista());
+    await fixture.whenStable();
+    lista().flush(pagina([inversionista()]));
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('volverá a necesitar el código');
+  });
+
+  it('no ofrece apagar su propio 2FA', async () => {
+    const fixture = await abrir([usuario({ id: 'yo', roles: ['ADMINISTRADOR'] })]);
+    expect(texto(fixture)).not.toContain('Apagar 2FA');
+  });
+
   describe('restricción de un inversionista o comisionista (ms09, S5-16)', () => {
     const ruta = '/api/cumplimiento/usuarios/u2';
 

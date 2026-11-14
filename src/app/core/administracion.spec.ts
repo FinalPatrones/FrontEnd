@@ -56,5 +56,10 @@ describe('Administracion', () => {
     const estado = backend.expectOne({ method: 'PATCH', url: '/api/admin/usuarios/u1/estado' });
     expect(estado.request.body).toEqual({ estado: 'INACTIVO', motivo: 'Retiro voluntario' });
     estado.flush({});
+
+    admin.cambiarMfa('u1', false).subscribe();
+    const mfa = backend.expectOne({ method: 'PATCH', url: '/api/admin/usuarios/u1/mfa' });
+    expect(mfa.request.body).toEqual({ exigido: false });
+    mfa.flush({});
   });
 });

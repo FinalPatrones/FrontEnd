@@ -193,6 +193,14 @@ export interface DesafioOtp {
 }
 
 /**
+ * Canal del desafío de un usuario de prueba al que el administrador le apagó la
+ * verificación en dos pasos: ms01 no envía código y acepta cualquiera de 6 dígitos.
+ */
+export const CANAL_EXENTO = 'exento';
+/** Código que se manda en su lugar (ms06 exige 6 dígitos; ms01 no lo mira). */
+export const CODIGO_EXENTO = '000000';
+
+/**
  * Clave para que un doble clic no cree dos órdenes o dos depósitos: UUID v4 con el
  * generador criptográfico del navegador. Se arma con getRandomValues porque
  * randomUUID solo existe en contextos seguros (HTTPS) y hoy la app se sirve por la IP.

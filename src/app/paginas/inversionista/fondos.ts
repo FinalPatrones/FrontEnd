@@ -8,6 +8,8 @@ import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { TiempoReal } from '../../core/tiempo-real';
 import {
+  CANAL_EXENTO,
+  CODIGO_EXENTO,
   DesafioOtp,
   DetalleMovimiento,
   FondosApi,
@@ -98,21 +100,25 @@ import {
           {{ 'fondos.pedirCodigo' | transloco }}
         </button>
       } @else {
-        <p class="texto-suave" role="status">
-          {{ 'fondos.codigoEnviado' | transloco: { destino: desafio()!.destino } }}
-        </p>
-        <div class="campo">
-          <label for="codigo">{{ 'fondos.codigo' | transloco }}</label>
-          <input
-            id="codigo"
-            name="codigo"
-            inputmode="numeric"
-            maxlength="6"
-            autocomplete="one-time-code"
-            [ngModel]="codigo()"
-            (ngModelChange)="codigo.set($event)"
-          />
-        </div>
+        @if (sinCodigo()) {
+          <p class="texto-suave" role="status">{{ 'fondos.sinCodigo' | transloco }}</p>
+        } @else {
+          <p class="texto-suave" role="status">
+            {{ 'fondos.codigoEnviado' | transloco: { destino: desafio()!.destino } }}
+          </p>
+          <div class="campo">
+            <label for="codigo">{{ 'fondos.codigo' | transloco }}</label>
+            <input
+              id="codigo"
+              name="codigo"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="one-time-code"
+              [ngModel]="codigo()"
+              (ngModelChange)="codigo.set($event)"
+            />
+          </div>
+        }
         <div class="acciones">
           <button class="boton" type="button" (click)="reiniciar()">
             {{ 'fondos.cancelar' | transloco }}
@@ -120,7 +126,7 @@ import {
           <button
             class="boton boton--primario"
             type="button"
-            [disabled]="ocupado() || codigo().length !== 6"
+            [disabled]="ocupado() || (!sinCodigo() && codigo().length !== 6)"
             (click)="confirmar()"
           >
             {{
@@ -298,6 +304,8 @@ export class Fondos {
   protected readonly monto = signal(100);
   protected readonly codigo = signal('');
   protected readonly desafio = signal<DesafioOtp | null>(null);
+  /** Usuario de prueba sin verificación en dos pasos: ms01 no envió código y acepta cualquiera. */
+  protected readonly sinCodigo = computed(() => this.desafio()?.canal === CANAL_EXENTO);
   protected readonly ocupado = signal(false);
   protected readonly mensaje = signal('');
   protected readonly error = signal('');
@@ -365,7 +373,12 @@ export class Fondos {
     this.ocupado.set(true);
     this.error.set('');
     this.api
-      .mover(this.operacionActual(), this.monto(), this.codigo(), this.clave)
+      .mover(
+        this.operacionActual(),
+        this.monto(),
+        this.sinCodigo() ? CODIGO_EXENTO : this.codigo(),
+        this.clave,
+      )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
