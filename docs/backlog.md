@@ -67,3 +67,5 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Operar: reemplazar la validación local de saldo (×1,02 fijo) por `maximoCompra` de la capacidad cuando ms04 esté desplegado con el endpoint.
 - [ ] Probar en el navegador el centro de notificaciones y las estadísticas contra ms08 y ms03 desplegados (varios rangos y ventanas).
 - [ ] Conservar los chunks del build anterior en la imagen del frontend para no depender de la recarga.
+- [x] 14-nov · Filtros de auditoría y trazabilidad de una orden (UI-OFC-02, UI-OFC-04, AUD-172); alertas de cumplimiento (UI-OFC-01) y reglas de anomalía (UI-ADM-09, AUD-173); tubería de logs y alarmas técnicas (UI-ADM-07, AUD-211).
+- [ ] Ficha del investigado (UI-OFC-03) con la actividad del usuario cuando ms09 publique `/auditoria/usuarios/{id}/actividad`.

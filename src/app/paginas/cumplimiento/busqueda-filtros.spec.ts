@@ -1,0 +1,150 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { RegistroAuditoria } from '../../core/auditoria';
+import { BusquedaAuditoria } from './busqueda';
+
+function registro(secuencia: number, extra: Partial<RegistroAuditoria> = {}): RegistroAuditoria {
+  return {
+    secuencia,
+    eventId: `e-${secuencia}`,
+    tipo: 'OrdenCreada',
+    productor: 'ms04',
+    ocurridoEn: '2026-11-10T15:00:00Z',
+    registradoEn: '2026-11-10T15:00:01Z',
+    usuarioId: 'u-1',
+    ordenId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    evento: { tipo: 'OrdenCreada' },
+    hashAnterior: '0'.repeat(64),
+    hash: '1'.repeat(64),
+    ...extra,
+  };
+}
+
+describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
+  let backend: HttpTestingController;
+
+  function configurar(consulta: Record<string, string> = {}) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(consulta) } },
+        },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+  }
+
+  afterEach(() => backend.verify());
+
+  const raiz = (f: ComponentFixture<BusquedaAuditoria>) => f.nativeElement as HTMLElement;
+
+  async function responder(
+    f: ComponentFixture<BusquedaAuditoria>,
+    cuerpo: object,
+    verificar: (p: URLSearchParams) => void = () => undefined,
+  ) {
+    const peticion = backend.expectOne((r) => r.url === '/api/auditoria/eventos');
+    verificar(new URLSearchParams(peticion.request.params.toString()));
+    peticion.flush(cuerpo);
+    await f.whenStable();
+    f.detectChanges();
+  }
+
+  function escribir(f: ComponentFixture<BusquedaAuditoria>, selector: string, valor: string) {
+    const el = raiz(f).querySelector(selector) as HTMLInputElement | HTMLSelectElement;
+    el.value = valor;
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input'));
+    f.detectChanges();
+  }
+
+  it('aplica los filtros y los conserva al cargar más', async () => {
+    configurar();
+    const f = TestBed.createComponent(BusquedaAuditoria);
+    f.detectChanges();
+    await responder(f, { eventos: [registro(9)], siguiente: null, datosCompletos: true });
+    await f.whenStable();
+    escribir(f, 'input[name=ticker]', 'aapl');
+    escribir(f, 'input[name=tipo]', 'OrdenEjecutada');
+    escribir(f, 'select[name=estado]', 'EJECUTADA');
+    escribir(f, 'input[name=desde]', '2026-11-10');
+    escribir(f, 'input[name=usuario]', '   ');
+    (raiz(f).querySelector('form.filtros') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await responder(f, { eventos: [registro(8)], siguiente: 8 }, (p) => {
+      expect(p.get('ticker')).toBe('aapl');
+      expect(p.get('tipo')).toBe('OrdenEjecutada');
+      expect(p.get('estado')).toBe('EJECUTADA');
+      expect(p.get('desde')).toBe('2026-11-10');
+      expect(p.has('usuario')).toBe(false);
+    });
+    const mas = [...raiz(f).querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Cargar más'),
+    )!;
+    mas.click();
+    await responder(f, { eventos: [registro(7)], siguiente: null }, (p) => {
+      expect(p.get('antes')).toBe('8');
+      expect(p.get('ticker')).toBe('aapl');
+    });
+    expect(raiz(f).querySelectorAll('tbody tr').length).toBe(2);
+  });
+
+  it('enlaza cada orden a su traza y avisa al administrador que ve datos enmascarados', async () => {
+    configurar();
+    const f = TestBed.createComponent(BusquedaAuditoria);
+    f.detectChanges();
+    await responder(f, {
+      eventos: [registro(2), registro(1, { ordenId: undefined, tipo: 'UsuarioRegistrado' })],
+      siguiente: null,
+      datosCompletos: false,
+    });
+    const enlace = raiz(f).querySelector('tbody a') as HTMLAnchorElement;
+    expect(enlace.getAttribute('href')).toBe(
+      '/cumplimiento/ordenes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
+    expect(raiz(f).querySelectorAll('tbody a').length).toBe(1);
+    expect(raiz(f).textContent).toContain('aparecen como ***');
+  });
+
+  it('toma usuario y orden de la URL y limpia los filtros', async () => {
+    configurar({ usuario: 'u-9', orden: 'o-9' });
+    const f = TestBed.createComponent(BusquedaAuditoria);
+    f.detectChanges();
+    await responder(f, { eventos: [], siguiente: null }, (p) => {
+      expect(p.get('usuario')).toBe('u-9');
+      expect(p.get('orden')).toBe('o-9');
+    });
+    await f.whenStable();
+    expect((raiz(f).querySelector('input[name=usuario]') as HTMLInputElement).value).toBe('u-9');
+    const limpiar = [...raiz(f).querySelectorAll('button')].find(
+      (b) => b.textContent!.trim() === 'Limpiar',
+    )!;
+    limpiar.click();
+    await responder(f, { eventos: [], siguiente: null }, (p) => {
+      expect(p.has('usuario')).toBe(false);
+      expect(p.has('orden')).toBe(false);
+    });
+  });
+
+  it('muestra qué filtros rechazó ms09', async () => {
+    configurar();
+    const f = TestBed.createComponent(BusquedaAuditoria);
+    f.detectChanges();
+    backend
+      .expectOne((r) => r.url === '/api/auditoria/eventos')
+      .flush(
+        { error: 'PARAMETRO_INVALIDO', campos: { usuario: 'UUID', desde: 'fecha' } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await f.whenStable();
+    f.detectChanges();
+    const alerta = raiz(f).querySelector('[role=alert]')!.textContent!;
+    expect(alerta).toContain('Revisa los filtros');
+    expect(alerta).toContain('Usuario');
+    expect(alerta).toContain('Desde');
+  });
+});
