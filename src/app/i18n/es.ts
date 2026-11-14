@@ -1380,6 +1380,12 @@ export const ES = {
     verTabla: 'Ver los datos en una tabla',
     fecha: 'Fecha',
     cierre: 'Cierre',
+    tipo: 'Tipo de gráfico',
+    tipos: {
+      linea: 'Línea y promedio',
+      velas: 'Velas',
+    },
+    cambioVela: '{{ valor }} en la vela',
   },
   adminInicio: {
     titulo: 'Panel de administración',

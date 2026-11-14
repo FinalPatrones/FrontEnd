@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 14-nov · Gráfico del detalle de la acción (CMP-08, UI-INV-03): selector **Línea y promedio / Velas**. Las velas usan la apertura, el máximo, el mínimo y el cierre que ya entrega ms03; verdes si cierran arriba de la apertura y rojas si cierran abajo, con el volumen del mismo color y la variación de la vela en el tooltip. La elección se recuerda en el navegador. Rama `feat/frontend/mercado/grafico-velas`.
 - [x] 14-nov · Alarmas técnicas (UI-ADM-07): columna y tarjeta de **continuaciones** (líneas sin hora que pertenecen al registro anterior), separadas de las ilegibles, con la explicación de cada una. Depende de ms14 `feat/ms14/tuberia/formatos-infra-y-continuaciones`. Rama `feat/frontend/administracion/tuberia-continuaciones`.
 - [x] 14-nov · **Usuarios de prueba sin 2FA** (ms01 `PATCH /admin/usuarios/{id}/mfa`): en *Usuarios* (UI-ADM-02) el administrador apaga o vuelve a exigir la verificación en dos pasos, también en cuentas que llenaron el registro sin confirmar el código; insignia "Sin 2FA". El login entra directo cuando ms01 responde 200 con la sesión, y en *Fondos* el depósito o retiro de una cuenta exenta (`canal: exento`) se confirma sin escribir código. Rama `feat/frontend/administracion/usuarios-sin-2fa`. Apunte `2026-11-14-usuarios-sin-2fa.md`.
 - [x] 13-nov · Registro: celular con bandera e indicativo (+57 por defecto, lista de países) y formato `+57 319 207 5462`; componente `aud-campo-telefono`. Apunte `2026-11-13-celular-con-indicativo.md`.

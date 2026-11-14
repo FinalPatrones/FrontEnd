@@ -1373,6 +1373,12 @@ export const EN: Traduccion = {
     verTabla: 'View the data in a table',
     fecha: 'Date',
     cierre: 'Close',
+    tipo: 'Chart type',
+    tipos: {
+      linea: 'Line and average',
+      velas: 'Candlesticks',
+    },
+    cambioVela: '{{ valor }} in the candle',
   },
   adminInicio: {
     titulo: 'Administration panel',

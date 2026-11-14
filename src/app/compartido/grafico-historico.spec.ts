@@ -6,6 +6,7 @@ import { aHistorico } from '../core/historico';
 import { historicoApi } from '../pruebas/mercado';
 import { Historico } from '../core/modelos';
 import {
+  CLAVE_TIPO_GRAFICO,
   GraficoHistorico,
   geometria,
   indiceMasCercano,
@@ -36,6 +37,52 @@ describe('geometría del gráfico', () => {
     expect(g.sube).toBe(true);
     // El volumen va en su franja: la barra de más volumen es la más alta.
     expect(g.volumen[2].alto).toBeGreaterThan(g.volumen[0].alto);
+  });
+
+  it('velas: cuerpo de apertura a cierre, mecha de mínimo a máximo y color por dirección', () => {
+    const g = geometria(h, 'es-CO', 'velas');
+    expect(g.velas).toHaveLength(3);
+    const [primera] = g.velas;
+    // 320 → 325,60 sube: el cuerpo empieza en el cierre (más arriba en pantalla).
+    expect(primera.sube).toBe(true);
+    expect(primera.yMaximo).toBeLessThan(primera.yCuerpo);
+    expect(primera.yCuerpo + primera.altoCuerpo).toBeLessThan(primera.yMinimo);
+    expect(primera.x).toBe(g.puntos[0].x);
+    expect(primera.ancho).toBe(14);
+    // Las mechas quedan dentro del área de precios.
+    for (const v of g.velas) {
+      expect(v.yMaximo).toBeGreaterThanOrEqual(28);
+      expect(v.yMinimo).toBeLessThanOrEqual(248);
+    }
+
+    const baja = aHistorico(
+      historicoApi({
+        barras: [
+          {
+            t: '2026-11-02T05:00:00Z',
+            apertura: '330.00',
+            maximo: '400.00',
+            minimo: '300.00',
+            cierre: '310.00',
+            volumen: 5,
+          },
+          {
+            t: '2026-11-03T05:00:00Z',
+            apertura: '310.00',
+            maximo: '310.00',
+            minimo: '310.00',
+            cierre: '310.00',
+            volumen: 5,
+          },
+        ],
+      }),
+    );
+    const gb = geometria(baja, 'es-CO', 'velas');
+    expect(gb.velas[0].sube).toBe(false);
+    // Sin variación el cuerpo no desaparece: mide 1.
+    expect(gb.velas[1].altoCuerpo).toBe(1);
+    // En velas la escala incluye el máximo de 400 de la mecha; en línea basta con los cierres.
+    expect(gb.marcasY.at(-1)!.valor).toBeGreaterThanOrEqual(400);
   });
 
   it('pinta en rojo un periodo que baja', () => {
@@ -75,8 +122,11 @@ describe('geometría del gráfico', () => {
 
 describe('GraficoHistorico (CMP-08)', () => {
   beforeEach(() => {
+    localStorage.removeItem(CLAVE_TIPO_GRAFICO);
     TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'es-CO' }] });
   });
+
+  afterEach(() => localStorage.removeItem(CLAVE_TIPO_GRAFICO));
 
   async function crear() {
     const fixture = TestBed.createComponent(GraficoHistorico);
@@ -128,5 +178,57 @@ describe('GraficoHistorico (CMP-08)', () => {
     captura.dispatchEvent(new PointerEvent('pointerleave'));
     await fixture.whenStable();
     expect(el.querySelector('.tooltip')).toBeNull();
+  });
+
+  it('cambia entre línea con promedio y velas, y recuerda la elección', async () => {
+    const fixture = await crear();
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = (t: string) => el.querySelector(`[data-tipo="${t}"]`) as HTMLButtonElement;
+    expect(boton('linea').getAttribute('aria-checked')).toBe('true');
+    expect(el.textContent).toContain('Línea y promedio');
+    expect(el.querySelector('.linea')).not.toBeNull();
+    expect(el.querySelector('.vela')).toBeNull();
+
+    boton('velas').click();
+    await fixture.whenStable();
+    expect(boton('velas').getAttribute('aria-checked')).toBe('true');
+    expect(el.querySelectorAll('.vela')).toHaveLength(3);
+    expect(el.querySelectorAll('.vela--sube')).toHaveLength(3);
+    expect(el.querySelector('.linea')).toBeNull();
+    // El promedio sigue como referencia.
+    expect(el.querySelector('.promedio')).not.toBeNull();
+    expect(localStorage.getItem(CLAVE_TIPO_GRAFICO)).toBe('velas');
+
+    // El tooltip de la vela dice cuánto subió frente a la apertura.
+    el.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    await fixture.whenStable();
+    expect(el.querySelector('.vela--activa')).not.toBeNull();
+    expect(el.querySelector('.tooltip .cambio')?.textContent).toContain('+2,25 %');
+
+    // Otra pantalla con el gráfico abre en velas.
+    const otra = await crear();
+    expect((otra.nativeElement as HTMLElement).querySelectorAll('.vela')).toHaveLength(3);
+
+    boton('linea').click();
+    await fixture.whenStable();
+    expect(el.querySelector('.linea')).not.toBeNull();
+    expect(localStorage.getItem(CLAVE_TIPO_GRAFICO)).toBe('linea');
+  });
+
+  it('sin almacenamiento del navegador funciona igual y arranca en línea', async () => {
+    const leer = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('bloqueado');
+    });
+    const escribir = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('bloqueado');
+    });
+    const fixture = await crear();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.linea')).not.toBeNull();
+    (el.querySelector('[data-tipo="velas"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.vela')).toHaveLength(3);
+    leer.mockRestore();
+    escribir.mockRestore();
   });
 });
