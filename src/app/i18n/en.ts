@@ -1798,6 +1798,9 @@ export const EN: Traduccion = {
     ultima: 'Last day processed',
     lineas: 'Lines read',
     normalizadas: 'Normalised',
+    continuaciones: 'Continuations',
+    ayudaContinuaciones:
+      'Continuation: a line without a timestamp that belongs to the previous record (stack trace, startup banner, migration output). Unreadable: a line in a format the pipeline does not recognize.',
     ilegibles: 'Unreadable',
     erroresServicios: 'ERROR / FATAL',
     alarmas: 'Recent technical alarms',
@@ -1824,6 +1827,7 @@ export const EN: Traduccion = {
       servicio: 'Service',
       lineas: 'Lines',
       ok: 'Normalised',
+      continuaciones: 'Continuation',
       ilegibles: 'Unreadable',
       dia: 'Day',
       ejecutada: 'Run at',

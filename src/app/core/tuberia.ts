@@ -19,6 +19,8 @@ export interface AlarmaTecnica {
 export interface ResumenServicio {
   lineas: number;
   ok: number;
+  /** Líneas sin hora que siguen a un registro (stack traces, banners); ms14 ≥ 14-nov. */
+  continuaciones?: number;
   descartadas: number;
   niveles: Record<string, number>;
 }
@@ -33,6 +35,8 @@ export interface ResumenEjecucion {
   documentos_indexados: number;
   /** Líneas que no se pudieron leer (descartadas). */
   errores: number;
+  /** Líneas que pertenecen al registro anterior; no son ilegibles (ms14 ≥ 14-nov). */
+  continuaciones?: number;
   solicitada_por?: string;
   alarmas: number;
 }

@@ -75,6 +75,10 @@ export function ayer(hoy: Date = new Date()): string {
           <span class="texto-suave">{{ 'tuberia.normalizadas' | transloco }}</span>
           <strong>{{ s.documentos_indexados }}</strong>
         </div>
+        <div class="tarjeta cifra" [title]="'tuberia.ayudaContinuaciones' | transloco">
+          <span class="texto-suave">{{ 'tuberia.continuaciones' | transloco }}</span>
+          <strong>{{ s.continuaciones ?? 0 }}</strong>
+        </div>
         <div class="tarjeta cifra">
           <span class="texto-suave">{{ 'tuberia.ilegibles' | transloco }}</span>
           <strong>{{ s.errores }}</strong>
@@ -118,6 +122,7 @@ export function ayer(hoy: Date = new Date()): string {
       }
 
       <h2>{{ 'tuberia.servicios' | transloco: { fecha: s.fecha } }}</h2>
+      <p class="texto-suave nota">{{ 'tuberia.ayudaContinuaciones' | transloco }}</p>
       <div class="tabla-contenedor tarjeta">
         <table class="tabla">
           <thead>
@@ -125,6 +130,9 @@ export function ayer(hoy: Date = new Date()): string {
               <th>{{ 'tuberia.col.servicio' | transloco }}</th>
               <th>{{ 'tuberia.col.lineas' | transloco }}</th>
               <th>{{ 'tuberia.col.ok' | transloco }}</th>
+              <th [title]="'tuberia.ayudaContinuaciones' | transloco">
+                {{ 'tuberia.col.continuaciones' | transloco }}
+              </th>
               <th>{{ 'tuberia.col.ilegibles' | transloco }}</th>
               <th>WARN</th>
               <th>ERROR</th>
@@ -137,6 +145,7 @@ export function ayer(hoy: Date = new Date()): string {
                 <td>{{ fila.nombre }}</td>
                 <td class="numero">{{ fila.datos.lineas }}</td>
                 <td class="numero">{{ fila.datos.ok }}</td>
+                <td class="numero">{{ fila.datos.continuaciones ?? 0 }}</td>
                 <td class="numero">{{ fila.datos.descartadas }}</td>
                 <td class="numero">{{ fila.datos.niveles['WARN'] ?? 0 }}</td>
                 <td class="numero">{{ fila.datos.niveles['ERROR'] ?? 0 }}</td>
@@ -144,7 +153,7 @@ export function ayer(hoy: Date = new Date()): string {
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" class="texto-suave">{{ 'tuberia.sinArchivos' | transloco }}</td>
+                <td colspan="8" class="texto-suave">{{ 'tuberia.sinArchivos' | transloco }}</td>
               </tr>
             }
           </tbody>
@@ -160,6 +169,7 @@ export function ayer(hoy: Date = new Date()): string {
               <th>{{ 'tuberia.col.ejecutada' | transloco }}</th>
               <th>{{ 'tuberia.col.estado' | transloco }}</th>
               <th>{{ 'tuberia.col.lineas' | transloco }}</th>
+              <th>{{ 'tuberia.col.continuaciones' | transloco }}</th>
               <th>{{ 'tuberia.col.ilegibles' | transloco }}</th>
               <th>{{ 'tuberia.col.alarmas' | transloco }}</th>
             </tr>
@@ -171,6 +181,7 @@ export function ayer(hoy: Date = new Date()): string {
                 <td>{{ h.finalizada_en | fecha: 'short' }}</td>
                 <td>{{ 'tuberia.estado.' + h.estado | transloco }}</td>
                 <td class="numero">{{ h.lineas_procesadas }}</td>
+                <td class="numero">{{ h.continuaciones ?? 0 }}</td>
                 <td class="numero">{{ h.errores }}</td>
                 <td class="numero">{{ h.alarmas }}</td>
               </tr>
