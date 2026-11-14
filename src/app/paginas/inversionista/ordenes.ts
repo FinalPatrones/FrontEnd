@@ -82,6 +82,7 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
         <h1>{{ 'ordenes.titulo' | transloco }}</h1>
         <p class="texto-suave">{{ 'ordenes.subtitulo' | transloco }}</p>
       </div>
+      <a class="boton" routerLink="/app/ordenes/revision">{{ 'revision.enlace' | transloco }}</a>
     </div>
 
     <section class="tarjeta filtros" audRevelar>
@@ -341,6 +342,10 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
   `,
   styles: `
     .encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
       margin-bottom: 16px;
     }
     .encabezado p {

@@ -128,7 +128,12 @@ export const routes: Routes = [
       title: 'titulos.ordenes',
       loadComponent: () => import('./paginas/inversionista/ordenes').then((m) => m.Ordenes),
     },
-    pantalla('ordenes/revision', 'UI-INV-11', 'titulos.ordenesRevision', 'S6'),
+    {
+      path: 'ordenes/revision',
+      title: 'titulos.ordenesRevision',
+      loadComponent: () =>
+        import('./paginas/inversionista/ordenes-revision').then((m) => m.OrdenesRevision),
+    },
     {
       path: 'ordenes/:id',
       title: 'titulos.orden',
@@ -165,7 +170,12 @@ export const routes: Routes = [
     pantalla('premium', 'UI-INV-16', 'titulos.planes', 'S6'),
     pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
     pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),
-    pantalla('watchlist', 'UI-INV-18', 'titulos.watchlist', 'S6'),
+    {
+      path: 'watchlist',
+      title: 'titulos.watchlist',
+      loadComponent: () =>
+        import('./paginas/inversionista/watchlist').then((m) => m.WatchlistPagina),
+    },
     {
       path: 'alertas',
       title: 'titulos.alertasPrecio',
@@ -243,14 +253,20 @@ export const routes: Routes = [
         import('./paginas/administrador/nuevo-usuario').then((m) => m.NuevoUsuario),
       data: { pagina: true },
     },
-    // UI-ADM-03 en modo consulta: reutiliza la pantalla del inversionista sin "Operar".
-    // La edición (horario, feriados, acciones) espera los endpoints /admin/* de ms02.
-    ...['mercados', 'mercados/:codigo'].map((path): Route => ({
-      path,
+    // UI-ADM-03: horario semanal, feriados y contingencias de ms02 (AUD-170). La vista de
+    // consulta (acciones habilitadas y calendario) reutiliza la pantalla del inversionista.
+    {
+      path: 'mercados/consulta',
       title: 'titulos.configMercados',
       data: { soloConsulta: true },
       loadComponent: () =>
         import('./paginas/inversionista/mercados').then((m) => m.MercadosInversionista),
+    },
+    ...['mercados', 'mercados/:codigo'].map((path): Route => ({
+      path,
+      title: 'titulos.configMercados',
+      loadComponent: () =>
+        import('./paginas/administrador/mercados-admin').then((m) => m.MercadosAdmin),
     })),
     {
       path: 'comisiones',
