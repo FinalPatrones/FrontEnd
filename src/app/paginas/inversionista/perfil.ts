@@ -1,4 +1,5 @@
-import { AvatarUsuarioComponent } from '../../compartido/avatar-usuario';
+import { EditorAvatar } from '../../compartido/editor-avatar';
+import { AvatarActual } from '../../core/avatar-actual';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Fecha } from '../../compartido/formato';
 import { Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
@@ -29,15 +30,7 @@ const MAX_MERCADOS = 10;
  */
 @Component({
   selector: 'aud-perfil',
-  imports: [
-    AvatarUsuarioComponent,
-    TranslocoPipe,
-    Fecha,
-    FormsModule,
-    PestanasPerfil,
-    Revelar,
-    RouterLink,
-  ],
+  imports: [EditorAvatar, TranslocoPipe, Fecha, FormsModule, PestanasPerfil, Revelar, RouterLink],
   template: `
     <span class="etiqueta">UI-INV-22</span>
     <h1>{{ 'perfil.titulo' | transloco }}</h1>
@@ -49,18 +42,12 @@ const MAX_MERCADOS = 10;
       <div class="rejilla">
         <section class="tarjeta" audRevelar>
           <h2>{{ 'perfil.datosPersonales' | transloco }}</h2>
-          <div class="identidad">
-            <aud-avatar
-              [usuarioId]="u.id"
-              [avatar]="u.avatar"
-              [nombre]="u.nombre + ' ' + u.apellido"
-              [tamano]="72"
-            />
-            <div>
-              <strong>{{ u.nombre }} {{ u.apellido }}</strong>
-              <span class="texto-suave">{{ u.correo }}</span>
-            </div>
-          </div>
+          <aud-editor-avatar
+            class="identidad"
+            [usuarioId]="u.id"
+            [nombre]="u.nombre + ' ' + u.apellido"
+            [correo]="u.correo"
+          />
           <dl class="datos">
             <dt>{{ 'perfil.nombre' | transloco }}</dt>
             <dd>{{ u.nombre }} {{ u.apellido }}</dd>
@@ -223,18 +210,6 @@ const MAX_MERCADOS = 10;
     .rejilla section {
       margin-top: 0;
     }
-    .identidad {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    .identidad div {
-      display: grid;
-      gap: 2px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
     .datos {
       display: grid;
       grid-template-columns: max-content 1fr;
@@ -275,6 +250,7 @@ export class Perfil implements OnInit {
   protected readonly mercados = MERCADOS;
   protected readonly sectores = SECTORES;
 
+  private readonly avatarActual = inject(AvatarActual);
   protected readonly usuario = signal<UsuarioMe | null>(null);
   protected readonly errorCarga = signal<string | null>(null);
 
@@ -355,6 +331,7 @@ export class Perfil implements OnInit {
 
   private aplicar(u: UsuarioMe): void {
     this.usuario.set(u);
+    this.avatarActual.fijar(u.avatar);
     if (u.perfil) {
       this.nivel.set(u.perfil.nivelExperiencia);
       this.interesesMercado.set([...u.perfil.interesesMercado]);

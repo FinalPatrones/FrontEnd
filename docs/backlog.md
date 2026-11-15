@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 15-nov · **Subir y quitar la foto de perfil** (AUD-232, HU-13 CA5): `aud-editor-avatar` en Perfil (UI-INV-22) y Mi cuenta con "Cambiar foto" (PNG, JPG o WebP) y "Quitar foto". La imagen se recorta en el navegador (`recortarEnCirculo`: cuadrado central, orientación EXIF, canvas de 256 × 256 con círculo transparente → PNG ≤ 256 KB), se muestra como vista previa y se sube al confirmar. Estado compartido `AvatarActual`: la barra se actualiza sin recargar; mientras carga la foto se ve el ícono de color. Rama `feat/frontend/perfil/subir-foto`. Apunte `2026-11-15-subir-foto.md`.
 - [x] 14-nov · **Formularios reutilizables e integraciones/notificaciones del administrador.** `compartido/formulario/` (campo, texto, área de texto, selector, casilla, interruptor, fecha con calendario propio, hora, fecha y hora, modal). *Integraciones* (UI-ADM-08) con las 8 APIs externas (Alpaca broker y datos, WebSocket, Stripe, Resend, Twilio, Telegram, Azure Blob) y el inicio del administrador sin "aún no implementado". *Notificaciones* (UI-ADM-06): plantillas con vista previa y envíos fallidos con reintento. *Usuarios*: tabla a todo el ancho con columnas, 2FA como casilla, alta, roles, estado y restricción en modales; los formularios dicen qué falta al intentar guardar (restricción de 2 a 24 h según el acta del 5-nov). *Mercados* con los controles nuevos y validaciones. Rama `feat/frontend/administracion/formularios-integraciones-notificaciones`. Apunte `2026-11-14-formularios-integraciones-notificaciones.md`.
 - [x] 14-nov · **Avatar en Perfil y Mi cuenta** (AUD-232): `aud-avatar` de 72 px con el nombre y el correo arriba de los datos personales, en Perfil del inversionista (UI-INV-22) y en Mi cuenta de los roles internos. Rama `feat/frontend/perfil/avatar-en-perfil`.
 - [x] 14-nov · **Avatar en la barra superior** (AUD-232, HU-13 CA4): al lado del nombre se ve el ícono blanco sobre el color propio del usuario (paleta v1 de 16 colores, `PALETA[SHA-256(uuid)[0] mod 16]`, el mismo cálculo de ms01) o su foto si ms01 envía `avatar.tipo = FOTO` en `/usuarios/me`; la foto se pide con `HttpClient` (JWT) y ya llega circular y transparente. Componente `aud-avatar`, reemplaza las iniciales. Rama `feat/frontend/perfil/avatar-barra-superior`. Apunte `2026-11-14-avatar-barra-superior.md`.
@@ -53,7 +54,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Pendiente
 
-- [ ] AUD-232: "Cambiar foto" / "Quitar foto" en el perfil (`PUT/DELETE /api/usuarios/me/avatar`) y `aud-avatar` en usuarios (admin), catálogo de comisionistas y cartera del comisionista, cuando ms01 y ms12 los implementen.
+- [ ] AUD-232: `aud-avatar` en usuarios (admin), catálogo de comisionistas y cartera del comisionista cuando ms01 y ms12 entreguen `avatar` en esos listados.
+
 
 - [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.
 - [ ] Revisión de los textos de las declaraciones y del acuerdo por requerimientos.
