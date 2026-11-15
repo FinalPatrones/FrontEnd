@@ -1,8 +1,9 @@
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { CampoTelefono } from '../../compartido/campo-telefono';
+import { Revelar } from '../../compartido/efectos';
+import { FORMULARIO } from '../../compartido/formulario';
 import {
   Administracion,
   ROLES_INTERNOS,
@@ -33,7 +34,7 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
  */
 @Component({
   selector: 'aud-nuevo-usuario',
-  imports: [TranslocoPipe, FormsModule, FocoLuz, Revelar, RouterLink],
+  imports: [TranslocoPipe, CampoTelefono, Revelar, RouterLink, ...FORMULARIO],
   template: `
     @if (pagina()) {
       <h1>{{ 'nuevoUsuario.titulo' | transloco }}</h1>
@@ -41,8 +42,8 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
         <a routerLink="/admin/usuarios">{{ 'nuevoUsuario.volver' | transloco }}</a>
       </p>
     }
-    <div class="formulario-card" audFocoLuz audRevelar>
-      @if (!pagina()) {
+    <div [class.formulario-card]="!enModal()" audRevelar>
+      @if (!pagina() && !enModal()) {
         <h2>{{ 'nuevoUsuario.titulo' | transloco }}</h2>
       }
       @if (creado(); as c) {
@@ -56,119 +57,135 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
       @if (error()) {
         <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
       }
-      <form (ngSubmit)="crear()">
+      <form (submit)="$event.preventDefault(); crear()" novalidate>
         <div class="fila">
-          <label class="campo">
-            <span class="campo-etiqueta">{{ 'nuevoUsuario.nombre' | transloco }}</span>
-            <input name="nombre" class="campo-input" [(ngModel)]="nombre" required maxlength="80" />
-            @if (campo('nombre'); as m) {
-              <span class="error-campo">{{ m | transloco }}</span>
-            }
-          </label>
-          <label class="campo">
-            <span class="campo-etiqueta">{{ 'nuevoUsuario.apellido' | transloco }}</span>
-            <input
-              name="apellido"
-              class="campo-input"
-              [(ngModel)]="apellido"
-              required
-              maxlength="80"
+          <aud-campo
+            para="nu-nombre"
+            [etiqueta]="'nuevoUsuario.nombre' | transloco"
+            [error]="mensaje('nombre')"
+            [requerido]="true"
+          >
+            <aud-texto
+              id="nu-nombre"
+              nombre="nombre"
+              [(valor)]="nombre"
+              [maximo]="80"
+              autocompletar="given-name"
+              [invalido]="!!mensaje('nombre')"
             />
-            @if (campo('apellido'); as m) {
-              <span class="error-campo">{{ m | transloco }}</span>
-            }
-          </label>
+          </aud-campo>
+          <aud-campo
+            para="nu-apellido"
+            [etiqueta]="'nuevoUsuario.apellido' | transloco"
+            [error]="mensaje('apellido')"
+            [requerido]="true"
+          >
+            <aud-texto
+              id="nu-apellido"
+              nombre="apellido"
+              [(valor)]="apellido"
+              [maximo]="80"
+              autocompletar="family-name"
+              [invalido]="!!mensaje('apellido')"
+            />
+          </aud-campo>
         </div>
-        <label class="campo">
-          <span class="campo-etiqueta">{{ 'nuevoUsuario.correo' | transloco }}</span>
-          <input
-            name="correo"
-            type="email"
-            class="campo-input"
-            [(ngModel)]="correo"
-            required
-            [class.invalido]="correo() !== '' && !correoValido()"
+        <aud-campo
+          para="nu-correo"
+          [etiqueta]="'nuevoUsuario.correo' | transloco"
+          [error]="mensaje('correo')"
+          [requerido]="true"
+        >
+          <aud-texto
+            id="nu-correo"
+            nombre="correo"
+            tipo="email"
+            [(valor)]="correo"
+            autocompletar="email"
+            [invalido]="!!mensaje('correo')"
           />
-          @if (campo('correo'); as m) {
-            <span class="error-campo">{{ m | transloco }}</span>
-          }
-        </label>
-        <label class="campo">
-          <span class="campo-etiqueta">{{ 'nuevoUsuario.telefono' | transloco }}</span>
-          <input
-            name="telefono"
-            type="tel"
-            class="campo-input"
-            [(ngModel)]="telefono"
-            placeholder="+573001234567"
-            required
-            [class.invalido]="telefono() !== '' && !telefonoValido()"
+        </aud-campo>
+        <aud-campo
+          para="nu-telefono"
+          [etiqueta]="'nuevoUsuario.telefono' | transloco"
+          [error]="mensaje('telefono')"
+          [requerido]="true"
+        >
+          <aud-campo-telefono
+            idEntrada="nu-telefono"
+            nombre="telefono"
+            [(valor)]="telefono"
+            [invalido]="!!mensaje('telefono')"
           />
-          @if (telefono() !== '' && !telefonoValido()) {
-            <span class="error-campo">{{ 'nuevoUsuario.errTelefono' | transloco }}</span>
-          } @else if (campo('telefono'); as m) {
-            <span class="error-campo">{{ m | transloco }}</span>
-          }
-        </label>
+        </aud-campo>
         <fieldset>
-          <legend class="campo-etiqueta">{{ 'nuevoUsuario.roles' | transloco }}</legend>
-          @for (r of roles; track r.codigo) {
-            <label class="casilla">
-              <input
-                type="checkbox"
-                [name]="'rol-' + r.codigo"
-                [checked]="seleccion().includes(r.codigo)"
-                (change)="alternar(r.codigo)"
-              />
-              {{ r.nombre | transloco }}
-            </label>
+          <legend>{{ 'nuevoUsuario.roles' | transloco }}</legend>
+          <div class="roles">
+            @for (r of roles; track r.codigo) {
+              <aud-casilla
+                [id]="'rol-' + r.codigo"
+                [marcado]="seleccion().includes(r.codigo)"
+                (cambio)="alternar(r.codigo)"
+              >
+                {{ r.nombre | transloco }}
+              </aud-casilla>
+            }
+          </div>
+          @if (mensaje('roles'); as m) {
+            <p class="error-campo" role="alert">{{ m }}</p>
           }
         </fieldset>
         @if (esComisionista()) {
           <fieldset>
-            <legend class="campo-etiqueta">{{ 'nuevoUsuario.certificacion' | transloco }}</legend>
-            <label class="campo">
-              <span class="campo-etiqueta">{{ 'nuevoUsuario.numero' | transloco }}</span>
-              <input
-                name="certNumero"
-                class="campo-input"
-                [(ngModel)]="certNumero"
-                placeholder="AMV-2026-001234"
-                [class.invalido]="certNumero() !== '' && !numeroValido()"
+            <legend>{{ 'nuevoUsuario.certificacion' | transloco }}</legend>
+            <div class="fila">
+              <aud-campo
+                para="nu-cert-numero"
+                [etiqueta]="'nuevoUsuario.numero' | transloco"
+                [error]="mensaje('certNumero')"
+                [requerido]="true"
+              >
+                <aud-texto
+                  id="nu-cert-numero"
+                  nombre="certNumero"
+                  [(valor)]="certNumero"
+                  placeholder="AMV-2026-001234"
+                  [mayusculas]="true"
+                  [invalido]="!!mensaje('certNumero')"
+                />
+              </aud-campo>
+              <aud-campo
+                para="nu-cert-entidad"
+                [etiqueta]="'nuevoUsuario.entidad' | transloco"
+                [error]="mensaje('certEntidad')"
+                [requerido]="true"
+              >
+                <aud-texto
+                  id="nu-cert-entidad"
+                  nombre="certEntidad"
+                  [(valor)]="certEntidad"
+                  [placeholder]="'nuevoUsuario.entidadEjemplo' | transloco"
+                  [invalido]="!!mensaje('certEntidad')"
+                />
+              </aud-campo>
+            </div>
+            <aud-campo
+              para="nu-cert-vigencia"
+              [etiqueta]="'nuevoUsuario.vigente' | transloco"
+              [error]="mensaje('certVigencia')"
+              [requerido]="true"
+            >
+              <aud-fecha
+                id="nu-cert-vigencia"
+                [(valor)]="certVigencia"
+                [min]="manana"
+                [invalido]="!!mensaje('certVigencia')"
               />
-              @if (certNumero() !== '' && !numeroValido()) {
-                <span class="error-campo">{{ 'nuevoUsuario.errNumero' | transloco }}</span>
-              }
-            </label>
-            <label class="campo">
-              <span class="campo-etiqueta">{{ 'nuevoUsuario.entidad' | transloco }}</span>
-              <input
-                name="certEntidad"
-                class="campo-input"
-                [(ngModel)]="certEntidad"
-                [placeholder]="'nuevoUsuario.entidadEjemplo' | transloco"
-              />
-            </label>
-            <label class="campo">
-              <span class="campo-etiqueta">{{ 'nuevoUsuario.vigente' | transloco }}</span>
-              <input
-                name="certVigencia"
-                type="date"
-                class="campo-input"
-                [(ngModel)]="certVigencia"
-                [class.invalido]="certVigencia() !== '' && !vigenciaValida()"
-              />
-              @if (certVigencia() !== '' && !vigenciaValida()) {
-                <span class="error-campo">{{ 'nuevoUsuario.errVigencia' | transloco }}</span>
-              }
-            </label>
+            </aud-campo>
           </fieldset>
         }
-        <button
-          class="boton boton--primario boton--completo"
-          type="submit"
-          [disabled]="enviando() || !listo()"
-        >
+        <p class="texto-suave nota">{{ 'nuevoUsuario.notaContrasena' | transloco }}</p>
+        <button class="boton boton--primario boton--completo" type="submit" [disabled]="enviando()">
           {{ (enviando() ? 'nuevoUsuario.creando' : 'nuevoUsuario.crear') | transloco }}
         </button>
       </form>
@@ -240,6 +257,8 @@ export function fechaFutura(valor: string, hoy = new Date()): boolean {
 export class NuevoUsuario {
   /** true en /admin/usuarios/nuevo (con título y enlace de vuelta). */
   readonly pagina = input(false);
+  /** Dentro del modal de /admin/usuarios: sin tarjeta ni título propio. */
+  readonly enModal = input(false);
   readonly alCrear = output<UsuarioAdmin>();
 
   private readonly administracion = inject(Administracion);
@@ -254,7 +273,16 @@ export class NuevoUsuario {
   protected readonly certEntidad = signal('');
   protected readonly certVigencia = signal('');
 
+  /** AAAA-MM-DD de mañana: la certificación debe estar vigente. */
+  protected readonly manana = (() => {
+    const d = new Date(Date.now() + 86_400_000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
   protected readonly enviando = signal(false);
+  /** Se intentó crear: desde ahí se muestra lo que falta en cada campo. */
+  protected readonly intentado = signal(false);
+  private readonly transloco = inject(TranslocoService);
   protected readonly error = signal<string | null>(null);
   protected readonly errores = signal<Record<string, string>>({});
   protected readonly creado = signal<UsuarioAdmin | null>(null);
@@ -264,19 +292,33 @@ export class NuevoUsuario {
   protected readonly esComisionista = computed(() => this.seleccion().includes('COMISIONISTA'));
   protected readonly numeroValido = computed(() => NUMERO_CERTIFICACION.test(this.certNumero()));
   protected readonly vigenciaValida = computed(() => fechaFutura(this.certVigencia()));
-  protected readonly listo = computed(
-    () =>
-      this.nombre().trim() !== '' &&
-      this.apellido().trim() !== '' &&
-      this.correoValido() &&
-      this.telefonoValido() &&
-      this.seleccion().length > 0 &&
-      (!this.esComisionista() ||
-        (this.numeroValido() && this.certEntidad().trim().length >= 2 && this.vigenciaValida())),
+  /** Lo que falta en cada campo (claves i18n), antes de enviar. */
+  protected readonly faltantes = computed<Record<string, string | null>>(() => ({
+    nombre: this.nombre().trim() === '' ? 'nuevoUsuario.errNombre' : null,
+    apellido: this.apellido().trim() === '' ? 'nuevoUsuario.errApellido' : null,
+    correo: this.correoValido() ? null : 'nuevoUsuario.errCorreo',
+    telefono: this.telefonoValido() ? null : 'nuevoUsuario.errTelefono',
+    roles: this.seleccion().length > 0 ? null : 'nuevoUsuario.errRoles',
+    certNumero: this.esComisionista() && !this.numeroValido() ? 'nuevoUsuario.errNumero' : null,
+    certEntidad:
+      this.esComisionista() && this.certEntidad().trim().length < 2
+        ? 'nuevoUsuario.errEntidad'
+        : null,
+    certVigencia:
+      this.esComisionista() && !this.vigenciaValida() ? 'nuevoUsuario.errVigencia' : null,
+  }));
+  protected readonly listo = computed(() =>
+    Object.values(this.faltantes()).every((f) => f === null),
   );
 
-  protected campo(nombre: string): string | null {
-    return this.errores()[nombre] ?? null;
+  /** Error del campo: el de ms01 (400) o, tras intentar crear, lo que falta. */
+  protected mensaje(nombre: string): string | null {
+    const servidor = this.errores()[nombre];
+    if (servidor) {
+      return servidor;
+    }
+    const local = this.intentado() ? this.faltantes()[nombre] : null;
+    return local ? this.transloco.translate(local) : null;
   }
 
   protected alternar(rol: RolInterno): void {
@@ -284,6 +326,11 @@ export class NuevoUsuario {
   }
 
   protected crear(): void {
+    this.intentado.set(true);
+    this.creado.set(null);
+    if (!this.listo()) {
+      return;
+    }
     this.enviando.set(true);
     this.error.set(null);
     this.errores.set({});
@@ -308,6 +355,7 @@ export class NuevoUsuario {
       .subscribe({
         next: (usuario) => {
           this.enviando.set(false);
+          this.intentado.set(false);
           this.creado.set(usuario);
           this.limpiar();
           this.alCrear.emit(usuario);

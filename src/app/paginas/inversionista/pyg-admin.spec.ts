@@ -143,7 +143,7 @@ describe('PyG, comisiones e integraciones (UI-INV-15, UI-ADM-04, UI-ADM-08)', ()
     expect(el.textContent).toContain('Parámetros actualizados');
   });
 
-  it('muestra el estado de Alpaca sin credenciales', async () => {
+  it('muestra el estado de todas las integraciones sin credenciales', async () => {
     const fixture = TestBed.createComponent(Integraciones);
     backend.expectOne('/api/admin/broker/estado').flush({
       proveedor: 'Alpaca Broker API',
@@ -165,23 +165,110 @@ describe('PyG, comisiones e integraciones (UI-INV-15, UI-ADM-04, UI-ADM-08)', ()
           { fuente: 'alpaca-iex', obtenidoEn: '2026-11-05T15:00:00Z', desactualizado: false },
         ],
       });
+    backend.expectOne('/api/admin/conexiones').flush({
+      disponible: true,
+      sockets: 4,
+      usuarios: 3,
+      dependencias: { estado: 'ok', dependencias: { db04: { estado: 'ok' } } },
+      consultadoEn: '',
+    });
+    backend.expectOne('/api/suscripciones/admin/estado').flush({
+      pasarela: {
+        proveedor: 'Stripe',
+        modo: 'test',
+        estado: 'OPERATIVO',
+        latencia_ms: 210,
+        detalle: 'Cuenta en modo de prueba',
+        webhook_configurado: true,
+      },
+      suscripciones: { activa: 1 },
+      vigentes: 1,
+      ultimo_evento_stripe: null,
+      consultado_en: '',
+    });
+    backend.expectOne('/api/admin/envios/proveedores').flush({
+      modo: 'twilio',
+      proveedores: [
+        {
+          proveedor: 'Resend',
+          canales: ['correo'],
+          estado: 'OPERATIVO',
+          latenciaMs: 90,
+          detalle: 'Llave de solo envío aceptada',
+        },
+        {
+          proveedor: 'Twilio',
+          canales: ['sms', 'whatsapp'],
+          estado: 'OPERATIVO',
+          latenciaMs: 120,
+          detalle: 'Trial active',
+        },
+        {
+          proveedor: 'Telegram',
+          canales: ['telegram'],
+          estado: 'APAGADO',
+          latenciaMs: null,
+          detalle: 'TELEGRAM_ACTIVO=false',
+        },
+      ],
+      consultadoEn: '',
+    });
+    backend.expectOne('/api/admin/tuberia/respaldos').flush({
+      disponible: true,
+      resultado: 'error',
+      etapa: 'azure',
+      azure: 'error',
+      tamano: '3.4M',
+      terminadoEn: '2026-11-14T08:20:00Z',
+      detalle: 'Falló en la etapa azure (código 22).',
+      atrasado: false,
+    });
     await fixture.whenStable();
     const texto = (fixture.nativeElement as HTMLElement).textContent!;
     expect(texto).toContain('180 ms');
-    expect(texto).toContain('Configuradas');
-    expect(texto).toContain('ACTIVA: 2');
+    expect(texto).toContain('sandbox · alpaca');
     expect(texto).toContain('alpaca-iex');
+    expect(texto).toContain('Conexiones abiertas 4');
+    expect(texto).toContain('Cuenta en modo de prueba');
+    expect(texto).toContain('Llave de solo envío aceptada');
+    expect(texto).toContain('Trial active');
+    expect(texto).toContain('Apagado');
+    expect(texto).toContain('Falló en la etapa azure');
+    expect(texto).toContain('6 de 8 operativas');
+    expect(texto).toContain('1 con problemas');
+    const azure = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-integracion="azureBlob"]',
+    );
+    expect(azure?.textContent).toContain('Caído');
   });
 
-  it('avisa si ms05 o ms03 no responden', async () => {
+  it('avisa si los servicios no responden y vuelve a consultar', async () => {
     const fixture = TestBed.createComponent(Integraciones);
-    backend.expectOne('/api/admin/broker/estado').flush(null, { status: 503, statusText: 'x' });
-    backend
-      .expectOne((r) => r.url === '/api/cotizaciones')
-      .flush(null, { status: 503, statusText: 'x' });
+    const fallar = () => {
+      for (const url of [
+        '/api/admin/broker/estado',
+        '/api/admin/conexiones',
+        '/api/suscripciones/admin/estado',
+        '/api/admin/envios/proveedores',
+        '/api/admin/tuberia/respaldos',
+      ]) {
+        backend.expectOne(url).flush(null, { status: 503, statusText: 'x' });
+      }
+      backend
+        .expectOne((r) => r.url === '/api/cotizaciones')
+        .flush(null, { status: 503, statusText: 'x' });
+    };
+    fallar();
     await fixture.whenStable();
-    const texto = (fixture.nativeElement as HTMLElement).textContent!;
-    expect(texto).toContain('ms05 no respondió');
-    expect(texto).toContain('Sin conexión');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Sin respuesta');
+    expect(el.textContent).toContain('8 con problemas');
+    (
+      Array.from(el.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Actualizar'),
+      ) as HTMLButtonElement
+    ).click();
+    fallar();
+    await fixture.whenStable();
   });
 });

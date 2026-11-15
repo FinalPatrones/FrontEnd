@@ -1,146 +1,188 @@
-import { DatePipe, KeyValuePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
-import { EstadoBroker, IntegracionesApi } from '../../core/trading';
+import { EstadoIntegraciones, EstadoProveedor } from '../../core/estado-integraciones';
 
-interface DatosMercado {
-  conectado: boolean;
-  fuente: string;
-  obtenidoEn: string | null;
+/** Tono de la pastilla según el estado. */
+export function tonoEstado(estado: EstadoProveedor): 'positivo' | 'aviso' | 'negativo' | 'neutro' {
+  switch (estado) {
+    case 'OPERATIVO':
+      return 'positivo';
+    case 'DEGRADADO':
+    case 'SIMULADO':
+      return 'aviso';
+    case 'CAIDO':
+    case 'SIN_RESPUESTA':
+      return 'negativo';
+    default:
+      return 'neutro';
+  }
+}
+
+/** Fecha ISO → texto; lo demás se deja igual. */
+function esFecha(valor: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}T/.test(valor);
 }
 
 /**
- * UI-ADM-08 · Integraciones: estado de los proveedores externos y de sus credenciales
- * (las API keys viven en Infisical; aquí solo se ve si están configuradas y funcionan).
- * Alpaca Broker API (ext01) vía ms05 y Alpaca Market Data (ext02) vía ms03.
+ * UI-ADM-08 · Integraciones: estado de cada API externa que consume la plataforma, sin
+ * mostrar credenciales (viven en Infisical). Alpaca Broker (ms05) y Market Data (ms03),
+ * WebSocket (ms13), Stripe (ms11), Resend, Twilio y Telegram (ms08) y la copia de los
+ * respaldos en Azure Blob (inf05, leída por ms14).
  */
 @Component({
   selector: 'aud-integraciones',
-  imports: [DatePipe, FocoLuz, KeyValuePipe, Revelar, TranslocoPipe],
+  imports: [DatePipe, FocoLuz, Revelar, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
-      <h1>{{ 'integraciones.titulo' | transloco }}</h1>
-      <p class="texto-suave">{{ 'integraciones.subtitulo' | transloco }}</p>
+      <div>
+        <h1>{{ 'integraciones.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'integraciones.subtitulo' | transloco }}</p>
+      </div>
+      <div class="resumen">
+        <span class="pastilla pastilla--positivo">
+          {{ 'integraciones.operativas' | transloco: { n: operativas(), total: total() } }}
+        </span>
+        @if (conProblemas() > 0) {
+          <span class="pastilla pastilla--negativo">
+            {{ 'integraciones.conProblemas' | transloco: { n: conProblemas() } }}
+          </span>
+        }
+        <button class="boton" type="button" (click)="estado.consultar()">
+          {{ 'integraciones.actualizar' | transloco }}
+        </button>
+      </div>
     </div>
 
     <div class="cuadricula">
-      <article class="tarjeta" audRevelar audFocoLuz>
-        <h2>Alpaca Broker API</h2>
-        <p class="texto-suave">{{ 'integraciones.broker' | transloco }}</p>
-        @if (broker(); as b) {
-          <p>
-            <span
-              class="pastilla"
-              [class.pastilla--positivo]="b.conectado"
-              [class.pastilla--negativo]="!b.conectado"
-            >
-              {{
-                (b.conectado ? 'integraciones.conectado' : 'integraciones.desconectado') | transloco
-              }}
+      @for (i of estado.integraciones(); track i.clave; let n = $index) {
+        <article
+          class="tarjeta integracion"
+          [attr.data-integracion]="i.clave"
+          audRevelar
+          audFocoLuz
+          [style.--retraso]="n * 50 + 'ms'"
+        >
+          <header>
+            <div>
+              <h2>{{ i.nombre }}</h2>
+              <p class="texto-suave">
+                {{ 'integraciones.proposito.' + i.clave | transloco }}
+                <span class="servicio">· {{ i.servicio }}</span>
+              </p>
+            </div>
+            <span class="pastilla" [class]="'pastilla pastilla--' + tono(i.estado)">
+              {{ 'integraciones.estados.' + i.estado | transloco }}
             </span>
-            {{ b.entorno }} · {{ b.backend }}
-            @if (b.latenciaMs !== null) {
-              · {{ b.latenciaMs }} ms
-            }
-          </p>
-          <dl class="lista-datos">
-            <div>
-              <dt>{{ 'integraciones.credenciales' | transloco }}</dt>
-              <dd>
-                {{
-                  (b.credencialesConfiguradas
-                    ? 'integraciones.configuradas'
-                    : 'integraciones.faltan'
-                  ) | transloco
-                }}
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'integraciones.detalle' | transloco }}</dt>
-              <dd>{{ b.detalle }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'integraciones.cuentas' | transloco }}</dt>
-              <dd>
-                @for (c of b.cuentas | keyvalue; track c.key) {
-                  {{ c.key }}: {{ c.value }}
-                } @empty {
-                  0
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'integraciones.ordenes' | transloco }}</dt>
-              <dd>
-                @for (o of b.ordenes | keyvalue; track o.key) {
-                  {{ o.key }}: {{ o.value }}
-                } @empty {
-                  0
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'integraciones.transferencias' | transloco }}</dt>
-              <dd>{{ b.transferenciasPendientes }}</dd>
-            </div>
-          </dl>
-        } @else {
-          <p class="aviso" role="status">
-            {{
-              (errorBroker() ? 'integraciones.sinRespuesta' : 'integraciones.consultando')
-                | transloco
-            }}
-          </p>
-        }
-      </article>
-
-      <article class="tarjeta" audRevelar audFocoLuz>
-        <h2>Alpaca Market Data</h2>
-        <p class="texto-suave">{{ 'integraciones.mercado' | transloco }}</p>
-        @if (mercado(); as m) {
-          <p>
-            <span
-              class="pastilla"
-              [class.pastilla--positivo]="m.conectado"
-              [class.pastilla--negativo]="!m.conectado"
-            >
-              {{
-                (m.conectado ? 'integraciones.conectado' : 'integraciones.desconectado') | transloco
-              }}
-            </span>
-            {{ m.fuente }}
-          </p>
-          @if (m.obtenidoEn) {
-            <p class="texto-suave">
-              {{ 'integraciones.ultimaCotizacion' | transloco }} {{ m.obtenidoEn | date: 'medium' }}
-            </p>
+          </header>
+          @if (i.detalle) {
+            <p class="detalle">{{ i.detalle }}</p>
           }
-        } @else {
-          <p class="aviso" role="status">{{ 'integraciones.consultando' | transloco }}</p>
-        }
-      </article>
+          @if (i.datos.length > 0 || i.latenciaMs !== null) {
+            <dl>
+              @if (i.latenciaMs !== null) {
+                <div>
+                  <dt>{{ 'integraciones.datos.latencia' | transloco }}</dt>
+                  <dd>{{ i.latenciaMs }} ms</dd>
+                </div>
+              }
+              @for (d of i.datos; track d.etiqueta) {
+                <div>
+                  <dt>{{ d.etiqueta | transloco }}</dt>
+                  <dd>
+                    @if (esFecha(d.valor)) {
+                      {{ d.valor | date: 'medium' }}
+                    } @else {
+                      {{ d.valor }}
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+        </article>
+      }
     </div>
     <p class="nota texto-suave" audRevelar>{{ 'integraciones.nota' | transloco }}</p>
   `,
   styles: `
     .encabezado {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
       margin-bottom: 16px;
+    }
+    .encabezado h1 {
+      margin: 0;
+    }
+    .encabezado p {
+      margin: 4px 0 0;
+    }
+    .resumen {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
     .cuadricula {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 16px;
     }
-    .lista-datos {
+    .integracion {
       display: grid;
-      gap: 8px;
+      align-content: start;
+      gap: 10px;
     }
-    .lista-datos div {
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+    }
+    .servicio {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+    }
+    .pastilla--neutro {
+      color: var(--texto-suave);
+    }
+    .detalle {
+      margin: 0;
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
+    }
+    dl {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding-top: 10px;
+      border-top: 1px dashed var(--borde);
+      font-size: 0.875rem;
+    }
+    dl div {
       display: flex;
       justify-content: space-between;
       gap: 12px;
+    }
+    dt {
+      color: var(--texto-suave);
+    }
+    dd {
+      margin: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
     }
     .nota {
       margin-top: 16px;
@@ -149,29 +191,22 @@ interface DatosMercado {
   `,
 })
 export class Integraciones {
-  protected readonly broker = signal<EstadoBroker | null>(null);
-  protected readonly errorBroker = signal(false);
-  protected readonly mercado = signal<DatosMercado | null>(null);
+  protected readonly estado = inject(EstadoIntegraciones);
+  protected readonly total = computed(() => this.estado.integraciones().length);
+  protected readonly operativas = computed(
+    () => this.estado.integraciones().filter((i) => i.estado === 'OPERATIVO').length,
+  );
+  protected readonly conProblemas = computed(
+    () =>
+      this.estado
+        .integraciones()
+        .filter((i) => i.estado === 'CAIDO' || i.estado === 'SIN_RESPUESTA').length,
+  );
+  protected readonly tono = tonoEstado;
+  protected readonly esFecha = esFecha;
 
   constructor() {
-    const api = inject(IntegracionesApi);
-    api
-      .broker()
-      .pipe(takeUntilDestroyed())
-      .subscribe({ next: (b) => this.broker.set(b), error: () => this.errorBroker.set(true) });
-    api
-      .datosMercado()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (r) => {
-          const c = r.cotizaciones[0];
-          this.mercado.set({
-            conectado: !!c && !c.desactualizado,
-            fuente: c?.fuente ?? '—',
-            obtenidoEn: c?.obtenidoEn ?? null,
-          });
-        },
-        error: () => this.mercado.set({ conectado: false, fuente: '—', obtenidoEn: null }),
-      });
+    this.estado.consultar();
+    inject(DestroyRef).onDestroy(() => this.estado.detener());
   }
 }

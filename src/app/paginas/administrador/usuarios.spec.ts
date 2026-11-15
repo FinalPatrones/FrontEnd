@@ -5,7 +5,16 @@ import { provideRouter } from '@angular/router';
 import { UsuarioAdmin } from '../../core/administracion';
 import { Restriccion } from '../../core/cumplimiento';
 import { Sesion } from '../../core/sesion';
-import { boton, elegir, enviar, escribir, pulsar, texto } from '../../pruebas/formularios';
+import {
+  boton,
+  elegirFecha,
+  elegirOpcion,
+  enviar,
+  escribir,
+  marcar,
+  quinceDelMesSiguiente,
+  texto,
+} from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
 import { NuevoUsuario, fechaFutura } from './nuevo-usuario';
 import { ESPERA_ESTADO_MS, UsuariosAdministrador } from './usuarios';
@@ -98,7 +107,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
 
   it('filtra por rol y estado desde la primera página', async () => {
     const fixture = await abrir();
-    await elegir(fixture, 'rol', 'COMISIONISTA');
+    await elegirOpcion(fixture, 'filtro-rol', 'Comisionista');
     const porRol = lista();
     expect(porRol.request.params.get('rol')).toBe('COMISIONISTA');
     expect(porRol.request.params.get('pagina')).toBe('0');
@@ -106,14 +115,14 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     await fixture.whenStable();
     expect(texto(fixture)).toContain('No hay usuarios con esos filtros');
 
-    await elegir(fixture, 'estado', 'INACTIVO');
+    await elegirOpcion(fixture, 'filtro-estado', 'Inactivo');
     expect(lista().request.params.get('estado')).toBe('INACTIVO');
   });
 
   it('busca por texto cuando se deja de escribir', async () => {
     const fixture = await abrir();
     vi.useFakeTimers();
-    const input = fixture.nativeElement.querySelector('[name="texto"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector('#filtro-texto') as HTMLInputElement;
     input.value = 'cam';
     input.dispatchEvent(new Event('input'));
     backend.expectNone((r) => r.url === '/api/admin/usuarios');
@@ -144,17 +153,21 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
   it('cambia los roles a comisionista con su certificación', async () => {
     const fixture = await abrir();
     await boton(fixture, 'Cambiar rol');
-    await pulsar(fixture, 'editar-OFICIAL_CUMPLIMIENTO');
-    await pulsar(fixture, 'editar-COMISIONISTA');
-    expect(texto(fixture)).toContain('necesita una certificación vigente');
-    await escribir(fixture, 'certNumero', 'AMV-2026-0001');
-    await escribir(fixture, 'certEntidad', 'AMV');
-    await escribir(fixture, 'certVigencia', '2099-12-31');
+    await marcar(fixture, 'editar-OFICIAL_CUMPLIMIENTO');
+    await marcar(fixture, 'editar-COMISIONISTA');
+    // Sin certificación no envía y dice qué falta en cada campo.
+    await enviar(fixture, 0);
+    expect(texto(fixture)).toContain('El número de certificación tiene de 4 a 40');
+    expect(texto(fixture)).toContain('Elija una fecha de vigencia posterior a hoy');
+    const vigencia = quinceDelMesSiguiente();
+    await escribir(fixture, 'cert-numero', 'amv-2026-0001');
+    await escribir(fixture, 'cert-entidad', 'AMV');
+    await elegirFecha(fixture, 'cert-vigencia', vigencia);
     await enviar(fixture, 0);
     const peticion = backend.expectOne('/api/admin/usuarios/u2/roles');
     expect(peticion.request.body).toEqual({
       roles: ['COMISIONISTA'],
-      certificacion: { numero: 'AMV-2026-0001', entidad: 'AMV', vigenteHasta: '2099-12-31' },
+      certificacion: { numero: 'AMV-2026-0001', entidad: 'AMV', vigenteHasta: vigencia },
     });
     peticion.flush(usuario({ roles: ['COMISIONISTA'] }));
     await fixture.whenStable();
@@ -190,11 +203,11 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     const fixture = await abrir();
     await boton(fixture, 'Desactivar');
     expect(texto(fixture)).toContain('no puede iniciar sesión');
-    await escribir(fixture, 'motivo', 'abc');
-    expect(
-      (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).disabled,
-    ).toBe(true);
-    await escribir(fixture, 'motivo', 'Terminó su contrato');
+    await escribir(fixture, 'motivo-estado', 'abc');
+    await enviar(fixture, 0);
+    backend.expectNone('/api/admin/usuarios/u2/estado');
+    expect(texto(fixture)).toContain('El motivo debe tener al menos 5 caracteres');
+    await escribir(fixture, 'motivo-estado', 'Terminó su contrato');
     await enviar(fixture, 0);
     const peticion = backend.expectOne('/api/admin/usuarios/u2/estado');
     expect(peticion.request.body).toEqual({ estado: 'INACTIVO', motivo: 'Terminó su contrato' });
@@ -208,7 +221,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
   it('muestra el 409 al intentar desactivarse a sí mismo y permite cancelar', async () => {
     const fixture = await abrir([usuario({ id: 'yo', roles: ['ADMINISTRADOR'] })]);
     await boton(fixture, 'Desactivar');
-    await escribir(fixture, 'motivo', 'Prueba de bloqueo');
+    await escribir(fixture, 'motivo-estado', 'Prueba de bloqueo');
     await enviar(fixture, 0);
     backend
       .expectOne('/api/admin/usuarios/yo/estado')
@@ -219,15 +232,15 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     await fixture.whenStable();
     expect(texto(fixture)).toContain('No puede desactivarse a sí mismo');
     await boton(fixture, 'Cancelar');
-    expect(texto(fixture)).toContain('Nuevo usuario interno');
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
-  it('apaga el 2FA de una cuenta sin verificar y lo vuelve a exigir', async () => {
+  it('la casilla 2FA apaga el código a una cuenta sin verificar y lo vuelve a exigir', async () => {
     const pendiente = inversionista({ estado: 'PENDIENTE_VERIFICACION' });
     const fixture = await abrir([pendiente]);
-    await boton(fixture, 'Apagar 2FA');
-    expect(texto(fixture)).toContain('no confirmó el código');
-    await enviar(fixture, 0);
+    const casilla = () => fixture.nativeElement.querySelector('#mfa-u2') as HTMLInputElement;
+    expect(casilla().checked).toBe(true);
+    await marcar(fixture, 'mfa-u2');
     const apagar = backend.expectOne({ method: 'PATCH', url: '/api/admin/usuarios/u2/mfa' });
     expect(apagar.request.body).toEqual({ exigido: false });
     const exento = inversionista({ estado: 'ACTIVO', mfaExento: true });
@@ -236,23 +249,23 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     lista().flush(pagina([exento]));
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Camila ya no necesita el código');
-    expect(texto(fixture)).toContain('Sin 2FA');
+    expect(casilla().checked).toBe(false);
 
-    await boton(fixture, 'Exigir 2FA');
-    expect(texto(fixture)).toContain('Se cerrarán sus sesiones');
-    await enviar(fixture, 0);
+    await marcar(fixture, 'mfa-u2');
     const exigir = backend.expectOne('/api/admin/usuarios/u2/mfa');
     expect(exigir.request.body).toEqual({ exigido: true });
-    exigir.flush(inversionista());
+    exigir.flush({ detail: 'ms01 caído' }, { status: 503, statusText: 'x' });
     await fixture.whenStable();
-    lista().flush(pagina([inversionista()]));
+    expect(texto(fixture)).toContain('ms01 caído');
+    lista().flush(pagina([exento]));
     await fixture.whenStable();
-    expect(texto(fixture)).toContain('volverá a necesitar el código');
   });
 
-  it('no ofrece apagar su propio 2FA', async () => {
+  it('no deja cambiar su propio 2FA', async () => {
     const fixture = await abrir([usuario({ id: 'yo', roles: ['ADMINISTRADOR'] })]);
-    expect(texto(fixture)).not.toContain('Apagar 2FA');
+    expect((fixture.nativeElement.querySelector('#mfa-yo') as HTMLInputElement).disabled).toBe(
+      true,
+    );
   });
 
   describe('restricción de un inversionista o comisionista (ms09, S5-16)', () => {
@@ -275,15 +288,20 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       await boton(fixture, 'Restringir');
       expect(texto(fixture)).toContain('Restricción de Camila');
       expect(texto(fixture)).toContain('no crear órdenes');
-      const enviarBoton = () =>
-        fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
-      await escribir(fixture, 'motivo', 'Volumen atípico en 10 minutos');
+      // Cada intento inválido explica por qué y no envía nada.
       await escribir(fixture, 'horas', '25');
-      expect(enviarBoton().disabled).toBe(true);
+      await enviar(fixture, 0);
+      expect(texto(fixture)).toContain('máximo 24 horas');
+      expect(texto(fixture)).toContain('Escriba el motivo');
       await escribir(fixture, 'horas', '1');
-      expect(enviarBoton().disabled).toBe(true);
+      await enviar(fixture, 0);
+      expect(texto(fixture)).toContain('mínimo 2 horas');
+      await escribir(fixture, 'horas', '2.5');
+      await enviar(fixture, 0);
+      expect(texto(fixture)).toContain('número entero');
+      backend.expectNone(`${ruta}/restringir`);
+      await escribir(fixture, 'motivo-restriccion', 'Volumen atípico en 10 minutos');
       await escribir(fixture, 'horas', '6');
-      expect(enviarBoton().disabled).toBe(false);
 
       await enviar(fixture, 0);
       const peticion = backend.expectOne({ method: 'POST', url: `${ruta}/restringir` });
@@ -298,7 +316,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     it('vuelve a listar pasados unos segundos para ver el estado que aplicó ms01', async () => {
       const fixture = await abrir([inversionista()]);
       await boton(fixture, 'Restringir');
-      await escribir(fixture, 'motivo', 'Volumen atípico');
+      await escribir(fixture, 'motivo-restriccion', 'Volumen atípico');
       vi.useFakeTimers();
       (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(
         new Event('submit'),
@@ -313,7 +331,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
     it('un 409 dice que ya tiene una restricción vigente', async () => {
       const fixture = await abrir([inversionista()]);
       await boton(fixture, 'Restringir');
-      await escribir(fixture, 'motivo', 'Volumen atípico');
+      await escribir(fixture, 'motivo-restriccion', 'Volumen atípico');
       await enviar(fixture, 0);
       backend
         .expectOne(`${ruta}/restringir`)
@@ -339,11 +357,10 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       expect(texto(fixture)).toContain('Manual');
       expect(texto(fixture)).toContain('ya se cumplió');
 
-      await escribir(fixture, 'motivo', 'ab');
-      expect(
-        (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).disabled,
-      ).toBe(true);
-      await escribir(fixture, 'motivo', 'Investigación cerrada sin hallazgos');
+      await escribir(fixture, 'motivo-levantar', 'ab');
+      await enviar(fixture, 0);
+      expect(texto(fixture)).toContain('al menos 5 caracteres');
+      await escribir(fixture, 'motivo-levantar', 'Investigación cerrada sin hallazgos');
       await enviar(fixture, 0);
       const peticion = backend.expectOne({ method: 'POST', url: `${ruta}/levantar-restriccion` });
       expect(peticion.request.body).toEqual({ motivo: 'Investigación cerrada sin hallazgos' });
@@ -389,7 +406,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       await escribir(fixture, 'nombre', 'Andrés');
       await escribir(fixture, 'apellido', 'Rojas');
       await escribir(fixture, 'correo', 'Andres@X.co');
-      await escribir(fixture, 'telefono', '+573001234567');
+      await escribir(fixture, 'telefono', '3001234567');
     }
 
     it('crea un comisionista con certificación y explica cómo define su contraseña', async () => {
@@ -398,11 +415,13 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       fixture.componentInstance.alCrear.subscribe((u) => creados.push(u));
       await fixture.whenStable();
       await llenar(fixture);
-      const crear = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
-      expect(crear.disabled).toBe(true);
+      await enviar(fixture);
+      backend.expectNone('/api/admin/usuarios');
+      expect(texto(fixture)).toContain('Escriba la entidad que certificó');
+      const vigencia = quinceDelMesSiguiente();
       await escribir(fixture, 'certNumero', 'AMV-2026-0002');
       await escribir(fixture, 'certEntidad', 'AMV');
-      await escribir(fixture, 'certVigencia', '2099-01-01');
+      await elegirFecha(fixture, 'nu-cert-vigencia', vigencia);
       await enviar(fixture);
       const peticion = backend.expectOne({ method: 'POST', url: '/api/admin/usuarios' });
       expect(peticion.request.body).toEqual({
@@ -411,7 +430,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
         correo: 'andres@x.co',
         telefono: '+573001234567',
         roles: ['COMISIONISTA'],
-        certificacion: { numero: 'AMV-2026-0002', entidad: 'AMV', vigenteHasta: '2099-01-01' },
+        certificacion: { numero: 'AMV-2026-0002', entidad: 'AMV', vigenteHasta: vigencia },
       });
       peticion.flush(usuario({ nombre: 'Andrés', apellido: 'Rojas', correo: 'andres@x.co' }));
       await fixture.whenStable();
@@ -423,8 +442,8 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       const fixture = TestBed.createComponent(NuevoUsuario);
       await fixture.whenStable();
       await llenar(fixture);
-      await pulsar(fixture, 'rol-COMISIONISTA');
-      await pulsar(fixture, 'rol-OFICIAL_CUMPLIMIENTO');
+      await marcar(fixture, 'rol-COMISIONISTA');
+      await marcar(fixture, 'rol-OFICIAL_CUMPLIMIENTO');
       await enviar(fixture);
       const peticion = backend.expectOne('/api/admin/usuarios');
       expect(peticion.request.body.certificacion).toBeUndefined();
@@ -452,8 +471,9 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       const fixture = TestBed.createComponent(NuevoUsuario);
       fixture.componentRef.setInput('pagina', true);
       await fixture.whenStable();
-      await escribir(fixture, 'telefono', '3001234567');
-      expect(texto(fixture)).toContain('Formato internacional');
+      await enviar(fixture);
+      expect(texto(fixture)).toContain('Escriba el nombre.');
+      expect(texto(fixture)).toContain('Escriba un correo válido');
       expect(texto(fixture)).toContain('Volver a usuarios');
       expect(fechaFutura('2000-01-01')).toBe(false);
       expect(fechaFutura('2099-01-01')).toBe(true);

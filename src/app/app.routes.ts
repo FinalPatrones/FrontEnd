@@ -275,7 +275,12 @@ export const routes: Routes = [
         import('./paginas/administrador/comisiones').then((m) => m.ComisionesAdmin),
     },
     pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
-    pantalla('notificaciones', 'UI-ADM-06', 'titulos.plantillas'),
+    {
+      path: 'notificaciones',
+      title: 'titulos.plantillas',
+      loadComponent: () =>
+        import('./paginas/administrador/notificaciones-admin').then((m) => m.NotificacionesAdmin),
+    },
     {
       path: 'alarmas',
       title: 'titulos.alarmas',

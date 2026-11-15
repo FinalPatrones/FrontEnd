@@ -50,6 +50,8 @@
   --info: #60a5fa;
   --info-fondo: rgba(96, 165, 250, 0.12);
   --radio: 8px;
+  --control-fondo: rgb(8 21 18 / 55%);
+  --emergente-fondo: #0f221c;
   --sombra: 0 1px 2px rgb(0 0 0 / 40%);
   --menu-ancho: 216px;
   --barra-alto: 56px;
@@ -589,6 +591,8 @@ html {
 // ── Tema claro ────────────────────────────────────────────
 :root[data-tema='claro'] {
   color-scheme: light;
+  --control-fondo: #ffffff;
+  --emergente-fondo: #ffffff;
 
   // Fondos
   --bg-primary: #f2f8f3;

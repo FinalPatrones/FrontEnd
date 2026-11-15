@@ -127,12 +127,25 @@ describe('Configuración de mercados (UI-ADM-03, AUD-170)', () => {
     f.detectChanges();
   }
 
-  async function marcar(f: ComponentFixture<MercadosAdmin>, selector: string, valor: boolean) {
-    const el = raiz(f).querySelector(selector) as HTMLInputElement;
-    el.checked = valor;
-    el.dispatchEvent(new Event('change'));
+  /** Abre el calendario de `#id` y avanza de mes hasta poder elegir el día. */
+  async function elegirFecha(f: ComponentFixture<MercadosAdmin>, id: string, iso: string) {
+    (raiz(f).querySelector(`#${id}`) as HTMLButtonElement).click();
+    f.detectChanges();
+    for (let i = 0; i < 24 && !raiz(f).querySelector(`[data-dia="${iso}"]`); i++) {
+      boton(f, '›').click();
+      f.detectChanges();
+    }
+    (raiz(f).querySelector(`[data-dia="${iso}"]`) as HTMLButtonElement).click();
     f.detectChanges();
     await f.whenStable();
+  }
+
+  /** Escribe una hora en el control `aud-hora` y sale del campo (se normaliza). */
+  function hora(f: ComponentFixture<MercadosAdmin>, id: string, valor: string) {
+    const el = raiz(f).querySelector(`#${id}`) as HTMLInputElement;
+    el.value = valor;
+    el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('blur'));
     f.detectChanges();
   }
 
@@ -150,12 +163,7 @@ describe('Configuración de mercados (UI-ADM-03, AUD-170)', () => {
 
   it('guarda el horario: el viernes cierra a las 13:00 y el sábado no opera', async () => {
     const f = await crear();
-    const viernes = raiz(f).querySelectorAll(
-      '[data-dia="VIERNES"] input[type="time"]',
-    )[1] as HTMLInputElement;
-    viernes.value = '13:00';
-    viernes.dispatchEvent(new Event('input'));
-    f.detectChanges();
+    hora(f, 'cierra-VIERNES', '1300');
     boton(f, 'Guardar horario').click();
     const r = backend.expectOne({ method: 'PUT', url: '/api/admin/mercados/NYSE/horario' });
     expect(r.request.body.horarios.length).toBe(5);
@@ -170,10 +178,30 @@ describe('Configuración de mercados (UI-ADM-03, AUD-170)', () => {
     expect(texto(f)).toContain('Horario guardado');
   });
 
+  it('no guarda un horario sin días ni con el cierre antes de la apertura', async () => {
+    const f = await crear();
+    hora(f, 'abre-LUNES', '17:00');
+    boton(f, 'Guardar horario').click();
+    f.detectChanges();
+    expect(texto(f)).toContain('La hora de cierre debe ser posterior');
+    for (const dia of LV) {
+      (raiz(f).querySelector(`#opera-${dia}`) as HTMLInputElement).click();
+    }
+    f.detectChanges();
+    boton(f, 'Guardar horario').click();
+    f.detectChanges();
+    expect(texto(f)).toContain('Marque al menos un día de operación.');
+  });
+
   it('registra un feriado de cierre total y quita otro', async () => {
     const f = await crear();
-    escribir(f, 'input[name="feriado-fecha"]', '2026-12-24');
-    escribir(f, 'input[name="feriado-descripcion"]', 'Nochebuena');
+    // Sin fecha ni descripción no envía y dice qué falta.
+    boton(f, 'Registrar').click();
+    f.detectChanges();
+    expect(texto(f)).toContain('Elija la fecha.');
+    expect(texto(f)).toContain('Escriba una descripción');
+    await elegirFecha(f, 'feriado-fecha', '2026-12-24');
+    escribir(f, '#feriado-descripcion', 'Nochebuena');
     boton(f, 'Registrar').click();
     const alta = backend.expectOne({ method: 'POST', url: '/api/admin/mercados/NYSE/feriados' });
     expect(alta.request.body).toEqual({
@@ -197,9 +225,16 @@ describe('Configuración de mercados (UI-ADM-03, AUD-170)', () => {
 
   it('un horario especial envía apertura y cierre', async () => {
     const f = await crear();
-    escribir(f, 'input[name="feriado-fecha"]', '2026-12-31');
-    escribir(f, 'input[name="feriado-descripcion"]', 'Fin de año');
-    await marcar(f, 'input[name="feriado-cerrado"]', false);
+    await elegirFecha(f, 'feriado-fecha', '2026-12-31');
+    escribir(f, '#feriado-descripcion', 'Fin de año');
+    (raiz(f).querySelector('#feriado-cerrado') as HTMLButtonElement).click();
+    f.detectChanges();
+    // Cierre antes de la apertura: avisa y no envía.
+    hora(f, 'feriado-cierra', '08:00');
+    boton(f, 'Registrar').click();
+    f.detectChanges();
+    expect(texto(f)).toContain('La hora de cierre debe ser posterior');
+    hora(f, 'feriado-cierra', '13:00');
     boton(f, 'Registrar').click();
     const alta = backend.expectOne('/api/admin/mercados/NYSE/feriados');
     expect(alta.request.body).toEqual({
@@ -217,7 +252,7 @@ describe('Configuración de mercados (UI-ADM-03, AUD-170)', () => {
 
   it('suspende el mercado (contingencia) y luego levanta la suspensión', async () => {
     const f = await crear();
-    escribir(f, 'input[name="r-descripcion"]', 'Falla del proveedor');
+    escribir(f, '#r-descripcion', 'Falla del proveedor');
     boton(f, 'Crear restricción').click();
     const alta = backend.expectOne({
       method: 'POST',
@@ -263,8 +298,8 @@ describe('Configuración de mercados (UI-ADM-03, AUD-170)', () => {
 
   it('una restricción con ticker aplica solo a esa acción y muestra el error de ms02', async () => {
     const f = await crear();
-    escribir(f, 'input[name="r-ticker"]', 'ibm');
-    escribir(f, 'input[name="r-descripcion"]', 'Volatilidad');
+    escribir(f, '#r-ticker', 'ibm');
+    escribir(f, '#r-descripcion', 'Volatilidad');
     boton(f, 'Crear restricción').click();
     const alta = backend.expectOne('/api/admin/mercados/NYSE/restricciones');
     expect(alta.request.body.alcance).toBe('accion');
