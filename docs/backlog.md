@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 15-nov · Escenario 6 con la foto de perfil (AUD-232): catálogo, perfil, cartera, ficha, chat y vista previa del perfil público pasan `avatar` a `aud-avatar`; antes solo el id y siempre salía el ícono de color.
 - [x] 15-nov · **Escenario 6 y fondo de Acciones UD** (AUD-213). Inversionista: *Mi comisionista* (`/app/comisionista`, UI-INV-26/27) con catálogo de comisionistas certificados (avatar de ícono sobre su color, titular, estilo, certificación, estadísticas), perfil completo en modal, elección con monto de libre manejo y aceptación de reglas; ya asociado: autorizado/usado/disponible con barra, cambiar monto, terminar, planes que exceden el monto (aprobar o rechazar con motivo), órdenes firmadas con su estado de ms04, chat y bitácora. Comisionista: cartera (`/asesor/clientes`, solo sus clientes), ficha del cliente con orden que se firma si cabe en el monto o se vuelve plan, plan de varias órdenes, chat y bitácora; planes enviados con filtro y retiro; perfil público con vista previa (`/asesor/perfil-publico`). Administrador y junta: *Fondo de Acciones UD* (`/admin/fondo`, `/junta/fondo`) con saldo, totales del periodo, entradas por mes, libro paginado con origen de cada entrada, verificación del libro y CSV. Rama `feat/frontend/asesoria/escenario-6-y-fondo`. Apunte `2026-11-15-escenario-6-y-fondo.md`.
 - [x] 15-nov · Alarmas técnicas (UI-ADM-07) con lo de S6-10b (AUD-207): nuevos en db06 y repetidos, alarmas enviadas a ms08 y pendientes, estado de envío por alarma (enviada, pendiente, solo panel), ráfaga de errores y su umbral, origen de cada ejecución (manual o automática), ejecución automática cada 15 min y errores de db06 o inf02. Rama `feat/frontend/administracion/tuberia-indexacion-alarmas`.
 - [x] 15-nov · **Subir y quitar la foto de perfil** (AUD-232, HU-13 CA5): `aud-editor-avatar` en Perfil (UI-INV-22) y Mi cuenta con "Cambiar foto" (PNG, JPG o WebP) y "Quitar foto". La imagen se recorta en el navegador (`recortarEnCirculo`: cuadrado central, orientación EXIF, canvas de 256 × 256 con círculo transparente → PNG ≤ 256 KB), se muestra como vista previa y se sube al confirmar. Estado compartido `AvatarActual`: la barra se actualiza sin recargar; mientras carga la foto se ve el ícono de color. Rama `feat/frontend/perfil/subir-foto`. Apunte `2026-11-15-subir-foto.md`.
@@ -58,7 +59,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 - [ ] Escenario 6: notificar al inversionista los planes nuevos y al comisionista las respuestas por ms08/ms13 (hoy se ven al abrir la pantalla); chat por /ws en lugar de consultar cada 5 s.
 - [ ] Escenario 6: UI-COM-03 (por revisar) y UI-COM-06 (mis comisiones) siguen como "en construcción".
-- [ ] AUD-232: `aud-avatar` en usuarios (admin), catálogo de comisionistas y cartera del comisionista cuando ms01 y ms12 entreguen `avatar` en esos listados.
+- [ ] AUD-232: `aud-avatar` con foto en usuarios (admin) cuando ms01 entregue `avatar` en ese listado.
 
 
 - [ ] Corrección de datos rechazados por el bróker en UI-PUB-04 (HU-08 CA3); depende de `DatosIdentificacionActualizados` (ms01) y de ms05.

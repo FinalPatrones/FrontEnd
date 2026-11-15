@@ -53,6 +53,26 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
       expect(enlace.getAttribute('href')).toBe(`/asesor/clientes/${ID_CLIENTE}`);
     });
 
+    it('pinta la foto del cliente si ms01 dice que la tiene (AUD-232)', async () => {
+      const crear = vi.fn(() => 'blob:foto');
+      Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() });
+      const f = TestBed.createComponent(CarteraComisionista);
+      f.detectChanges();
+      const url = `/api/usuarios/${ID_CLIENTE}/avatar?v=f1`;
+      backend.expectOne('/api/asesoria/clientes').flush({
+        clientes: [asociacion({ clienteAvatar: { tipo: 'FOTO', color: '#1F6FEB', url } })],
+      });
+      await asentar(f);
+      const foto = backend.expectOne(url);
+      expect(foto.request.responseType).toBe('blob');
+      foto.flush(new Blob(['png']));
+      await asentar(f);
+      const img = (f.nativeElement as HTMLElement).querySelector(
+        'aud-avatar img',
+      ) as HTMLImageElement;
+      expect(img.getAttribute('src')).toBe('blob:foto');
+    });
+
     it('muestra el vacío y el error', async () => {
       const f = TestBed.createComponent(CarteraComisionista);
       f.detectChanges();
