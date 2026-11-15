@@ -153,7 +153,7 @@ export function leerMonto(texto: string): string | null {
           <aud-tabla-ordenes-asesoria [ordenes]="ordenes()" />
         }
         @case ('chat') {
-          <aud-chat-asesoria [yo]="miId()" />
+          <aud-chat-asesoria [yo]="miId()" [otro]="a.comisionista?.avatar" />
         }
         @case ('bitacora') {
           <aud-bitacora-asesoria [entradas]="bitacora()" />
@@ -183,7 +183,7 @@ export function leerMonto(texto: string): string | null {
     >
       @if (perfil(); as c) {
         <div class="perfil-completo">
-          <aud-avatar [usuarioId]="c.id" [nombre]="nombre(c)" [tamano]="72" />
+          <aud-avatar [usuarioId]="c.id" [avatar]="c.avatar" [nombre]="nombre(c)" [tamano]="72" />
           <dl>
             <dt>{{ 'asesoria.certificacion' | transloco }}</dt>
             <dd>

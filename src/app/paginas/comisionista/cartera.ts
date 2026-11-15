@@ -43,6 +43,7 @@ import { AsesoriaApi, Asociacion, errorAsesoria } from '../../core/asesoria';
                   <div class="persona">
                     <aud-avatar
                       [usuarioId]="c.inversionistaId"
+                      [avatar]="c.clienteAvatar"
                       [nombre]="c.clienteNombre ?? ''"
                       [tamano]="34"
                     />

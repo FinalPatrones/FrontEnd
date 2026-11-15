@@ -102,6 +102,26 @@ describe('UI-INV-26 · Mi comisionista (escenario 6, AUD-213)', () => {
     expect(elegir.map((b) => b.disabled)).toEqual([false, true]);
   });
 
+  it('el catálogo pide la foto del comisionista y no la del que no tiene (AUD-232)', async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:lopez'), revokeObjectURL: vi.fn() });
+    const f = TestBed.createComponent(MiComisionista);
+    f.detectChanges();
+    backend
+      .expectOne('/api/asesoria/asociacion')
+      .flush({ error: 'SIN_ASOCIACION', mensaje: '' }, { status: 404, statusText: 'NF' });
+    const url = `/api/usuarios/${ID_COMISIONISTA}/avatar?v=f2`;
+    backend.expectOne('/api/comisionistas').flush({
+      comisionistas: [comisionista({ avatar: { tipo: 'FOTO', color: '#BF3989', url } })],
+    });
+    await asentar(f);
+    backend.expectOne(url).flush(new Blob(['png']));
+    await asentar(f);
+    const img = (f.nativeElement as HTMLElement).querySelector(
+      'aud-avatar img',
+    ) as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('blob:lopez');
+  });
+
   it('muestra el perfil completo y elige con monto y aceptación', async () => {
     const f = await sinAsociacion();
     await boton(f, 'Ver perfil');
