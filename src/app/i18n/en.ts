@@ -1895,6 +1895,31 @@ export const EN: Traduccion = {
       'Continuation: a line without a timestamp that belongs to the previous record (stack trace, startup banner, migration output). Unreadable: a line in a format the pipeline does not recognize.',
     ilegibles: 'Unreadable',
     erroresServicios: 'ERROR / FATAL',
+    ejecutadaIndexada:
+      'Processed {{ fecha }}: {{ indexados }} new document(s) in db06 and {{ publicadas }} alarm(s) sent to ms08 ({{ alarmas }} detected).',
+    origen: {
+      manual: 'Manual',
+      programada: 'Automatic',
+    },
+    indexados: 'New in db06',
+    repetidos: '{{ n }} already there · {{ indices }}',
+    sinDb06: 'db06 is not configured',
+    enviadas: 'Alarms sent to ms08',
+    pendientes: '{{ n }} pending',
+    sinInf02: 'inf02 is not configured',
+    errorIndexacion:
+      'Could not index in db06: {{ e }}. It is retried in the next run, without duplicates.',
+    errorPublicacion:
+      'Could not send to inf02: {{ e }}. Alarms stay pending and are resent in the next run.',
+    programada: 'ms14 processes the current day every {{ min }} min.',
+    ultimaProgramada: 'Last automatic run: {{ fecha }}.',
+    sinProgramacion: 'Automatic runs are off: days are processed only from this panel.',
+    umbralRafaga: 'Burst: {{ n }} errors in {{ s }} s.',
+    envio: {
+      enviada: 'Sent to ms08',
+      pendiente: 'Pending',
+      soloPanel: 'Panel only',
+    },
     alarmas: 'Recent technical alarms',
     sinAlarmas: 'No technical alarms.',
     umbrales:
@@ -1912,6 +1937,7 @@ export const EN: Traduccion = {
       MEDIA: 'Medium',
     },
     tipo: {
+      RAFAGA_ERRORES: 'Error burst',
       ERRORES_ALTOS: 'High errors',
       LINEAS_ILEGIBLES: 'Unreadable lines',
     },
@@ -1919,6 +1945,8 @@ export const EN: Traduccion = {
       servicio: 'Service',
       lineas: 'Lines',
       ok: 'Normalised',
+      origen: 'Source',
+      indexados: 'In db06',
       continuaciones: 'Continuation',
       ilegibles: 'Unreadable',
       dia: 'Day',

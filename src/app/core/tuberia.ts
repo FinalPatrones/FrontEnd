@@ -6,7 +6,7 @@ export type Severidad = 'CRITICA' | 'ALTA' | 'MEDIA';
 
 /** Alarma técnica detectada por ms14 sobre un día de logs (S6-22, AUD-211). */
 export interface AlarmaTecnica {
-  tipo: 'ERRORES_ALTOS' | 'LINEAS_ILEGIBLES';
+  tipo: 'RAFAGA_ERRORES' | 'ERRORES_ALTOS' | 'LINEAS_ILEGIBLES';
   severidad: Severidad;
   servicio: string;
   fecha: string;
@@ -14,6 +14,33 @@ export interface AlarmaTecnica {
   umbral: number;
   mensaje: string;
   detectada_en: string;
+  /** Desde S6-10b (AUD-207): id de la AlarmaTecnica y si va (y ya fue) hacia ms08. */
+  evento_id?: string;
+  publicable?: boolean;
+  publicada?: boolean;
+  /** Solo RAFAGA_ERRORES. */
+  desde?: string;
+  hasta?: string;
+  ventana_segundos?: number;
+}
+
+/** Indexación de la ejecución en db06 (logs-AAAA.MM.DD). */
+export interface Indexacion {
+  activa: boolean;
+  nuevos: number;
+  repetidos: number;
+  fallidos: number;
+  indices: string[];
+  error?: string;
+}
+
+/** Envío de AlarmaTecnica a inf02 (outbox de ms14). */
+export interface Publicacion {
+  activa: boolean;
+  encoladas: number;
+  publicadas: number;
+  pendientes: number;
+  error?: string;
 }
 
 export interface ResumenServicio {
@@ -37,6 +64,10 @@ export interface ResumenEjecucion {
   errores: number;
   /** Líneas que pertenecen al registro anterior; no son ilegibles (ms14 ≥ 14-nov). */
   continuaciones?: number;
+  /** manual (panel) o programada (ms14 cada 15 min). */
+  origen?: 'manual' | 'programada';
+  /** Documentos nuevos en db06. */
+  indexados?: number;
   solicitada_por?: string;
   alarmas: number;
 }
@@ -49,7 +80,28 @@ export interface EstadoTuberia extends Omit<ResumenEjecucion, 'alarmas'> {
   mensaje_error?: string;
   historial: ResumenEjecucion[];
   alarmas_recientes: AlarmaTecnica[];
-  umbrales: { errores: number; descartadas: number; minimo_lineas: number };
+  umbrales: {
+    errores: number;
+    descartadas: number;
+    minimo_lineas: number;
+    rafaga?: number;
+    ventana_rafaga?: number;
+  };
+  fuente?: string;
+  indexacion?: Indexacion;
+  publicacion?: Publicacion;
+  salida?: { pendientes: number; publicadas: number };
+  programacion?: { cada_segundos: number; ultima_programada?: string | null };
+}
+
+/** Respuesta de POST /admin/tuberia/ejecutar. */
+export interface ResultadoEjecucion {
+  ejecucion_id: string;
+  fecha: string;
+  estado: string;
+  alarmas: number;
+  indexados?: number;
+  publicadas?: number;
 }
 
 /**
@@ -65,13 +117,9 @@ export class TuberiaApi {
   }
 
   /** Procesa (o reprocesa) un día AAAA-MM-DD de db15. */
-  ejecutar(
-    fecha: string,
-  ): Observable<{ ejecucion_id: string; fecha: string; estado: string; alarmas: number }> {
-    return this.http.post<{ ejecucion_id: string; fecha: string; estado: string; alarmas: number }>(
-      '/api/admin/tuberia/ejecutar',
-      null,
-      { params: new HttpParams().set('fecha', fecha) },
-    );
+  ejecutar(fecha: string): Observable<ResultadoEjecucion> {
+    return this.http.post<ResultadoEjecucion>('/api/admin/tuberia/ejecutar', null, {
+      params: new HttpParams().set('fecha', fecha),
+    });
   }
 }
