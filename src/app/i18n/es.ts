@@ -1902,6 +1902,31 @@ export const ES = {
     ayudaContinuaciones:
       'Continuación: línea sin hora que pertenece al registro anterior (stack trace, banner de arranque, salida de migraciones). Ilegible: línea con un formato que la tubería no reconoce.',
     erroresServicios: 'ERROR / FATAL',
+    ejecutadaIndexada:
+      'Se procesó el {{ fecha }}: {{ indexados }} documento(s) nuevos en db06 y {{ publicadas }} alarma(s) enviada(s) a ms08 ({{ alarmas }} detectada(s)).',
+    origen: {
+      manual: 'Manual',
+      programada: 'Automática',
+    },
+    indexados: 'Nuevos en db06',
+    repetidos: '{{ n }} ya estaban · {{ indices }}',
+    sinDb06: 'db06 no está configurado',
+    enviadas: 'Alarmas enviadas a ms08',
+    pendientes: '{{ n }} pendiente(s) de envío',
+    sinInf02: 'inf02 no está configurado',
+    errorIndexacion:
+      'No se pudo indexar en db06: {{ e }}. Se reintenta en la próxima ejecución, sin duplicar.',
+    errorPublicacion:
+      'No se pudo enviar a inf02: {{ e }}. Las alarmas quedan pendientes y se reenvían en la próxima ejecución.',
+    programada: 'ms14 procesa el día en curso cada {{ min }} min.',
+    ultimaProgramada: 'Última ejecución automática: {{ fecha }}.',
+    sinProgramacion: 'La ejecución automática está apagada: solo se procesa desde este panel.',
+    umbralRafaga: 'Ráfaga: {{ n }} errores en {{ s }} s.',
+    envio: {
+      enviada: 'Enviada a ms08',
+      pendiente: 'Pendiente de envío',
+      soloPanel: 'Solo panel',
+    },
     alarmas: 'Alarmas técnicas recientes',
     sinAlarmas: 'Sin alarmas técnicas.',
     umbrales:
@@ -1919,6 +1944,7 @@ export const ES = {
       MEDIA: 'Media',
     },
     tipo: {
+      RAFAGA_ERRORES: 'Ráfaga de errores',
       ERRORES_ALTOS: 'Errores altos',
       LINEAS_ILEGIBLES: 'Líneas ilegibles',
     },
@@ -1926,6 +1952,8 @@ export const ES = {
       servicio: 'Servicio',
       lineas: 'Líneas',
       ok: 'Normalizadas',
+      origen: 'Origen',
+      indexados: 'En db06',
       continuaciones: 'Continuación',
       ilegibles: 'Ilegibles',
       dia: 'Día',

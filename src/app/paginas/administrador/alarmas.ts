@@ -4,7 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
-import { EstadoTuberia, ResumenServicio, Severidad, TuberiaApi } from '../../core/tuberia';
+import {
+  AlarmaTecnica,
+  EstadoTuberia,
+  ResumenServicio,
+  Severidad,
+  TuberiaApi,
+} from '../../core/tuberia';
 
 type ErrorPanel = 'sinPermiso' | 'general';
 
@@ -66,6 +72,9 @@ export function ayer(hoy: Date = new Date()): string {
             {{ 'tuberia.estado.' + s.estado | transloco }}
           </span>
           <small class="texto-suave">{{ s.finalizada_en | fecha: 'medium' }}</small>
+          @if (s.origen) {
+            <small class="texto-suave">{{ 'tuberia.origen.' + s.origen | transloco }}</small>
+          }
         </div>
         <div class="tarjeta cifra">
           <span class="texto-suave">{{ 'tuberia.lineas' | transloco }}</span>
@@ -87,9 +96,67 @@ export function ayer(hoy: Date = new Date()): string {
           <span class="texto-suave">{{ 'tuberia.erroresServicios' | transloco }}</span>
           <strong>{{ (s.niveles['ERROR'] ?? 0) + (s.niveles['FATAL'] ?? 0) }}</strong>
         </div>
+        @if (s.indexacion; as ix) {
+          <div class="tarjeta cifra" data-cifra="indexacion">
+            <span class="texto-suave">{{ 'tuberia.indexados' | transloco }}</span>
+            @if (ix.activa) {
+              <strong>{{ ix.nuevos }}</strong>
+              <small class="texto-suave">{{
+                'tuberia.repetidos' | transloco: { n: ix.repetidos, indices: ix.indices.join(', ') }
+              }}</small>
+            } @else {
+              <strong>—</strong>
+              <small class="texto-suave">{{ 'tuberia.sinDb06' | transloco }}</small>
+            }
+          </div>
+        }
+        @if (s.publicacion; as pub) {
+          <div class="tarjeta cifra" data-cifra="publicacion">
+            <span class="texto-suave">{{ 'tuberia.enviadas' | transloco }}</span>
+            @if (pub.activa) {
+              <strong>{{ s.salida?.publicadas ?? pub.publicadas }}</strong>
+              <small
+                [class.texto-suave]="!(s.salida?.pendientes ?? pub.pendientes)"
+                [class.pendiente]="!!(s.salida?.pendientes ?? pub.pendientes)"
+              >
+                {{
+                  'tuberia.pendientes' | transloco: { n: s.salida?.pendientes ?? pub.pendientes }
+                }}
+              </small>
+            } @else {
+              <strong>—</strong>
+              <small class="texto-suave">{{ 'tuberia.sinInf02' | transloco }}</small>
+            }
+          </div>
+        }
       </section>
       @if (s.mensaje_error) {
         <p class="aviso aviso--error" role="alert">{{ s.mensaje_error }}</p>
+      }
+      @if (s.indexacion?.error; as e) {
+        <p class="aviso aviso--error" role="alert">
+          {{ 'tuberia.errorIndexacion' | transloco: { e } }}
+        </p>
+      }
+      @if (s.publicacion?.error; as e) {
+        <p class="aviso aviso--error" role="alert">
+          {{ 'tuberia.errorPublicacion' | transloco: { e } }}
+        </p>
+      }
+      @if (s.programacion; as p) {
+        <p class="texto-suave nota" data-nota="programacion">
+          @if (p.cada_segundos > 0) {
+            {{ 'tuberia.programada' | transloco: { min: p.cada_segundos / 60 } }}
+            @if (p.ultima_programada) {
+              {{
+                'tuberia.ultimaProgramada'
+                  | transloco: { fecha: (p.ultima_programada | fecha: 'short') }
+              }}
+            }
+          } @else {
+            {{ 'tuberia.sinProgramacion' | transloco }}
+          }
+        </p>
       }
 
       <h2>{{ 'tuberia.alarmas' | transloco }}</h2>
@@ -105,6 +172,16 @@ export function ayer(hoy: Date = new Date()): string {
               <strong>{{ 'tuberia.tipo.' + a.tipo | transloco }}</strong>
               <span>{{ a.mensaje }}</span>
               <small class="texto-suave">{{ a.detectada_en | fecha: 'short' }}</small>
+              @if (envio(a); as estadoEnvio) {
+                <span
+                  class="pastilla envio"
+                  [class.pastilla--positivo]="estadoEnvio === 'enviada'"
+                  [class.pastilla--aviso]="estadoEnvio === 'pendiente'"
+                  [attr.data-envio]="estadoEnvio"
+                >
+                  {{ 'tuberia.envio.' + estadoEnvio | transloco }}
+                </span>
+              }
             </li>
           }
         </ul>
@@ -118,6 +195,12 @@ export function ayer(hoy: Date = new Date()): string {
                     minimo: s.umbrales.minimo_lineas,
                   }
           }}
+          @if (s.umbrales.rafaga) {
+            {{
+              'tuberia.umbralRafaga'
+                | transloco: { n: s.umbrales.rafaga, s: s.umbrales.ventana_rafaga }
+            }}
+          }
         </p>
       }
 
@@ -167,10 +250,12 @@ export function ayer(hoy: Date = new Date()): string {
             <tr>
               <th>{{ 'tuberia.col.dia' | transloco }}</th>
               <th>{{ 'tuberia.col.ejecutada' | transloco }}</th>
+              <th>{{ 'tuberia.col.origen' | transloco }}</th>
               <th>{{ 'tuberia.col.estado' | transloco }}</th>
               <th>{{ 'tuberia.col.lineas' | transloco }}</th>
               <th>{{ 'tuberia.col.continuaciones' | transloco }}</th>
               <th>{{ 'tuberia.col.ilegibles' | transloco }}</th>
+              <th>{{ 'tuberia.col.indexados' | transloco }}</th>
               <th>{{ 'tuberia.col.alarmas' | transloco }}</th>
             </tr>
           </thead>
@@ -179,10 +264,12 @@ export function ayer(hoy: Date = new Date()): string {
               <tr>
                 <td>{{ h.fecha }}</td>
                 <td>{{ h.finalizada_en | fecha: 'short' }}</td>
+                <td>{{ 'tuberia.origen.' + (h.origen ?? 'manual') | transloco }}</td>
                 <td>{{ 'tuberia.estado.' + h.estado | transloco }}</td>
                 <td class="numero">{{ h.lineas_procesadas }}</td>
                 <td class="numero">{{ h.continuaciones ?? 0 }}</td>
                 <td class="numero">{{ h.errores }}</td>
+                <td class="numero">{{ h.indexados ?? '—' }}</td>
                 <td class="numero">{{ h.alarmas }}</td>
               </tr>
             }
@@ -264,6 +351,13 @@ export function ayer(hoy: Date = new Date()): string {
     tr.alerta td {
       background: var(--aviso-fondo);
     }
+    .pendiente {
+      color: var(--aviso);
+      font-weight: 600;
+    }
+    .envio {
+      margin-left: auto;
+    }
   `,
 })
 export class AlarmasTecnicas {
@@ -309,6 +403,20 @@ export class AlarmasTecnicas {
     });
   }
 
+  /**
+   * Envío de la alarma a ms08 como AlarmaTecnica: enviada, pendiente (en la salida de
+   * ms14) o solo panel. Las alarmas de un ms14 anterior a S6-10b no traen el dato.
+   */
+  protected envio(a: AlarmaTecnica): 'enviada' | 'pendiente' | 'soloPanel' | null {
+    if (a.publicable === undefined) {
+      return null;
+    }
+    if (!a.publicable) {
+      return 'soloPanel';
+    }
+    return a.publicada ? 'enviada' : 'pendiente';
+  }
+
   protected ejecutar(): void {
     this.ejecutando.set(true);
     this.mensaje.set(null);
@@ -316,8 +424,13 @@ export class AlarmasTecnicas {
       next: (r) => {
         this.ejecutando.set(false);
         this.mensaje.set({
-          clave: 'tuberia.ejecutada',
-          params: { fecha: r.fecha, alarmas: r.alarmas },
+          clave: r.indexados === undefined ? 'tuberia.ejecutada' : 'tuberia.ejecutadaIndexada',
+          params: {
+            fecha: r.fecha,
+            alarmas: r.alarmas,
+            indexados: r.indexados ?? 0,
+            publicadas: r.publicadas ?? 0,
+          },
           error: false,
         });
         this.cargar();
