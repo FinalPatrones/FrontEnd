@@ -1,25 +1,17 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Administracion } from '../../core/administracion';
 import { CatalogoMercados } from '../../core/catalogo-mercados';
 import { Mercado } from '../../core/modelos';
-import { EstadoBroker, IntegracionesApi } from '../../core/trading';
+import { EstadoIntegraciones } from '../../core/estado-integraciones';
+import { tonoEstado } from './integraciones';
 
 interface Alarma {
   nivel: 'Crítica' | 'Media' | 'Baja';
   descripcion: string;
-  parametros?: Record<string, unknown>;
-}
-
-type EstadoIntegracion = 'Operativo' | 'Degradado' | 'Caído' | 'NoDisponible' | 'Consultando';
-
-interface Integracion {
-  nombre: string;
-  estado: EstadoIntegracion;
-  detalle?: string;
   parametros?: Record<string, unknown>;
 }
 
@@ -156,7 +148,7 @@ interface Integracion {
           }}</a>
         </div>
         <div class="lista-alarmas">
-          @for (alarma of alarmas(); track alarma.descripcion) {
+          @for (alarma of alarmas(); track $index) {
             <div class="alarma-item">
               <div class="alarma-info">
                 <span
@@ -183,25 +175,21 @@ interface Integracion {
         <h2>{{ 'adminInicio.salud' | transloco }}</h2>
       </div>
       <div class="integraciones-grid">
-        @for (integracion of integraciones(); track integracion.nombre; let i = $index) {
+        @for (integracion of integraciones(); track integracion.clave; let i = $index) {
           <div class="integracion-card" audFocoLuz audRevelar [style.--retraso]="i * 70 + 'ms'">
-            <div class="integracion-nombre">{{ integracion.nombre | transloco }}</div>
+            <div class="integracion-nombre">{{ integracion.nombre }}</div>
             <div
               class="integracion-estado"
-              [class.integracion-estado--operativo]="integracion.estado === 'Operativo'"
-              [class.integracion-estado--degradado]="integracion.estado === 'Degradado'"
-              [class.integracion-estado--caido]="integracion.estado === 'Caído'"
-              [class.integracion-estado--neutro]="
-                integracion.estado === 'NoDisponible' || integracion.estado === 'Consultando'
-              "
+              [class]="'integracion-estado integracion-estado--' + tono(integracion.estado)"
             >
-              {{ 'adminInicio.estados.' + integracion.estado | transloco }}
+              {{ 'integraciones.estados.' + integracion.estado | transloco }}
             </div>
-            @if (integracion.detalle) {
-              <div class="integracion-detalle texto-suave">
-                {{ integracion.detalle | transloco: integracion.parametros }}
-              </div>
-            }
+            <div class="integracion-detalle texto-suave">
+              {{ 'integraciones.proposito.' + integracion.clave | transloco }}
+              @if (integracion.latenciaMs !== null) {
+                · {{ integracion.latenciaMs }} ms
+              }
+            </div>
           </div>
         }
       </div>
@@ -427,15 +415,15 @@ interface Integracion {
         font-size: 0.75rem;
         font-weight: 600;
       }
-      .integracion-estado--operativo {
+      .integracion-estado--positivo {
         background: rgba(52, 211, 153, 0.12);
         color: var(--positivo);
       }
-      .integracion-estado--degradado {
+      .integracion-estado--aviso {
         background: rgba(245, 158, 11, 0.12);
         color: var(--aviso);
       }
-      .integracion-estado--caido {
+      .integracion-estado--negativo {
         background: rgba(248, 113, 113, 0.12);
         color: var(--negativo);
       }
@@ -464,40 +452,14 @@ export class InicioAdministrador {
   protected readonly usuariosTotales = signal<number | null>(null);
   protected readonly mercados = signal<Mercado[]>([]);
   protected readonly errorMercados = signal(false);
-  protected readonly broker = signal<EstadoBroker | null>(null);
-  private readonly estadoBroker = signal<EstadoIntegracion>('Consultando');
-  private readonly latenciaBroker = signal<number | null>(null);
-  private readonly estadoDatos = signal<EstadoIntegracion>('Consultando');
-  private readonly fuenteDatos = signal<string | null>(null);
+  private readonly estado = inject(EstadoIntegraciones);
+  protected readonly broker = this.estado.broker;
+  protected readonly integraciones = this.estado.integraciones;
+  protected readonly tono = tonoEstado;
 
-  /** Estado real de cada proveedor; WebSocket (ms13) y Stripe (ms11) aún no existen. */
-  protected readonly integraciones = computed<Integracion[]>(() => [
-    {
-      nombre: 'Broker (Alpaca)',
-      estado: this.estadoBroker(),
-      ...(this.latenciaBroker() === null
-        ? {}
-        : { detalle: 'adminInicio.latencia', parametros: { ms: this.latenciaBroker() } }),
-    },
-    {
-      nombre: 'adminInicio.proveedorDatos',
-      estado: this.estadoDatos(),
-      ...(this.fuenteDatos() === null
-        ? {}
-        : { detalle: 'adminInicio.fuente', parametros: { fuente: this.fuenteDatos() } }),
-    },
-    {
-      nombre: 'adminInicio.websocket',
-      estado: 'NoDisponible',
-      detalle: 'adminInicio.sinImplementar',
-    },
-    { nombre: 'Stripe', estado: 'NoDisponible', detalle: 'adminInicio.sinImplementar' },
-  ]);
-  protected readonly implementadas = computed(
-    () => this.integraciones().filter((i) => i.estado !== 'NoDisponible').length,
-  );
+  protected readonly implementadas = computed(() => this.integraciones().length);
   protected readonly sanas = computed(
-    () => this.integraciones().filter((i) => i.estado === 'Operativo').length,
+    () => this.integraciones().filter((i) => i.estado === 'OPERATIVO').length,
   );
   protected readonly cuentasBroker = computed(() => {
     const b = this.broker();
@@ -507,15 +469,20 @@ export class InicioAdministrador {
   /** Alarmas derivadas del estado actual de las integraciones (no hay histórico todavía). */
   protected readonly alarmas = computed<Alarma[]>(() => {
     const lista: Alarma[] = [];
-    if (this.estadoBroker() === 'Caído') {
-      lista.push({ nivel: 'Crítica', descripcion: 'adminInicio.alarmas.brokerCaido' });
-    } else if (this.estadoBroker() === 'Degradado') {
-      lista.push({ nivel: 'Media', descripcion: 'adminInicio.alarmas.brokerLento' });
-    }
-    if (this.estadoDatos() === 'Caído') {
-      lista.push({ nivel: 'Crítica', descripcion: 'adminInicio.alarmas.datosCaidos' });
-    } else if (this.estadoDatos() === 'Degradado') {
-      lista.push({ nivel: 'Media', descripcion: 'adminInicio.alarmas.datosDesactualizados' });
+    for (const i of this.integraciones()) {
+      if (i.estado === 'CAIDO' || i.estado === 'SIN_RESPUESTA') {
+        lista.push({
+          nivel: 'Crítica',
+          descripcion: 'adminInicio.alarmas.caida',
+          parametros: { nombre: i.nombre, servicio: i.servicio },
+        });
+      } else if (i.estado === 'DEGRADADO') {
+        lista.push({
+          nivel: 'Media',
+          descripcion: 'adminInicio.alarmas.degradada',
+          parametros: { nombre: i.nombre, servicio: i.servicio },
+        });
+      }
     }
     const b = this.broker();
     const rechazadas = b?.cuentas['RECHAZADA'] ?? 0;
@@ -553,38 +520,7 @@ export class InicioAdministrador {
       .mercados()
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (m) => this.mercados.set(m), error: () => this.errorMercados.set(true) });
-    const integraciones = inject(IntegracionesApi);
-    integraciones
-      .broker()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (b) => {
-          this.broker.set(b);
-          this.latenciaBroker.set(b.latenciaMs);
-          this.estadoBroker.set(estadoDelBroker(b));
-        },
-        error: () => this.estadoBroker.set('Caído'),
-      });
-    integraciones
-      .datosMercado()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (r) => {
-          const c = r.cotizaciones[0];
-          this.fuenteDatos.set(c?.fuente ?? null);
-          this.estadoDatos.set(!c || c.desactualizado ? 'Degradado' : 'Operativo');
-        },
-        error: () => this.estadoDatos.set('Caído'),
-      });
+    this.estado.consultar();
+    inject(DestroyRef).onDestroy(() => this.estado.detener());
   }
-}
-
-/** Más de este tiempo en responder la Broker API cuenta como degradado. */
-export const LATENCIA_DEGRADADA_MS = 2000;
-
-export function estadoDelBroker(b: EstadoBroker): EstadoIntegracion {
-  if (!b.credencialesConfiguradas || !b.conectado) {
-    return 'Caído';
-  }
-  return (b.latenciaMs ?? 0) > LATENCIA_DEGRADADA_MS ? 'Degradado' : 'Operativo';
 }

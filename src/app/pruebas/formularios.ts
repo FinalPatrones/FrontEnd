@@ -49,3 +49,53 @@ export async function boton<T>(fixture: ComponentFixture<T>, textoBoton: string)
 
 export const texto = <T>(fixture: ComponentFixture<T>) =>
   (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+// Controles de compartido/formulario (aud-selector, aud-fecha, aud-casilla), por id.
+
+/** Abre `aud-selector#id` y elige la opción cuyo texto empieza por `etiqueta`. */
+export async function elegirOpcion<T>(
+  fixture: ComponentFixture<T>,
+  id: string,
+  etiqueta: string,
+): Promise<void> {
+  const raiz = fixture.nativeElement as HTMLElement;
+  (raiz.querySelector(`#${id}`) as HTMLButtonElement).click();
+  fixture.detectChanges();
+  const opcion = [...raiz.querySelectorAll(`#${id}-lista [role="option"]`)].find((o) =>
+    o.textContent?.trim().startsWith(etiqueta),
+  ) as HTMLElement | undefined;
+  if (!opcion) {
+    throw new Error(`No hay una opción "${etiqueta}" en #${id}`);
+  }
+  opcion.click();
+  await fixture.whenStable();
+}
+
+/** Abre `aud-fecha#id`, avanza de mes hasta el día y lo elige. */
+export async function elegirFecha<T>(
+  fixture: ComponentFixture<T>,
+  id: string,
+  iso: string,
+): Promise<void> {
+  const raiz = fixture.nativeElement as HTMLElement;
+  (raiz.querySelector(`#${id}`) as HTMLButtonElement).click();
+  fixture.detectChanges();
+  for (let i = 0; i < 36 && !raiz.querySelector(`[data-dia="${iso}"]`); i++) {
+    (raiz.querySelector('.calendario .nav:last-of-type') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  }
+  (raiz.querySelector(`[data-dia="${iso}"]`) as HTMLButtonElement).click();
+  await fixture.whenStable();
+}
+
+/** Pulsa la casilla nativa de `aud-casilla#id`. */
+export async function marcar<T>(fixture: ComponentFixture<T>, id: string): Promise<void> {
+  ((fixture.nativeElement as HTMLElement).querySelector(`#${id}`) as HTMLInputElement).click();
+  await fixture.whenStable();
+}
+
+/** Día 15 del mes siguiente (AAAA-MM-DD): una fecha futura que el calendario muestra pronto. */
+export function quinceDelMesSiguiente(hoy = new Date()): string {
+  const d = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 15);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`;
+}
