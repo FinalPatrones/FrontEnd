@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { FORMULARIO, OpcionSelector } from '../../compartido/formulario';
@@ -81,10 +80,10 @@ type Vista = 'texto' | 'correo';
               </div>
             } @else {
               <iframe
+                #correo
                 role="tabpanel"
                 class="correo"
                 sandbox=""
-                [srcdoc]="htmlCorreo()"
                 [title]="'notificacionesAdmin.vistaCorreo' | transloco"
               ></iframe>
             }
@@ -322,7 +321,6 @@ type Vista = 'texto' | 'correo';
 })
 export class NotificacionesAdmin {
   private readonly api = inject(NotificacionesAdminApi);
-  private readonly sanitizador = inject(DomSanitizer);
 
   protected readonly vistas: readonly Vista[] = ['texto', 'correo'];
   protected readonly plantillas = signal<Plantilla[]>([]);
@@ -340,17 +338,26 @@ export class NotificacionesAdmin {
   protected readonly seleccionada = computed(
     () => this.plantillas().find((p) => p.codigo === this.codigo()) ?? null,
   );
-  /**
-   * El correo lo arma ms08 (escapa los datos del evento) y se pinta en un iframe con
-   * `sandbox` vacío: sin scripts, formularios ni navegación. El sanitizador de Angular
-   * quitaría los estilos en línea del correo, por eso se marca como confiable.
-   */
-  protected readonly htmlCorreo = computed<SafeHtml | null>(() => {
-    const p = this.seleccionada();
-    return p ? this.sanitizador.bypassSecurityTrustHtml(p.ejemplo.html) : null;
-  });
+  private readonly marcoCorreo = viewChild<ElementRef<HTMLIFrameElement>>('correo');
 
   constructor() {
+    /*
+     * El correo lo arma ms08 (escapa los datos del evento) y se pinta en un iframe con
+     * `sandbox` vacío: sin scripts, formularios ni navegación, en un origen aparte. Se
+     * asigna `srcdoc` al elemento porque el sanitizador de Angular quitaría los estilos
+     * en línea del correo.
+     */
+    effect(() => {
+      const marco = this.marcoCorreo()?.nativeElement;
+      const p = this.seleccionada();
+      if (marco && p) {
+        marco.srcdoc = p.ejemplo.html;
+      }
+    });
+    this.cargarInicial();
+  }
+
+  private cargarInicial(): void {
     this.api.plantillas().subscribe({
       next: (lista) => {
         this.plantillas.set(lista);
