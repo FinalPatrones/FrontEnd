@@ -1,0 +1,271 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** Escenario 6 (ms12): comisionistas, asociación con monto de libre manejo, planes y chat. */
+
+export type EstiloInversion = 'CONSERVADOR' | 'MODERADO' | 'AGRESIVO';
+export type EstadoPlan = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'EXPIRADO' | 'CANCELADO';
+export type LadoOrdenAsesoria = 'COMPRA' | 'VENTA';
+export type TipoOrdenAsesoria = 'MARKET' | 'LIMIT' | 'STOP_LOSS' | 'TAKE_PROFIT';
+
+export interface PerfilPublico {
+  titular: string;
+  biografia: string;
+  experienciaAnios: number;
+  estilo: EstiloInversion;
+  especialidades: string[];
+  mercados: string[];
+  idiomas: string[];
+  aceptaClientes: boolean;
+}
+
+export interface Comisionista {
+  id: string;
+  nombre: string | null;
+  apellido: string | null;
+  certificacion?: { numero: string; entidad: string; vigenteHasta: string } | null;
+  desde?: string | null;
+  perfil: PerfilPublico;
+  estadisticas?: {
+    clientesVigentes: number;
+    ordenesFirmadas: number;
+    planesAprobados: number;
+    planesRespondidos: number;
+  };
+}
+
+export interface Asociacion {
+  id: string;
+  inversionistaId: string;
+  comisionistaId: string;
+  estado: 'VIGENTE' | 'TERMINADA';
+  montoAutorizado: string;
+  montoUsado: string;
+  montoDisponible: string;
+  creadaEn: string;
+  terminadaEn: string | null;
+  comisionista?: Comisionista;
+  clienteNombre?: string | null;
+  mensajesNoLeidos?: number;
+  planesPendientes?: number;
+  ordenesFirmadas?: number;
+}
+
+export interface ItemPlan {
+  ticker: string;
+  mercadoCodigo: string;
+  lado: LadoOrdenAsesoria;
+  tipo: TipoOrdenAsesoria;
+  cantidad: number;
+  precioLimite: string | null;
+  totalEstimado: string;
+  ordenId: string | null;
+}
+
+export interface Plan {
+  id: string;
+  asociacionId: string;
+  inversionistaId: string;
+  comisionistaId: string;
+  titulo: string;
+  justificacion: string;
+  estado: EstadoPlan;
+  totalEstimado: string;
+  creadoEn: string;
+  venceEn: string;
+  respondidoEn: string | null;
+  motivoRechazo: string | null;
+  items: ItemPlan[];
+}
+
+export interface OrdenFirmada {
+  ordenId: string;
+  inversionistaId: string;
+  comisionistaId: string;
+  origen: 'MANDATO' | 'PLAN';
+  planId: string | null;
+  ticker: string;
+  lado: LadoOrdenAsesoria;
+  tipo: TipoOrdenAsesoria;
+  cantidad: number;
+  totalEstimado: string;
+  firmadaEn: string;
+  /** Estado en ms04 (null si aún no la registra). */
+  estado: string | null;
+  motivo: string | null;
+  cantidadEjecutada: number | null;
+  precioPromedio: number | null;
+}
+
+export interface Mensaje {
+  id: number;
+  autorId: string;
+  autorRol: 'INVERSIONISTA' | 'COMISIONISTA';
+  texto: string;
+  creadoEn: string;
+  leidoEn: string | null;
+}
+
+export interface EntradaBitacora {
+  id: number;
+  asociacionId: string;
+  actorId: string;
+  accion: string;
+  detalle: Record<string, unknown>;
+  ocurridoEn: string;
+}
+
+export interface SolicitudOrdenAsesoria {
+  ticker: string;
+  lado: LadoOrdenAsesoria;
+  tipo: TipoOrdenAsesoria;
+  cantidad: number;
+  precioLimite?: string;
+  precioStop?: string;
+  justificacion?: string;
+}
+
+export interface ResultadoOperacion {
+  resultado: 'FIRMADA' | 'PLAN';
+  orden?: OrdenFirmada;
+  plan?: Plan;
+  asociacion: Asociacion;
+}
+
+/** Mensaje de ms12 (`{ error, mensaje, errores? }`) para mostrar en pantalla. */
+export function errorAsesoria(e: unknown): {
+  codigo: string;
+  mensaje: string;
+  errores: Record<string, string>;
+} {
+  if (e instanceof HttpErrorResponse && e.error && typeof e.error === 'object') {
+    const cuerpo = e.error as {
+      error?: string;
+      mensaje?: string;
+      errores?: Record<string, string>;
+    };
+    return {
+      codigo: cuerpo.error ?? String(e.status),
+      mensaje: cuerpo.mensaje ?? e.message,
+      errores: cuerpo.errores ?? {},
+    };
+  }
+  return { codigo: 'DESCONOCIDO', mensaje: '', errores: {} };
+}
+
+@Injectable({ providedIn: 'root' })
+export class AsesoriaApi {
+  private readonly http = inject(HttpClient);
+
+  // Catálogo y perfil público
+  comisionistas(): Observable<{ comisionistas: Comisionista[] }> {
+    return this.http.get<{ comisionistas: Comisionista[] }>('/api/comisionistas');
+  }
+
+  comisionista(id: string): Observable<Comisionista> {
+    return this.http.get<Comisionista>(`/api/comisionistas/${encodeURIComponent(id)}`);
+  }
+
+  miPerfil(): Observable<PerfilPublico> {
+    return this.http.get<PerfilPublico>('/api/comisionistas/me/perfil');
+  }
+
+  guardarPerfil(perfil: PerfilPublico): Observable<PerfilPublico> {
+    return this.http.put<PerfilPublico>('/api/comisionistas/me/perfil', perfil);
+  }
+
+  // Inversionista
+  miAsociacion(): Observable<Asociacion> {
+    return this.http.get<Asociacion>('/api/asesoria/asociacion');
+  }
+
+  elegir(comisionistaId: string, montoAutorizado: string): Observable<Asociacion> {
+    return this.http.post<Asociacion>('/api/asesoria/asociaciones', {
+      comisionistaId,
+      montoAutorizado,
+      aceptaTerminos: true,
+    });
+  }
+
+  cambiarMonto(montoAutorizado: string): Observable<Asociacion> {
+    return this.http.patch<Asociacion>('/api/asesoria/asociacion', { montoAutorizado });
+  }
+
+  terminar(motivo: string): Observable<Asociacion> {
+    return this.http.delete<Asociacion>('/api/asesoria/asociacion', { body: { motivo } });
+  }
+
+  // Comisionista
+  clientes(): Observable<{ clientes: Asociacion[] }> {
+    return this.http.get<{ clientes: Asociacion[] }>('/api/asesoria/clientes');
+  }
+
+  cliente(id: string): Observable<Asociacion> {
+    return this.http.get<Asociacion>(`/api/asesoria/clientes/${encodeURIComponent(id)}`);
+  }
+
+  operar(clienteId: string, orden: SolicitudOrdenAsesoria): Observable<ResultadoOperacion> {
+    return this.http.post<ResultadoOperacion>(
+      `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/ordenes`,
+      orden,
+    );
+  }
+
+  crearPlan(
+    clienteId: string,
+    plan: { titulo: string; justificacion: string; items: SolicitudOrdenAsesoria[] },
+  ): Observable<Plan> {
+    return this.http.post<Plan>(
+      `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/planes`,
+      plan,
+    );
+  }
+
+  // Planes, órdenes y bitácora (según el rol)
+  planes(filtro: { estado?: EstadoPlan; cliente?: string } = {}): Observable<{ planes: Plan[] }> {
+    return this.http.get<{ planes: Plan[] }>('/api/asesoria/planes', { params: { ...filtro } });
+  }
+
+  aprobar(planId: string): Observable<Plan> {
+    return this.http.post<Plan>(`/api/asesoria/planes/${encodeURIComponent(planId)}/aprobar`, {});
+  }
+
+  rechazar(planId: string, motivo: string): Observable<Plan> {
+    return this.http.post<Plan>(`/api/asesoria/planes/${encodeURIComponent(planId)}/rechazar`, {
+      motivo,
+    });
+  }
+
+  retirar(planId: string): Observable<Plan> {
+    return this.http.post<Plan>(`/api/asesoria/planes/${encodeURIComponent(planId)}/retirar`, {});
+  }
+
+  ordenes(cliente?: string): Observable<{ ordenes: OrdenFirmada[] }> {
+    return this.http.get<{ ordenes: OrdenFirmada[] }>('/api/asesoria/ordenes', {
+      params: cliente ? { cliente } : {},
+    });
+  }
+
+  bitacora(cliente?: string): Observable<{ bitacora: EntradaBitacora[] }> {
+    return this.http.get<{ bitacora: EntradaBitacora[] }>('/api/asesoria/bitacora', {
+      params: cliente ? { cliente } : {},
+    });
+  }
+
+  // Chat: sin cliente es el del inversionista; con cliente, el del comisionista.
+  mensajes(cliente: string | null, desde?: number): Observable<{ mensajes: Mensaje[] }> {
+    const params: Record<string, string> = desde ? { desde: String(desde) } : {};
+    return this.http.get<{ mensajes: Mensaje[] }>(this.rutaChat(cliente), { params });
+  }
+
+  enviar(cliente: string | null, texto: string): Observable<Mensaje> {
+    return this.http.post<Mensaje>(this.rutaChat(cliente), { texto });
+  }
+
+  private rutaChat(cliente: string | null): string {
+    return cliente
+      ? `/api/asesoria/clientes/${encodeURIComponent(cliente)}/chat`
+      : '/api/asesoria/chat';
+  }
+}
