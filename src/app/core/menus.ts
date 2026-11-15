@@ -30,6 +30,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'menus.premium', ruta: '/app/premium' },
       { texto: 'menus.reportes', ruta: '/app/reportes' },
       { texto: 'menus.notificaciones', ruta: '/app/notificaciones' },
+      { texto: 'menus.miComisionista', ruta: '/app/comisionista' },
       { texto: 'menus.perfil', ruta: '/app/perfil' },
     ],
     movil: ['/app/inicio', '/app/mercados', '/app/operar', '/app/ordenes', '/app/portafolio'],
@@ -40,6 +41,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'menus.porRevisar', ruta: '/asesor/revision' },
       { texto: 'menus.propuestas', ruta: '/asesor/propuestas' },
       { texto: 'menus.comisiones', ruta: '/asesor/comisiones' },
+      { texto: 'menus.perfilPublico', ruta: '/asesor/perfil-publico' },
       { texto: 'menus.miCuenta', ruta: '/asesor/perfil' },
     ],
     movil: ['/asesor/clientes', '/asesor/revision', '/asesor/propuestas', '/asesor/comisiones'],
@@ -50,6 +52,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'menus.usuarios', ruta: '/admin/usuarios' },
       { texto: 'menus.mercados', ruta: '/admin/mercados' },
       { texto: 'menus.comisiones', ruta: '/admin/comisiones' },
+      { texto: 'menus.fondo', ruta: '/admin/fondo' },
       { texto: 'menus.liquidaciones', ruta: '/admin/liquidaciones' },
       { texto: 'menus.notificaciones', ruta: '/admin/notificaciones' },
       { texto: 'menus.alarmas', ruta: '/admin/alarmas' },
@@ -72,9 +75,10 @@ export const MENUS: Record<Rol, MenuRol> = {
   junta: {
     opciones: [
       { texto: 'menus.dashboard', ruta: '/junta/dashboard' },
+      { texto: 'menus.fondo', ruta: '/junta/fondo' },
       { texto: 'menus.reportes', ruta: '/junta/reportes' },
       { texto: 'menus.miCuenta', ruta: '/junta/perfil' },
     ],
-    movil: ['/junta/dashboard', '/junta/reportes'],
+    movil: ['/junta/dashboard', '/junta/fondo', '/junta/reportes'],
   },
 };

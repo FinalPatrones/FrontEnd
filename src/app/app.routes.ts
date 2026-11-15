@@ -10,6 +10,11 @@ import { Rol } from './core/modelos';
 const enConstruccion = () => import('./paginas/en-construccion').then((m) => m.EnConstruccion);
 const sistema = () => import('./paginas/sistema/pagina-sistema').then((m) => m.PaginaSistema);
 const seguridad = () => import('./paginas/cuenta/seguridad').then((m) => m.Seguridad);
+const miComisionista = () =>
+  import('./paginas/inversionista/mi-comisionista').then((m) => m.MiComisionista);
+const fichaCliente = () =>
+  import('./paginas/comisionista/ficha-cliente').then((m) => m.FichaCliente);
+const fondo = () => import('./paginas/administrador/fondo').then((m) => m.FondoAccionesUd);
 
 /** "Mi cuenta" de los roles internos: datos, contraseña y sesión (UI-INV-25 con datos). */
 const miCuenta: Route = {
@@ -216,18 +221,51 @@ export const routes: Routes = [
       loadComponent: seguridad,
     },
     pantalla('perfil/suscripcion', 'UI-INV-17', 'titulos.suscripcion'),
-    pantalla('comisionista', 'UI-INV-26', 'titulos.miComisionista', 'S7'),
-    pantalla('comisionista/propuestas', 'UI-INV-27', 'titulos.propuestasRecibidas'),
+    {
+      path: 'comisionista',
+      title: 'titulos.miComisionista',
+      loadComponent: miComisionista,
+    },
+    {
+      path: 'comisionista/propuestas',
+      title: 'titulos.propuestasRecibidas',
+      loadComponent: miComisionista,
+      data: { inicio: 'planes' },
+    },
   ]),
 
   // 4. Comisionista (escenario 6, sujeto a la decisión D3)
   division('asesor', 'comisionista', [
-    pantalla('clientes', 'UI-COM-01', 'titulos.cartera', 'S7'),
-    pantalla('clientes/:id', 'UI-COM-02', 'titulos.fichaCliente', 'S7'),
-    pantalla('clientes/:id/operar', 'UI-COM-05', 'titulos.mandato'),
+    {
+      path: 'clientes',
+      title: 'titulos.cartera',
+      loadComponent: () =>
+        import('./paginas/comisionista/cartera').then((m) => m.CarteraComisionista),
+    },
+    {
+      path: 'clientes/:id',
+      title: 'titulos.fichaCliente',
+      loadComponent: fichaCliente,
+    },
+    {
+      path: 'clientes/:id/operar',
+      title: 'titulos.mandato',
+      loadComponent: fichaCliente,
+    },
     pantalla('revision', 'UI-COM-03', 'titulos.porRevisar', 'S7'),
-    pantalla('propuestas', 'UI-COM-04', 'titulos.propuestas'),
-    pantalla('propuestas/nueva', 'UI-COM-04', 'titulos.nuevaPropuesta'),
+    {
+      path: 'propuestas',
+      title: 'titulos.propuestas',
+      loadComponent: () =>
+        import('./paginas/comisionista/propuestas').then((m) => m.PropuestasComisionista),
+    },
+    { path: 'propuestas/nueva', redirectTo: 'clientes' },
+    {
+      path: 'perfil-publico',
+      title: 'titulos.perfilPublico',
+      loadComponent: () =>
+        import('./paginas/comisionista/perfil-publico').then((m) => m.PerfilPublico),
+    },
     pantalla('comisiones', 'UI-COM-06', 'titulos.misComisiones'),
     miCuenta,
   ]),
@@ -274,6 +312,7 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/administrador/comisiones').then((m) => m.ComisionesAdmin),
     },
+    { path: 'fondo', title: 'titulos.fondo', loadComponent: fondo },
     pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
     {
       path: 'notificaciones',
@@ -334,6 +373,7 @@ export const routes: Routes = [
       title: 'titulos.dashboard',
       loadComponent: () => import('./paginas/junta/dashboard').then((m) => m.DashboardJuntaPagina),
     },
+    { path: 'fondo', title: 'titulos.fondo', loadComponent: fondo },
     pantalla('reportes', 'UI-JUN-02', 'titulos.exportaciones'),
     miCuenta,
   ]),
