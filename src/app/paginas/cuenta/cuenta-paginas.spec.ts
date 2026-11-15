@@ -68,6 +68,15 @@ describe('Pantallas de la cuenta (ms01)', () => {
       expect(texto(fixture)).toContain('está lista');
     });
 
+    it('muestra el avatar de color al lado del nombre (AUD-232)', async () => {
+      const fixture = await abrir();
+      const el = fixture.nativeElement as HTMLElement;
+      const svg = el.querySelector('.identidad aud-avatar svg');
+      expect(svg?.getAttribute('aria-label')).toBe('Ana Pérez');
+      expect(svg?.getAttribute('width')).toBe('72');
+      expect(el.querySelector('.identidad')?.textContent).toContain('ana@x.co');
+    });
+
     it('guarda el nivel con PATCH /usuarios/me', async () => {
       const fixture = await abrir();
       await elegir(fixture, 'nivel', 'AVANZADO');
@@ -419,6 +428,9 @@ describe('Pantallas de la cuenta (ms01)', () => {
       expect(texto(fixture)).toContain('Mi cuenta');
       expect(texto(fixture)).toContain('Administrador, Comisionista');
       expect(texto(fixture)).toContain('Activo');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.identidad aud-avatar svg circle'),
+      ).not.toBeNull();
     });
 
     it('como "Mi cuenta" informa si no pudo cargar los datos', async () => {

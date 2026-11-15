@@ -1,14 +1,16 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, filter, switchMap } from 'rxjs';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, filter, map, of, switchMap } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Autenticacion } from '../core/autenticacion';
+import { Cuenta } from '../core/cuenta';
 import { Mercados } from '../core/mercados';
 import { NotificacionesApi } from '../core/notificaciones';
 import { Reloj, horaEn } from '../core/reloj';
 import { RUTA_INICIAL, Sesion } from '../core/sesion';
+import { AvatarUsuarioComponent } from './avatar-usuario';
 import { BotonTema } from './boton-tema';
 import { PanelAvisos } from './panel-avisos';
 import { SelectorIdioma } from './selector-idioma';
@@ -20,7 +22,14 @@ import { SelectorIdioma } from './selector-idioma';
  */
 @Component({
   selector: 'aud-barra-superior',
-  imports: [BotonTema, PanelAvisos, RouterLink, SelectorIdioma, TranslocoPipe],
+  imports: [
+    AvatarUsuarioComponent,
+    BotonTema,
+    PanelAvisos,
+    RouterLink,
+    SelectorIdioma,
+    TranslocoPipe,
+  ],
   template: `
     <button
       class="boton boton--texto menu"
@@ -53,7 +62,13 @@ import { SelectorIdioma } from './selector-idioma';
           [routerLink]="rutaPerfil()"
           [attr.aria-label]="'barra.miCuenta' | transloco"
         >
-          <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <aud-avatar
+            class="avatar"
+            aria-hidden="true"
+            [usuarioId]="u.id"
+            [avatar]="avatar()"
+            [tamano]="30"
+          />
           <span class="nombre">{{ u.nombre }}</span>
         </a>
         <button class="boton boton--texto" type="button" (click)="salir()">
@@ -109,16 +124,7 @@ import { SelectorIdioma } from './selector-idioma';
       font-size: 0.7rem;
     }
     .avatar {
-      display: grid;
-      place-items: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--primario), var(--secundario));
-      box-shadow: 0 0 18px var(--glow-green);
-      color: var(--primario-texto);
-      font-size: 0.75rem;
-      font-weight: 700;
+      box-shadow: 0 0 14px var(--glow-green);
     }
     .menu {
       display: none;
@@ -146,6 +152,7 @@ export class BarraSuperior {
   private readonly reloj = inject(Reloj);
   private readonly router = inject(Router);
   private readonly autenticacion = inject(Autenticacion);
+  private readonly cuenta = inject(Cuenta);
 
   readonly abrirMenu = output<void>();
 
@@ -170,13 +177,19 @@ export class BarraSuperior {
     const rol = this.sesion.usuario()?.rol ?? 'inversionista';
     return RUTA_INICIAL[rol].split('/').slice(0, 2).join('/') + '/perfil';
   });
-  protected readonly iniciales = computed(() =>
-    (this.sesion.usuario()?.nombre ?? '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join(''),
+  /** Foto o avatar de ms01; null mientras no responda o si no lo envía todavía. */
+  protected readonly avatar = toSignal(
+    toObservable(computed(() => this.sesion.usuario()?.id)).pipe(
+      switchMap((id) =>
+        id
+          ? this.cuenta.yo().pipe(
+              map((yo) => yo.avatar ?? null),
+              catchError(() => of(null)),
+            )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
   );
 
   protected salir(): void {
