@@ -1,11 +1,11 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { Component, computed, effect, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, filter, map, of, switchMap } from 'rxjs';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, filter, switchMap } from 'rxjs';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Autenticacion } from '../core/autenticacion';
-import { Cuenta } from '../core/cuenta';
+import { AvatarActual } from '../core/avatar-actual';
 import { Mercados } from '../core/mercados';
 import { NotificacionesApi } from '../core/notificaciones';
 import { Reloj, horaEn } from '../core/reloj';
@@ -66,7 +66,7 @@ import { SelectorIdioma } from './selector-idioma';
             class="avatar"
             aria-hidden="true"
             [usuarioId]="u.id"
-            [avatar]="avatar()"
+            [avatar]="avatarActual.avatar()"
             [tamano]="30"
           />
           <span class="nombre">{{ u.nombre }}</span>
@@ -152,7 +152,7 @@ export class BarraSuperior {
   private readonly reloj = inject(Reloj);
   private readonly router = inject(Router);
   private readonly autenticacion = inject(Autenticacion);
-  private readonly cuenta = inject(Cuenta);
+  protected readonly avatarActual = inject(AvatarActual);
 
   readonly abrirMenu = output<void>();
 
@@ -161,6 +161,8 @@ export class BarraSuperior {
   );
 
   constructor() {
+    // Avatar compartido con el perfil (AUD-232): se lee una vez por usuario.
+    effect(() => this.avatarActual.cargar(this.sesion.usuario()?.id));
     // Una sola consulta del conteo al entrar; lo nuevo llega por el socket de ms13.
     toObservable(this.esInversionista)
       .pipe(
@@ -177,21 +179,6 @@ export class BarraSuperior {
     const rol = this.sesion.usuario()?.rol ?? 'inversionista';
     return RUTA_INICIAL[rol].split('/').slice(0, 2).join('/') + '/perfil';
   });
-  /** Foto o avatar de ms01; null mientras no responda o si no lo envía todavía. */
-  protected readonly avatar = toSignal(
-    toObservable(computed(() => this.sesion.usuario()?.id)).pipe(
-      switchMap((id) =>
-        id
-          ? this.cuenta.yo().pipe(
-              map((yo) => yo.avatar ?? null),
-              catchError(() => of(null)),
-            )
-          : of(null),
-      ),
-    ),
-    { initialValue: null },
-  );
-
   protected salir(): void {
     this.autenticacion
       .cerrarSesion()

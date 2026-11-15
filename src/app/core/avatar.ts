@@ -117,3 +117,77 @@ export function sha256(datos: Uint8Array): Uint8Array {
   h.forEach((valor, i) => vistaSalida.setUint32(i * 4, valor));
   return salida;
 }
+
+/** Lado del PNG que espera ms01. */
+export const LADO_FOTO = 256;
+/** Límite de ms01 para el PNG ya recortado. */
+export const TAMANO_MAXIMO_FOTO = 256 * 1024;
+/** Límite del archivo que elige el usuario (antes de recortar), para no decodificar fotos enormes. */
+export const TAMANO_MAXIMO_ORIGINAL = 15 * 1024 * 1024;
+/** Formatos que se aceptan en "Cambiar foto"; todos salen como PNG. */
+export const TIPOS_FOTO: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+
+/** Motivo por el que una foto no se pudo preparar (clave de i18n `avatar.err.*`). */
+export type ErrorFoto = 'formato' | 'grande' | 'ilegible';
+
+export class FotoNoValida extends Error {
+  constructor(readonly motivo: ErrorFoto) {
+    super(motivo);
+  }
+}
+
+/**
+ * Prepara la foto en el navegador (AUD-232): toma el cuadrado central, lo escala a 256 × 256
+ * y deja solo el círculo, con lo de afuera transparente. Respeta la transparencia de PNG y
+ * WebP y la orientación EXIF de las fotos de celular. Sale como PNG; ms01 lo valida y lo
+ * vuelve a codificar. Así el trabajo pesado no lo hace ms01, que valida tokens en cada petición.
+ */
+export async function recortarEnCirculo(archivo: Blob): Promise<Blob> {
+  if (!TIPOS_FOTO.includes(archivo.type)) {
+    throw new FotoNoValida('formato');
+  }
+  if (archivo.size > TAMANO_MAXIMO_ORIGINAL) {
+    throw new FotoNoValida('grande');
+  }
+  let imagen: ImageBitmap;
+  try {
+    imagen = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+  } catch {
+    throw new FotoNoValida('ilegible');
+  }
+  const lado = Math.min(imagen.width, imagen.height);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = LADO_FOTO;
+  lienzo.height = LADO_FOTO;
+  const pincel = lienzo.getContext('2d');
+  if (!pincel || lado === 0) {
+    imagen.close();
+    throw new FotoNoValida('ilegible');
+  }
+  pincel.imageSmoothingEnabled = true;
+  pincel.imageSmoothingQuality = 'high';
+  pincel.beginPath();
+  pincel.arc(LADO_FOTO / 2, LADO_FOTO / 2, LADO_FOTO / 2, 0, Math.PI * 2);
+  pincel.closePath();
+  pincel.clip();
+  pincel.drawImage(
+    imagen,
+    (imagen.width - lado) / 2,
+    (imagen.height - lado) / 2,
+    lado,
+    lado,
+    0,
+    0,
+    LADO_FOTO,
+    LADO_FOTO,
+  );
+  imagen.close();
+  const png = await new Promise<Blob | null>((listo) => lienzo.toBlob(listo, 'image/png'));
+  if (!png) {
+    throw new FotoNoValida('ilegible');
+  }
+  if (png.size > TAMANO_MAXIMO_FOTO) {
+    throw new FotoNoValida('grande');
+  }
+  return png;
+}

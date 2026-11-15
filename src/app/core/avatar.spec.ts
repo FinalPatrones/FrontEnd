@@ -1,4 +1,14 @@
-import { COLOR_AVATAR_SIN_ID, PALETA_AVATAR_V1, colorAvatar, sha256 } from './avatar';
+import {
+  COLOR_AVATAR_SIN_ID,
+  FotoNoValida,
+  LADO_FOTO,
+  PALETA_AVATAR_V1,
+  TAMANO_MAXIMO_FOTO,
+  TAMANO_MAXIMO_ORIGINAL,
+  colorAvatar,
+  recortarEnCirculo,
+  sha256,
+} from './avatar';
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -23,5 +33,112 @@ describe('avatar', () => {
     expect(colorAvatar(undefined)).toBe(COLOR_AVATAR_SIN_ID);
     expect(colorAvatar('  ')).toBe(COLOR_AVATAR_SIN_ID);
     expect(PALETA_AVATAR_V1).toContain(colorAvatar(crypto.randomUUID()));
+  });
+});
+
+describe('recortarEnCirculo', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const archivo = (tipo: string, tamano = 10) => new Blob([new Uint8Array(tamano)], { type: tipo });
+
+  it('rechaza formatos que no son PNG, JPG ni WebP, y archivos enormes, sin decodificarlos', async () => {
+    const decodificar = vi.fn();
+    vi.stubGlobal('createImageBitmap', decodificar);
+    await expect(recortarEnCirculo(archivo('image/gif'))).rejects.toEqual(
+      new FotoNoValida('formato'),
+    );
+    await expect(recortarEnCirculo(archivo('image/svg+xml'))).rejects.toMatchObject({
+      motivo: 'formato',
+    });
+    await expect(
+      recortarEnCirculo(archivo('image/jpeg', TAMANO_MAXIMO_ORIGINAL + 1)),
+    ).rejects.toMatchObject({ motivo: 'grande' });
+    expect(decodificar).not.toHaveBeenCalled();
+  });
+
+  it('si el navegador no puede leer la imagen, es ilegible', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('x')));
+    await expect(recortarEnCirculo(archivo('image/png'))).rejects.toMatchObject({
+      motivo: 'ilegible',
+    });
+  });
+
+  it('toma el cuadrado central, lo recorta en círculo de 256 y sale como PNG', async () => {
+    const cerrar = vi.fn();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 400, height: 300, close: cerrar }),
+    );
+    const pincel = {
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      closePath: vi.fn(),
+      clip: vi.fn(),
+      drawImage: vi.fn(),
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: 'low',
+    };
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(pincel as unknown as CanvasRenderingContext2D);
+    const png = new Blob([new Uint8Array(1000)], { type: 'image/png' });
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((listo, tipo) => listo(tipo === 'image/png' ? png : null));
+
+    const salida = await recortarEnCirculo(archivo('image/jpeg'));
+
+    expect(salida).toBe(png);
+    expect(pincel.arc).toHaveBeenCalledWith(128, 128, 128, 0, Math.PI * 2);
+    expect(pincel.clip).toHaveBeenCalled();
+    expect(pincel.drawImage).toHaveBeenCalledWith(
+      expect.anything(),
+      50,
+      0,
+      300,
+      300,
+      0,
+      0,
+      LADO_FOTO,
+      LADO_FOTO,
+    );
+    expect(cerrar).toHaveBeenCalled();
+    getContext.mockRestore();
+    toBlob.mockRestore();
+  });
+
+  it('si el PNG resultante supera el límite de ms01, es grande; sin canvas, ilegible', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 10, height: 10, close: vi.fn() }),
+    );
+    const pincel = {
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      closePath: vi.fn(),
+      clip: vi.fn(),
+      drawImage: vi.fn(),
+    };
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(pincel as unknown as CanvasRenderingContext2D);
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((listo) => listo(new Blob([new Uint8Array(TAMANO_MAXIMO_FOTO + 1)])));
+    await expect(recortarEnCirculo(archivo('image/webp'))).rejects.toMatchObject({
+      motivo: 'grande',
+    });
+
+    toBlob.mockImplementation((listo) => listo(null));
+    await expect(recortarEnCirculo(archivo('image/webp'))).rejects.toMatchObject({
+      motivo: 'ilegible',
+    });
+
+    getContext.mockReturnValue(null);
+    await expect(recortarEnCirculo(archivo('image/webp'))).rejects.toMatchObject({
+      motivo: 'ilegible',
+    });
+    getContext.mockRestore();
+    toBlob.mockRestore();
   });
 });

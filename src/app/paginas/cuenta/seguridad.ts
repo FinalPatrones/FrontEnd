@@ -1,4 +1,5 @@
-import { AvatarUsuarioComponent } from '../../compartido/avatar-usuario';
+import { EditorAvatar } from '../../compartido/editor-avatar';
+import { AvatarActual } from '../../core/avatar-actual';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Fecha, Lista } from '../../compartido/formato';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
@@ -18,15 +19,7 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
  */
 @Component({
   selector: 'aud-seguridad',
-  imports: [
-    AvatarUsuarioComponent,
-    TranslocoPipe,
-    CambioContrasena,
-    Fecha,
-    Lista,
-    PestanasPerfil,
-    Revelar,
-  ],
+  imports: [EditorAvatar, TranslocoPipe, CambioContrasena, Fecha, Lista, PestanasPerfil, Revelar],
   template: `
     <span class="etiqueta">{{
       conDatos() ? ('seguridad.miCuenta' | transloco) : 'UI-INV-25'
@@ -42,18 +35,12 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
         @if (error()) {
           <div class="aviso aviso--error" role="alert">{{ error()! | transloco }}</div>
         } @else if (usuario(); as u) {
-          <div class="identidad">
-            <aud-avatar
-              [usuarioId]="u.id"
-              [avatar]="u.avatar"
-              [nombre]="u.nombre + ' ' + u.apellido"
-              [tamano]="72"
-            />
-            <div>
-              <strong>{{ u.nombre }} {{ u.apellido }}</strong>
-              <span class="texto-suave">{{ u.correo }}</span>
-            </div>
-          </div>
+          <aud-editor-avatar
+            class="identidad"
+            [usuarioId]="u.id"
+            [nombre]="u.nombre + ' ' + u.apellido"
+            [correo]="u.correo"
+          />
           <dl class="datos">
             <dt>{{ 'seguridad.nombre' | transloco }}</dt>
             <dd>{{ u.nombre }} {{ u.apellido }}</dd>
@@ -109,18 +96,6 @@ import { Cuenta, ESTADOS_USUARIO, NOMBRES_ROL, UsuarioMe, nombreDe } from '../..
     h2 {
       margin-bottom: 12px;
     }
-    .identidad {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    .identidad div {
-      display: grid;
-      gap: 2px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
     .datos {
       display: grid;
       grid-template-columns: max-content 1fr;
@@ -144,6 +119,7 @@ export class Seguridad implements OnInit {
   private readonly autenticacion = inject(Autenticacion);
   private readonly router = inject(Router);
 
+  private readonly avatarActual = inject(AvatarActual);
   protected readonly usuario = signal<UsuarioMe | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly saliendo = signal(false);
@@ -158,7 +134,10 @@ export class Seguridad implements OnInit {
   ngOnInit(): void {
     if (this.conDatos()) {
       this.cuenta.yo().subscribe({
-        next: (u) => this.usuario.set(u),
+        next: (u) => {
+          this.usuario.set(u);
+          this.avatarActual.fijar(u.avatar);
+        },
         error: (e: unknown) => this.error.set(errorDeAutenticacion(e).mensaje),
       });
     }
