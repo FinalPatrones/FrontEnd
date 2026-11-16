@@ -49,9 +49,9 @@ describe('Operar · cuánto puede comprar y vender (ms04 /ordenes/capacidad)', (
     await calma();
     const peticion = peticionCapacidad();
     expect(peticion.request.params.get('ticker')).toBe('AAPL');
-    expect(peticion.request.params.get('tipo')).toBe('LIMIT');
-    expect(peticion.request.params.get('precioLimite')).toBe('175');
-    peticion.flush(capacidad());
+    expect(peticion.request.params.get('tipo')).toBe('MARKET');
+    expect(peticion.request.params.has('precioLimite')).toBe(false);
+    peticion.flush(capacidad({ tipo: 'MARKET', precio: 200, margenPct: 0 }));
     await fixture.whenStable();
 
     expect(el.textContent).toContain('Puede comprar hasta 5 acciones de AAPL');
@@ -73,6 +73,14 @@ describe('Operar · cuánto puede comprar y vender (ms04 /ordenes/capacidad)', (
   it('a mercado vuelve a preguntar y explica el margen del 2 %', async () => {
     await calma();
     peticionCapacidad().flush(capacidad());
+    await fixture.whenStable();
+
+    const limite = [...el.querySelectorAll<HTMLButtonElement>('.tipo')].find((b) =>
+      b.textContent?.includes('Limit'),
+    )!;
+    limite.click();
+    await calma();
+    peticionCapacidad().flush(capacidad({ tipo: 'LIMIT' }));
     await fixture.whenStable();
 
     [...el.querySelectorAll<HTMLButtonElement>('.tipo')]

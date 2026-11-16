@@ -671,6 +671,8 @@ export class Operar {
   // (no toma el valor por defecto): entrar directo al menú no debe romper la pantalla.
   readonly ticker = input<string | undefined>('AAPL');
   readonly lado = input<string | undefined>('compra');
+  readonly tipoInicial = input<string | undefined>();
+  readonly cantidadInicial = input<number | undefined>();
 
   private readonly cotizaciones = inject(Cotizaciones);
   private readonly transloco = inject(TranslocoService);
@@ -692,8 +694,19 @@ export class Operar {
   protected readonly sentido = linkedSignal<Sentido>(() =>
     this.lado() === 'venta' ? 'venta' : 'compra',
   );
-  protected readonly tipoOrden = signal<TipoOrden>('limit');
-  protected readonly cantidad = signal(10);
+  protected readonly tipoOrden = linkedSignal<TipoOrden>(() => {
+    switch (this.tipoInicial()) {
+      case 'STOP_LOSS':
+        return 'stopLoss';
+      case 'TAKE_PROFIT':
+        return 'takeProfit';
+      case 'LIMIT':
+        return 'limit';
+      default:
+        return 'market';
+    }
+  });
+  protected readonly cantidad = linkedSignal(() => this.cantidadInicial() ?? 10);
   protected readonly precioLimite = signal(175);
   protected readonly precioStop = signal<number | null>(null);
   protected readonly confirmacionVisible = signal(false);

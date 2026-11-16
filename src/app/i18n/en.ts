@@ -978,6 +978,8 @@ export const EN: Traduccion = {
     enVenta: '{{ n }} in sell orders',
     desactualizado: 'Stale price',
     vender: 'Sell',
+    stopLoss: 'Set Stop Loss',
+    takeProfit: 'Set Take Profit',
   },
   fondos: {
     titulo: 'Funds',

@@ -984,6 +984,8 @@ export const ES = {
     enVenta: '{{ n }} en órdenes de venta',
     desactualizado: 'Precio desactualizado',
     vender: 'Vender',
+    stopLoss: 'Poner Stop Loss',
+    takeProfit: 'Poner Take Profit',
   },
   fondos: {
     titulo: 'Fondos',
