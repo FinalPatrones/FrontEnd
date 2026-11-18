@@ -1,0 +1,26 @@
+[03:18:22.556] === S5-15 E2E · usuario wecokaf331@micropaste.com · ticker AAPL ===
+[03:18:22.908] Login OK (exento de MFA). usuarioId=a08ab7e9-cb80-4d7b-ae4f-2a312e4ea0ab
+[03:18:22.921] Estado NASDAQ: cerrado (próxima apertura 2026-11-18T14:30:00Z)
+[03:18:22.922]   OK  pre-condición: el mercado está cerrado de forma natural (sin alterar config)
+[03:18:22.952] Canal preferido para ORDEN_CANCELADA: ['EMAIL']
+[03:18:22.952] --- AUD-163 Encolado fuera de horario ---
+[03:18:22.998]   OK  sin confirmarEncolado la orden se rechaza con 409 CONFIRMAR_ENCOLADO (fue 409)
+[03:18:23.099]   OK  con confirmarEncolado=true la orden se crea (201) (fue 201)
+[03:18:23.099]   OK  la orden queda PENDIENTE y encolada=true (estado=PENDIENTE, encolada=True)
+[03:18:23.099]   OK  liberarEn apunta a la próxima apertura (2026-11-18T14:30:00Z) — la liberación la realiza el planificador de ms02 al publicar MercadoAbierto
+[03:18:23.099] Orden encolada id=f9b67360-5305-4c55-ad18-b05d6bf67d02
+[03:18:23.099] --- AUD-160 Cancelación ---
+[03:18:23.136] Saldo antes de cancelar: {'disponible': 30101.0, 'reservado': 51.0, 'total': 30152.0, 'moneda': 'USD', 'actualizadoEn': '2026-11-18T03:18:23.081187Z'}
+[03:18:23.153]   OK  la orden aparece PENDIENTE antes de cancelar (consulta a ms04)
+[03:18:23.181]   OK  POST /ordenes/{id}/cancelar responde 200/202 (fue 200); ms04 validó el estado en el broker vía ms05
+[03:18:23.192]   .. orden CANCELADA confirmada en intento 1
+[03:18:23.192]   OK  la orden queda en estado CANCELADA (estado final=CANCELADA)
+[03:18:23.194] Saldo después de cancelar: {'disponible': 30152.0, 'reservado': 0.0, 'total': 30152.0, 'moneda': 'USD', 'actualizadoEn': '2026-11-18T03:18:23.174106Z'}
+[03:18:23.194]   OK  ms06 liberó los fondos reservados (reservado 51.0 -> 0.0)
+[03:18:23.194] --- AUD-157 Notificaciones ---
+[03:18:23.205]   .. aviso ORDEN_CANCELADA con entrega visto en intento 1 (~1.5s)
+[03:18:23.205]   OK  ms08 despachó la notificación ORDEN_CANCELADA (historial del usuario)
+[03:18:23.205]   OK  la notificación salió por el canal preferido (EMAIL -> correo); entregas=[('correo', 'enviado')]
+[03:18:23.205]   OK  la entrega quedó en estado enviado/simulado (estados=['enviado'])
+[03:18:23.205]   texto del aviso: Acciones UD: Su orden de compra de AAPL se canceló a su solicitud. El saldo apartado que quedaba volvió a su saldo disponible.
+[03:18:23.205] === Fin en 0.6s · fallos=0 ===

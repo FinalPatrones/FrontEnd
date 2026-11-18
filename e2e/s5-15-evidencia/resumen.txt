@@ -1,0 +1,7 @@
+Corrida 1 | inicio 2026-11-18T03:18:21.208Z | duracion 1.3s | exit 0 | PASS | OK=12 FAIL=0
+Corrida 2 | inicio 2026-11-18T03:18:22.486Z | duracion 0.7s | exit 0 | PASS | OK=12 FAIL=0
+Corrida 3 | inicio 2026-11-18T03:18:23.225Z | duracion 2.2s | exit 0 | PASS | OK=12 FAIL=0
+Corrida 4 | inicio 2026-11-18T03:18:25.465Z | duracion 0.6s | exit 0 | PASS | OK=12 FAIL=0
+Corrida 5 | inicio 2026-11-18T03:18:26.098Z | duracion 0.6s | exit 0 | PASS | OK=12 FAIL=0
+-----
+TOTAL PASADAS: 5/5
