@@ -17,11 +17,11 @@ para forzar abierto/cerrado**: ms02 calcula el estado comparando la hora real UT
 horario + feriados + suspensiones almacenados. La única vía de "simular" sería crear un
 feriado/suspensión sobre NYSE/NASDAQ, lo que **publica `HorarioMercadoCambiado` y provoca
 efectos irreversibles en el entorno compartido** (notificaciones reales a terceros, órdenes
-de otros usuarios a *En Revisión*, entradas en la auditoría inmutable de ms09).
+de otros usuarios a _En Revisión_, entradas en la auditoría inmutable de ms09).
 
 Por la regla estricta "no alterar el entorno", **no se manipuló ningún horario de mercado**.
 Se aprovechó que **NYSE y NASDAQ estaban cerrados de forma natural** (fuera de 9:30–16:00 ET)
-para ejercitar el encolado de forma puramente funcional. La *liberación* por `MercadoAbierto`
+para ejercitar el encolado de forma puramente funcional. La _liberación_ por `MercadoAbierto`
 se verifica por diseño (campo `liberarEn` + mecanismo del planificador de ms02), no se fuerza.
 
 Todas las pruebas fueron **interacción funcional vía HTTP** contra el gateway (inf01) y los
@@ -37,14 +37,14 @@ Host: `acciones-ud-vps` (Ubuntu, kernel Azure). Usuario: `ubuntu`.
 
 **Estado de los servicios clave (inicio del ciclo, `docker ps`):**
 
-| Servicio | Contenedor | Estado | Puerto (loopback) |
-|---|---|---|---|
-| ms02 Mercados | `acciones-ud-ms02` (+ publicador, planificador ×2) | Up 2 días | 127.0.0.1:8102 |
-| ms04 Órdenes | `acciones-ud-ms04` | Up 2 días (UP) | 127.0.0.1:8104 |
-| ms05 Ejecución | `acciones-ud-ms05` (+ consumidor, trabajador) | Up 2 días | 127.0.0.1:8105 |
-| ms08 Notificaciones | `acciones-ud-ms08` | Up 3 días | 127.0.0.1:8108 |
-| inf02 RabbitMQ | `acciones-ud-inf02` | Up 4 días (healthy) | 127.0.0.1:5672 / 15672 |
-| db01 Postgres | `acciones-ud-db01` | Up 4 días (healthy) | 127.0.0.1:5432 |
+| Servicio            | Contenedor                                         | Estado              | Puerto (loopback)      |
+| ------------------- | -------------------------------------------------- | ------------------- | ---------------------- |
+| ms02 Mercados       | `acciones-ud-ms02` (+ publicador, planificador ×2) | Up 2 días           | 127.0.0.1:8102         |
+| ms04 Órdenes        | `acciones-ud-ms04`                                 | Up 2 días (UP)      | 127.0.0.1:8104         |
+| ms05 Ejecución      | `acciones-ud-ms05` (+ consumidor, trabajador)      | Up 2 días           | 127.0.0.1:8105         |
+| ms08 Notificaciones | `acciones-ud-ms08`                                 | Up 3 días           | 127.0.0.1:8108         |
+| inf02 RabbitMQ      | `acciones-ud-inf02`                                | Up 4 días (healthy) | 127.0.0.1:5672 / 15672 |
+| db01 Postgres       | `acciones-ud-db01`                                 | Up 4 días (healthy) | 127.0.0.1:5432         |
 
 **Estado de los servicios clave (cierre del ciclo):** todos `Up`, sin reinicios durante la prueba.
 
@@ -80,13 +80,13 @@ acciones-ud-ms02-publicador|Up 4 days
 
 ### AUD-163 — Encolado fuera de horario ✅
 
-| Verificación | Resultado |
-|---|---|
-| Pre-condición: mercado cerrado de forma natural (sin tocar config) | ✅ `NASDAQ cerrado` |
-| Sin `confirmarEncolado` → `409 CONFIRMAR_ENCOLADO` | ✅ 409 |
-| Con `confirmarEncolado=true` → orden creada `201` | ✅ 201 |
-| La orden queda `PENDIENTE` y `encolada=true` | ✅ estado=PENDIENTE, encolada=true |
-| `liberarEn` apunta a la próxima apertura (`2026-11-18T14:30:00Z`) | ✅ |
+| Verificación                                                       | Resultado                          |
+| ------------------------------------------------------------------ | ---------------------------------- |
+| Pre-condición: mercado cerrado de forma natural (sin tocar config) | ✅ `NASDAQ cerrado`                |
+| Sin `confirmarEncolado` → `409 CONFIRMAR_ENCOLADO`                 | ✅ 409                             |
+| Con `confirmarEncolado=true` → orden creada `201`                  | ✅ 201                             |
+| La orden queda `PENDIENTE` y `encolada=true`                       | ✅ estado=PENDIENTE, encolada=true |
+| `liberarEn` apunta a la próxima apertura (`2026-11-18T14:30:00Z`)  | ✅                                 |
 
 **Liberación por `MercadoAbierto`:** verificada por diseño. ms04 deja la orden encolada con
 `liberarEn` = próxima apertura calculada por ms02; cuando el planificador de ms02 (líder único
@@ -96,12 +96,12 @@ falsas sobre NYSE/NASDAQ reales.
 
 ### AUD-160 — Cancelación antes de la ejecución ✅
 
-| Verificación | Resultado |
-|---|---|
-| La orden aparece `PENDIENTE` antes de cancelar (`GET /ordenes/{id}`) | ✅ |
-| `POST /ordenes/{id}/cancelar` → `200`; ms04 consulta el estado en el broker vía ms05 | ✅ 200 |
-| Estado final `CANCELADA` (confirmado por polling) | ✅ |
-| ms06 libera los fondos reservados | ✅ reservado 51,00 → 0,00 USD |
+| Verificación                                                                         | Resultado                     |
+| ------------------------------------------------------------------------------------ | ----------------------------- |
+| La orden aparece `PENDIENTE` antes de cancelar (`GET /ordenes/{id}`)                 | ✅                            |
+| `POST /ordenes/{id}/cancelar` → `200`; ms04 consulta el estado en el broker vía ms05 | ✅ 200                        |
+| Estado final `CANCELADA` (confirmado por polling)                                    | ✅                            |
+| ms06 libera los fondos reservados                                                    | ✅ reservado 51,00 → 0,00 USD |
 
 El flujo ejercita la cadena real ms04 → ms05 (`/interno/ordenes/{id}/estado-externo` y
 `/interno/ordenes/{id}/cancelar`): ms04 valida contra el broker que la orden aún no se procesó
@@ -109,11 +109,11 @@ antes de cancelarla, y ms06 revierte la reserva de saldo.
 
 ### AUD-157 — Notificaciones ✅
 
-| Verificación | Resultado |
-|---|---|
-| ms08 despacha la notificación `ORDEN_CANCELADA` (historial del usuario) | ✅ |
-| Sale por el canal preferido (EMAIL → `correo`) | ✅ `entregas=[(correo, enviado)]` |
-| La entrega queda en estado `enviado` | ✅ |
+| Verificación                                                            | Resultado                         |
+| ----------------------------------------------------------------------- | --------------------------------- |
+| ms08 despacha la notificación `ORDEN_CANCELADA` (historial del usuario) | ✅                                |
+| Sale por el canal preferido (EMAIL → `correo`)                          | ✅ `entregas=[(correo, enviado)]` |
+| La entrega queda en estado `enviado`                                    | ✅                                |
 
 Texto despachado:
 `Acciones UD: Su orden de compra de AAPL se canceló a su solicitud. El saldo apartado que
@@ -160,13 +160,13 @@ Resumen: `e2e/s5-15-evidencia/resumen.txt`. Estado de contenedores al cierre:
 
 ## 6. Artefactos entregados
 
-| Archivo | Contenido |
-|---|---|
-| `e2e/s5-15-ordenes.py` | Runner E2E de los 3 escenarios (funcional, no intrusivo) |
-| `e2e/s5-15-runner.sh` | Orquestador de las 5 corridas consecutivas |
-| `e2e/s5-15-evidencia/corrida-{1..5}.log` | Log detallado de cada corrida |
-| `e2e/s5-15-evidencia/resumen.txt` | Resumen de las 5 corridas |
-| `e2e/s5-15-evidencia/docker-ps-cierre.txt` | Estado de ms02/04/05/08 al cierre |
+| Archivo                                    | Contenido                                                |
+| ------------------------------------------ | -------------------------------------------------------- |
+| `e2e/s5-15-ordenes.py`                     | Runner E2E de los 3 escenarios (funcional, no intrusivo) |
+| `e2e/s5-15-runner.sh`                      | Orquestador de las 5 corridas consecutivas               |
+| `e2e/s5-15-evidencia/corrida-{1..5}.log`   | Log detallado de cada corrida                            |
+| `e2e/s5-15-evidencia/resumen.txt`          | Resumen de las 5 corridas                                |
+| `e2e/s5-15-evidencia/docker-ps-cierre.txt` | Estado de ms02/04/05/08 al cierre                        |
 
 ---
 
