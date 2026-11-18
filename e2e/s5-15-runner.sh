@@ -14,7 +14,7 @@ for i in 1 2 3 4 5; do
   CODE=$?
   SEC1=$(date +%s.%N)
   DUR=$(awk -v a="$SEC0" -v b="$SEC1" 'BEGIN{printf "%.1f", b-a}')
-  if [ "$CODE" -eq 0 ]; then EST=PASS; PASADAS=$((PASADAS+1)); else EST=FAIL; fi
+  if [[ "$CODE" -eq 0 ]]; then EST=PASS; PASADAS=$((PASADAS+1)); else EST=FAIL; fi
   OKS=$(grep -c "  OK  " "$LOG")
   FLS=$(grep -c " FAIL " "$LOG")
   printf 'Corrida %s | inicio %s | duracion %ss | exit %s | %s | OK=%s FAIL=%s\n' \

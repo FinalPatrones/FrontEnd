@@ -38,8 +38,10 @@ from datetime import datetime, timezone
 
 MS01 = "http://127.0.0.1:8101"
 MS06 = "http://127.0.0.1:8106"
-GW = "https://localhost"
-HOST = "accionesud.online"
+# Gateway por su hostname real: dentro de la VPS resuelve al loopback (172.195.105.49) y el
+# certificado Let's Encrypt (CN=accionesud.online) valida, así que la verificación TLS queda
+# activada (cert + hostname). No se usa https://localhost para no tener que desactivarla.
+GW = "https://accionesud.online"
 
 CORREO = os.environ.get("CORREO", "wecokaf331@micropaste.com")
 CONTRASENA = os.environ.get("CONTRASENA", "Contrase\u00f1a123")
@@ -47,9 +49,8 @@ TICKER = os.environ.get("TICKER", "AAPL")
 POLL_INTENTOS = int(os.environ.get("POLL_INTENTOS", "40"))
 POLL_ESPERA_S = float(os.environ.get("POLL_ESPERA_S", "1.5"))
 
+# Contexto TLS por defecto: verifica el certificado del servidor y el hostname.
 _ctx = ssl.create_default_context()
-_ctx.check_hostname = False
-_ctx.verify_mode = ssl.CERT_NONE
 
 fallos: list[str] = []
 
@@ -74,8 +75,6 @@ def verificar(cond: bool, msg: str) -> bool:
 def pedir(method: str, base: str, path: str, tok: str | None = None,
           body: dict | None = None, idem: str | None = None) -> tuple[int, str]:
     headers = {"Content-Type": "application/json"}
-    if base == GW:
-        headers["Host"] = HOST
     if tok:
         headers["Authorization"] = "Bearer " + tok
     if idem:
