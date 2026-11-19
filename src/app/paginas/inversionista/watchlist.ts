@@ -7,6 +7,7 @@ import { catchError, of } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
+import { OpcionAccion, SelectorAccion } from '../../compartido/formulario';
 import { errorAlertas } from '../../core/alertas';
 import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { Cotizaciones } from '../../core/cotizaciones';
@@ -20,7 +21,7 @@ import { ItemWatchlist, WatchlistApi } from '../../core/watchlist';
  */
 @Component({
   selector: 'aud-watchlist',
-  imports: [Dinero, Fecha, FormsModule, Revelar, RouterLink, TranslocoPipe],
+  imports: [Dinero, Fecha, FormsModule, Revelar, RouterLink, SelectorAccion, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -45,22 +46,18 @@ import { ItemWatchlist, WatchlistApi } from '../../core/watchlist';
     } @else {
       <section class="tarjeta" audRevelar>
         <form class="agregar" (ngSubmit)="agregar()">
-          <label for="wl-ticker">{{ 'watchlist.agregar' | transloco }}</label>
-          <input
+          <label class="etiqueta-agregar" for="wl-ticker">{{
+            'watchlist.agregar' | transloco
+          }}</label>
+          <aud-selector-accion
+            class="selector"
             id="wl-ticker"
-            name="ticker"
-            list="wl-catalogo"
-            autocomplete="off"
-            maxlength="10"
+            [opciones]="opcionesCatalogo()"
             [placeholder]="'watchlist.placeholder' | transloco"
-            [ngModel]="nuevo()"
-            (ngModelChange)="nuevo.set($event)"
+            [sinResultados]="'watchlist.sinResultados' | transloco"
+            [valor]="nuevo()"
+            (valorChange)="nuevo.set($event)"
           />
-          <datalist id="wl-catalogo">
-            @for (a of catalogo(); track a.ticker) {
-              <option [value]="a.ticker">{{ a.empresa }}</option>
-            }
-          </datalist>
           <button
             class="boton boton--primario"
             type="submit"
@@ -83,7 +80,21 @@ import { ItemWatchlist, WatchlistApi } from '../../core/watchlist';
             </button>
           </div>
         } @else if (items().length === 0) {
-          <p class="texto-suave vacio">{{ 'watchlist.vacio' | transloco }}</p>
+          <div class="vacio">
+            <svg class="vacio-icono" viewBox="0 0 48 48" aria-hidden="true">
+              <path
+                d="M24 6l5.3 11 12 1.6-8.8 8.3 2.2 11.9L24 33l-10.7 5.8 2.2-11.9-8.8-8.3 12-1.6z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <p>{{ 'watchlist.vacio' | transloco }}</p>
+            <button class="boton boton--primario" type="button" (click)="enfocarSelector()">
+              {{ 'watchlist.agregarAccion' | transloco }}
+            </button>
+          </div>
         } @else {
           <div class="tabla-contenedor">
             <table class="tabla">
@@ -165,15 +176,21 @@ import { ItemWatchlist, WatchlistApi } from '../../core/watchlist';
       margin: 4px 0 0;
     }
     .agregar {
-      display: flex;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: auto minmax(220px, 420px) auto;
+      gap: 10px;
       align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-default);
     }
-    .agregar input {
-      max-width: 180px;
-      text-transform: uppercase;
+    .etiqueta-agregar {
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      .agregar {
+        grid-template-columns: 1fr;
+      }
     }
     .ticker {
       font-weight: 800;
@@ -195,8 +212,21 @@ import { ItemWatchlist, WatchlistApi } from '../../core/watchlist';
       flex-wrap: wrap;
     }
     .vacio {
-      padding: 24px 0;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      padding: 40px 16px;
       text-align: center;
+    }
+    .vacio p {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .vacio-icono {
+      width: 52px;
+      height: 52px;
+      color: var(--primario);
+      filter: drop-shadow(0 0 12px var(--glow-green));
     }
     .muro {
       display: grid;
@@ -234,6 +264,13 @@ export class WatchlistPagina implements OnInit {
       .pipe(catchError(() => of<readonly Accion[]>([]))),
     { initialValue: [] as readonly Accion[] },
   );
+  /** Catálogo sin las acciones que ya están en la watchlist, con su precio si se conoce. */
+  protected readonly opcionesCatalogo = computed<OpcionAccion[]>(() => {
+    const propias = new Set(this.items().map((i) => i.ticker));
+    return this.catalogo()
+      .filter((a) => !propias.has(a.ticker))
+      .map((a) => ({ ticker: a.ticker, empresa: a.empresa }));
+  });
   private readonly empresas = computed(
     () => new Map(this.catalogo().map((a) => [a.ticker.toUpperCase(), a.empresa])),
   );
@@ -311,6 +348,10 @@ export class WatchlistPagina implements OnInit {
         this.mostrarError(e);
       },
     });
+  }
+
+  protected enfocarSelector(): void {
+    document.getElementById('wl-ticker')?.focus();
   }
 
   private seguir(tickers: string[]): void {

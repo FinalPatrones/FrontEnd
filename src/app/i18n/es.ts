@@ -46,6 +46,7 @@ export const ES = {
   },
   rol: {
     premium: 'Premium',
+    plegarMenu: 'Contraer el menú',
     restringida: 'Su cuenta tiene operaciones restringidas: puede consultar, pero no operar.',
     masInformacion: 'Más información',
     navPrincipal: 'Navegación principal',
@@ -285,7 +286,8 @@ export const ES = {
     fase: {
       pendiente: {
         titulo: 'Creando su cuenta en el bróker…',
-        detalle: 'Enviamos sus datos al custodio (Alpaca). Suele tardar unos segundos.',
+        detalle:
+          'Sus datos fueron enviados al custodio (Alpaca). El proceso suele tardar unos segundos.',
       },
       'en-proceso': {
         titulo: 'El bróker está revisando sus datos',
@@ -407,7 +409,7 @@ export const ES = {
     reintentar: 'Reintentar',
     consultandoNuevo: 'Consultando de nuevo…',
     enProceso:
-      'El proceso continúa. Puede ingresar a la plataforma mientras tanto; le avisaremos por correo.',
+      'El proceso continúa. Puede ingresar a la plataforma mientras tanto; se le notificará por correo.',
     consultarNuevo: 'Consultar de nuevo',
     estadoBroker: 'Estado informado por el bróker: {{ estado }}',
     irInicio: 'Ir al inicio',
@@ -564,7 +566,7 @@ export const ES = {
     restringida: {
       titulo: 'Su cuenta tiene operaciones restringidas',
       mensaje:
-        'Puede consultar su portafolio y sus órdenes, pero no operar mientras cumplimiento revisa su actividad. Le enviamos un correo con el motivo y el plazo; cuando un administrador levante la restricción también le avisaremos por correo.',
+        'Puede consultar su portafolio y sus órdenes, pero no operar mientras cumplimiento revisa su actividad. Le enviamos un correo con el motivo y el plazo; cuando un administrador levante la restricción también se le notificará por correo.',
     },
     noEncontrada: {
       titulo: 'No encontramos esta página',
@@ -680,7 +682,7 @@ export const ES = {
       'El problema no está en sus datos: nuestro equipo lo está revisando y le avisaremos cuando la cuenta quede abierta.',
     motivo: 'Motivo del custodio:',
     enviado:
-      'Guardamos sus datos y volvimos a pedir la cuenta. Le avisaremos por correo cuando el custodio responda.',
+      'Sus datos se guardaron y la cuenta se solicitó nuevamente. Se le notificará por correo cuando el custodio responda.',
     soloLectura:
       'Su cuenta en el custodio ya está abierta: para cambiar estos datos comuníquese con soporte.',
     documentoAyuda: 'Déjelo vacío si su número de documento no cambia.',
@@ -765,9 +767,9 @@ export const ES = {
     vistaPrevia: 'Vista previa de la foto',
     ayuda: 'PNG, JPG o WebP. Se recorta en círculo y se guarda sin metadatos.',
     guardada: 'Foto actualizada.',
-    quitada: 'Volviste a tu ícono de color.',
+    quitada: 'Se restableció su ícono de color.',
     err: {
-      formato: 'Usa una imagen PNG, JPG o WebP.',
+      formato: 'Utilice una imagen PNG, JPG o WebP.',
       grande: 'La imagen es demasiado grande; prueba con otra.',
       ilegible: 'No se pudo leer la imagen.',
       limite: 'Cambiaste la foto muchas veces; intenta en una hora.',
@@ -803,10 +805,14 @@ export const ES = {
     sectores: 'Sectores (al menos uno)',
     guardarIntereses: 'Guardar intereses',
     cargando: 'Cargando su perfil…',
-    nivelGuardado: 'Guardamos su nivel de experiencia.',
-    interesesGuardados: 'Guardamos sus intereses.',
+    nivelGuardado: 'Su nivel de experiencia fue guardado.',
+    interesesGuardados: 'Sus intereses fueron guardados.',
   },
   inicio: {
+    miPortafolio: 'Mi portafolio',
+    miWatchlist: 'Mi watchlist',
+    verTodo: 'Ver todo',
+    portafolioVacio: 'Aún no dispone de posiciones abiertas.',
     hola: 'Bienvenido, {{ nombre }}',
     tusSectores: 'Sus sectores de interés',
     destacados: 'Sectores destacados',
@@ -973,8 +979,6 @@ export const ES = {
     pyg: 'Ganancia/pérdida no realizada',
     saldo: 'Saldo disponible',
     reservado: 'Reservado: {{ monto }}',
-    vacio: 'Aún no dispone de acciones.',
-    primeraCompra: 'Realizar su primera compra',
     activo: 'Activo',
     cantidad: 'Cantidad',
     costoPromedio: 'Costo promedio',
@@ -984,10 +988,29 @@ export const ES = {
     enVenta: '{{ n }} en órdenes de venta',
     desactualizado: 'Precio desactualizado',
     vender: 'Vender',
+    vacioTitulo: 'Su portafolio está vacío',
+    vacio:
+      'Aún no dispone de acciones. Cuando realice una compra, aquí verá su posición, el precio de compra y su rendimiento.',
+    primeraCompra: 'Realizar la primera compra',
+    precioCompra: 'Precio de compra',
+    promedio: 'promedio',
+    variacion: 'Variación',
+    desglose: 'Desglose',
+    ocultarDesglose: 'Ocultar',
+    cargandoCompras: 'Cargando las compras…',
+    errorCompras: 'No fue posible consultar las compras de esta posición.',
+    sinCompras: 'No se encontraron compras registradas para esta posición.',
+    fechaCompra: 'Fecha de compra',
+    desgloseAyuda:
+      'Compras de esta acción. El precio de compra de la posición es el promedio ponderado: {{ promedio }}.',
     stopLoss: 'Poner Stop Loss',
     takeProfit: 'Poner Take Profit',
   },
   fondos: {
+    movimientosAyuda:
+      'Depósitos, retiros, compras y ventas, del más reciente al más antiguo. Seleccione una fila para ver el desglose de la comisión.',
+    nMovimientos: '{{ n }} movimientos',
+    verDesglose: 'Desglose',
     titulo: 'Fondos',
     subtitulo: 'Saldo, depósitos, retiros y movimientos',
     verPortafolio: 'Portafolio',
@@ -998,7 +1021,7 @@ export const ES = {
     retirar: 'Retirar',
     monto: 'Monto (USD)',
     pedirCodigo: 'Enviar código de verificación',
-    codigoEnviado: 'Enviamos un código a {{ destino }}. Es válido únicamente para este monto.',
+    codigoEnviado: 'Se envió un código a {{ destino }}. Es válido únicamente para este monto.',
     sinCodigo: 'Esta cuenta de prueba no necesita código: confirme la operación.',
     codigo: 'Código de 6 dígitos',
     cancelar: 'Cancelar',
@@ -1009,7 +1032,7 @@ export const ES = {
     errorGenerico: 'No fue posible completar la operación. Inténtelo nuevamente.',
     errorCarga: 'No se pudo cargar el saldo.',
     limites:
-      'El custodio (Alpaca) acepta hasta USD 50.000 y una operación por día hábil en cada sentido. Si rechaza una transferencia, la revertimos y le avisamos.',
+      'El custodio (Alpaca) acepta hasta USD 50.000 y una operación por día hábil en cada sentido. Si rechaza una transferencia, esta se revierte y se le notifica.',
     nota: 'Por seguridad cada depósito o retiro pide un código de un solo uso (sandbox de Alpaca: banco simulado).',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aún no hay movimientos.',
@@ -1033,7 +1056,7 @@ export const ES = {
   },
   pyg: {
     titulo: 'Ganancias y pérdidas',
-    subtitulo: 'Resultado de tus ventas en el periodo y de tus posiciones abiertas',
+    subtitulo: 'Resultado de sus ventas en el periodo y de sus posiciones abiertas',
     verPortafolio: 'Portafolio',
     desde: 'Desde',
     hasta: 'Hasta',
@@ -1201,7 +1224,18 @@ export const ES = {
     okVisualizacion: 'Se guardó la configuración de visualización de su portafolio.',
   },
   operar: {
-    crearAlerta: 'Avisarme de un precio de {{ ticker }}',
+    buscarAccion: 'Buscar por símbolo o empresa',
+    ayudaTipo: {
+      market:
+        'Orden a mercado: se ejecuta de inmediato al mejor precio disponible. El precio final puede variar ligeramente frente a la cotización mostrada.',
+      limit:
+        'Orden límite: fija el precio máximo que está dispuesto a pagar (compra) o el mínimo que acepta recibir (venta). Solo se ejecuta a ese precio o a uno mejor.',
+      stopLoss:
+        'Stop loss: vende automáticamente si el precio cae hasta el nivel indicado, para limitar la pérdida de una posición que ya posee.',
+      takeProfit:
+        'Take profit: vende automáticamente cuando el precio sube hasta el nivel indicado, para asegurar la ganancia de una posición que ya posee.',
+    },
+    crearAlerta: 'Crear una alerta de precio para {{ ticker }}',
     capacidad: {
       compra: 'Puede comprar hasta {{ n }} acciones de {{ ticker }}',
       compraDetalle:
@@ -1351,7 +1385,7 @@ export const ES = {
     cerrarPanel: 'Cerrar la alerta de precio',
     titulo: 'Alertas de precio',
     subtitulo:
-      'Le avisamos cuando una acción llegue al precio que le interesa. Solo avisan: no compran ni venden por usted.',
+      'Reciba un aviso cuando una acción alcance el precio de su interés. Las alertas solo notifican: no compran ni venden por usted.',
     nueva: 'Nueva alerta',
     accion: 'Acción',
     tickerAyuda: 'Ticker, p. ej. AAPL',
@@ -1412,8 +1446,8 @@ export const ES = {
     },
   },
   accion: {
-    enWatchlist: '★ En watchlist',
-    watchlist: '☆ Watchlist',
+    enWatchlist: 'En su watchlist',
+    watchlist: 'Agregar a la watchlist',
     crearAlerta: 'Crear alerta',
     vender: 'Vender',
     comprar: 'Comprar',
@@ -1528,7 +1562,7 @@ export const ES = {
     titulo: 'Nuevo usuario interno',
     volver: '← Volver a usuarios',
     creado:
-      'Creamos a {{ nombre }} ({{ correo }}). Para entrar, debe definir su contraseña en "¿Olvidó su contraseña?" con ese correo.',
+      'Se creó la cuenta de {{ nombre }} ({{ correo }}). Para entrar, debe definir su contraseña en "¿Olvidó su contraseña?" con ese correo.',
     nombre: 'Nombre',
     apellido: 'Apellido',
     correo: 'Correo',
@@ -1546,6 +1580,8 @@ export const ES = {
     crear: 'Crear usuario',
   },
   usuarios: {
+    quitarInversionista:
+      'Dejará de ver la interfaz de inversionista. Su portafolio y su cuenta en el custodio se conservan; el rol solo puede volver a asignarse mientras no se guarde el cambio.',
     subtitulo: 'Cuentas de la plataforma, sus roles, su estado y la verificación en dos pasos.',
     alta: 'Alta',
     roles: 'Roles',
@@ -1633,13 +1669,14 @@ export const ES = {
       MANUAL: 'Manual',
       AUTOMATICA: 'Automática (regla de anomalías)',
     },
-    vencidaAyuda: 'El plazo de la restricción ya se cumplió. Sigue vigente hasta que la levante.',
+    vencidaAyuda:
+      'El plazo de la restricción ya se cumplió. Permanece vigente hasta que se levante.',
     sinRestriccionMs09:
       'Auditoría no tiene registrada esta restricción (se aplicó cambiando el estado). Puede levantarla igual.',
     restriccionEnviada:
       'Restringimos a {{ nombre }}. Su estado cambia en unos segundos, cuando identidad aplique el evento, y le enviamos un correo con el motivo.',
     levantamientoEnviado:
-      'Levantamos la restricción de {{ nombre }}. Vuelve a operar en unos segundos y le avisamos por correo.',
+      'Se levantó la restricción de {{ nombre }}. Podrá operar nuevamente en unos segundos y se le notificará por correo.',
     errYaRestringido: 'El usuario ya tiene una restricción vigente.',
     errSinPermisoRestriccion:
       'Solo el administrador o el oficial de cumplimiento pueden gestionar restricciones.',
@@ -1720,7 +1757,7 @@ export const ES = {
     },
     cargando: 'Cargando el registro…',
     vacio: 'Aún no hay eventos registrados.',
-    nota: 'Del más reciente al más antiguo. Abre una orden para ver su trazabilidad completa.',
+    nota: 'Del más reciente al más antiguo. Abra una orden para consultar su trazabilidad completa.',
     enmascarado:
       'Ves la auditoría como administrador: los datos personales (nombres, correo, teléfono, documento, dirección) aparecen como ***.',
     filtros: {
@@ -1758,7 +1795,7 @@ export const ES = {
       sinPermiso:
         'Solo el oficial de cumplimiento o el administrador pueden consultar la auditoría.',
       noDisponible: 'El registro de auditoría no está disponible en este momento.',
-      filtros: 'Revisa los filtros marcados:',
+      filtros: 'Revise los filtros marcados:',
       general: 'No se pudo consultar el registro de auditoría.',
     },
   },
@@ -1858,10 +1895,10 @@ export const ES = {
     },
     error: {
       sinPermiso: 'Solo el oficial de cumplimiento o el administrador pueden ver las alertas.',
-      filtros: 'Revisa los filtros: el usuario debe ser un UUID.',
+      filtros: 'Revise los filtros: el usuario debe ser un UUID.',
       general: 'No se pudieron cargar las alertas.',
       soloOficial: 'Solo el oficial de cumplimiento puede investigar una anomalía.',
-      datos: 'Revisa el estado y las notas (hasta 2000 caracteres).',
+      datos: 'Revise el estado y las notas (hasta 2000 caracteres).',
     },
   },
   reglas: {
@@ -1894,7 +1931,7 @@ export const ES = {
   tuberia: {
     titulo: 'Tubería de logs y alarmas técnicas',
     subtitulo:
-      'ms14 lee los logs diarios de cada servicio, los normaliza y detecta problemas técnicos. Revisa la última ejecución o procesa de nuevo un día.',
+      'ms14 lee los logs diarios de cada servicio, los normaliza y detecta problemas técnicos. Consulte la última ejecución o procese nuevamente un día.',
     dia: 'Día',
     reprocesar: 'Procesar día',
     procesando: 'Procesando…',
@@ -1975,16 +2012,18 @@ export const ES = {
     },
   },
   watchlist: {
+    agregarAccion: 'Agregar una acción',
+    sinResultados: 'Ninguna acción del catálogo coincide con la búsqueda.',
     titulo: 'Watchlist',
     subtitulo:
-      'Las acciones que sigues, con su precio en vivo. Desde aquí puedes operar o crear una alerta.',
+      'Las acciones que usted sigue, con su precio en vivo. Desde aquí puede operar o crear una alerta.',
     cupo: '{{n}} de {{maximo}}',
     agregar: 'Agregar acción',
     placeholder: 'Ticker, p. ej. AAPL',
     boton: 'Agregar',
-    cargando: 'Cargando tu watchlist…',
-    errorCarga: 'No se pudo cargar tu watchlist.',
-    vacio: 'Tu watchlist está vacía. Agrega una acción para seguir su precio.',
+    cargando: 'Cargando su watchlist…',
+    errorCarga: 'No fue posible cargar su watchlist.',
+    vacio: 'No tiene acciones fijadas en su watchlist.',
     accion: 'Acción',
     precio: 'Precio',
     variacion: 'Variación del día',
@@ -1995,10 +2034,10 @@ export const ES = {
     quitarAria: 'Quitar {{ticker}} de la watchlist',
     premiumTitulo: 'La watchlist es parte del plan Premium',
     premiumTexto:
-      'Con Premium sigues tus acciones favoritas en un solo lugar y recibes alertas de precio.',
+      'Con Premium puede seguir sus acciones favoritas en un solo lugar y recibir alertas de precio.',
     errores: {
       limite_watchlist:
-        'Llegaste al máximo de acciones en tu watchlist: quita una antes de agregar otra.',
+        'Alcanzó el máximo de acciones en su watchlist: retire una antes de agregar otra.',
       ticker_no_encontrado: 'Esa acción no está en el catálogo de mercados.',
       ticker_no_habilitado: 'Esa acción está deshabilitada para operar.',
       datos_invalidos: 'El ticker no es válido: usa letras (p. ej. AAPL o BRK.B).',
@@ -2013,13 +2052,13 @@ export const ES = {
     volver: 'Volver a Órdenes',
     cargando: 'Cargando las órdenes en revisión…',
     errorCarga: 'No se pudieron cargar las órdenes en revisión.',
-    vacio: 'No tienes órdenes en revisión.',
+    vacio: 'No tiene órdenes en revisión.',
     lado: { COMPRA: 'Compra', VENTA: 'Venta' },
     apartado: 'Apartado:',
     vence: 'Vence:',
     reconfirmar: 'Reconfirmar',
     cancelar: 'Cancelar orden',
-    okReconfirmada: '{{ticker}}: reconfirmada. Vuelve a la cola con el horario nuevo.',
+    okReconfirmada: '{{ticker}}: reconfirmada. Regresa a la cola con el nuevo horario.',
     okCancelada: '{{ticker}}: cancelada. Se devolvió lo apartado.',
     errorAccion: 'No se pudo completar la operación.',
     enlace: 'Órdenes en revisión',
@@ -2101,14 +2140,47 @@ export const ES = {
     okRestriccion: 'Restricción creada.',
     okRetirar: 'Restricción retirada.',
   },
+  chatFlotante: {
+    sinComisionista:
+      'Aún no tiene un comisionista asignado. Puede elegir uno certificado y conversar con él desde aquí.',
+    elegirComisionista: 'Elegir comisionista',
+    abrir: 'Abrir el chat',
+    titulo: 'Chat de asesoría',
+    suComisionista: 'Su comisionista',
+    verDetalle: 'Ver detalle',
+    cliente: 'Cliente',
+    verFicha: 'Ver ficha',
+    volver: 'Volver a la lista de conversaciones',
+    conversaciones: 'Conversaciones con clientes',
+    pendientes: '{{ n }} mensaje(s) sin leer',
+    mensajesNuevos: '{{ n }} mensaje(s) sin leer',
+    alDia: 'Sin mensajes pendientes',
+    sinClientes: 'Aún no tiene clientes asociados.',
+    irComisionista: 'Ir a la interfaz de comisionista',
+    irInversionista: 'Ir a la interfaz de inversionista',
+  },
   asesoria: {
+    paraUsted: 'Para usted',
+    paraCliente: 'Para el cliente',
+    clienteRecibe: 'recibe por la venta',
+    clienteInvierte: 'invierte en la compra',
+    repartoNota:
+      'Reparto calculado con la comisión del 2 % (40 % para el comisionista y 60 % para Acciones UD) sobre el valor ejecutado. Los valores con ≈ son estimados porque la orden aún no se ha ejecutado.',
+    verGrafico: 'Ver gráfico',
+    precioActual: 'Precio actual',
+    promedio1M: 'Promedio 1M',
+    graficoDe: 'Histórico de {{ticker}}',
+    graficoAyuda:
+      'Línea con el promedio del periodo o velas japonesas; puede cambiar el tipo y el rango.',
+    buscarAccion: 'Buscar por símbolo o empresa',
+    sinResultados: 'Ninguna acción del catálogo coincide con la búsqueda.',
     miComisionista: 'Mi comisionista',
     subtituloElegir:
       'Elija un comisionista certificado viendo su perfil y autorícele un monto de libre manejo.',
     subtituloAsociado:
       'Su comisionista opera dentro del monto autorizado; lo que lo exceda llega como plan para que usted lo apruebe.',
     cargando: 'Cargando…',
-    sinComisionistas: 'No hay comisionistas disponibles por ahora.',
+    sinComisionistas: 'No hay comisionistas disponibles en este momento.',
     sinTitular: 'Comisionista certificado',
     estilos: { CONSERVADOR: 'Conservador', MODERADO: 'Moderado', AGRESIVO: 'Agresivo' },
     anios: '{{n}} años de experiencia',
@@ -2199,9 +2271,9 @@ export const ES = {
       PLAN_RETIRADO: 'Plan retirado',
       PLAN_EXPIRADO: 'Plan expirado',
     },
-    sinBitacora: 'Sin movimientos todavía.',
+    sinBitacora: 'Aún no hay movimientos registrados.',
     chat: 'Chat con su comisionista',
-    chatVacio: 'Aún no hay mensajes. Escriba el primero.',
+    chatVacio: 'Aún no hay mensajes en esta conversación.',
     escribir: 'Escriba un mensaje…',
     enviar: 'Enviar',
     cartera: 'Mis clientes',
@@ -2213,7 +2285,7 @@ export const ES = {
     planesPendientes: '{{n}} plan(es) pendiente(s)',
     mensajesNuevos: '{{n}} mensaje(s) nuevo(s)',
     abrir: 'Abrir',
-    sinClientes: 'Todavía no tiene clientes.',
+    sinClientes: 'Aún no tiene clientes asociados.',
     nuevaOrden: 'Nueva orden para este cliente',
     nuevaOrdenAyuda:
       'Si la compra cabe en el monto disponible (o es una venta) se firma y se envía; si no, queda como plan para que el cliente la apruebe.',

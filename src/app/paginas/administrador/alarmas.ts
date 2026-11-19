@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { SelectorFecha } from '../../compartido/formulario';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
 import {
@@ -30,7 +31,7 @@ export function ayer(hoy: Date = new Date()): string {
  */
 @Component({
   selector: 'aud-alarmas-tecnicas',
-  imports: [Fecha, FormsModule, Revelar, TranslocoPipe],
+  imports: [Fecha, FormsModule, Revelar, SelectorFecha, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -39,10 +40,10 @@ export function ayer(hoy: Date = new Date()): string {
         <p class="texto-suave">{{ 'tuberia.subtitulo' | transloco }}</p>
       </div>
       <form class="reproceso" (ngSubmit)="ejecutar()">
-        <label>
-          <span>{{ 'tuberia.dia' | transloco }}</span>
-          <input type="date" name="fecha" required [(ngModel)]="fecha" />
-        </label>
+        <div class="campo-fecha">
+          <span id="tub-dia">{{ 'tuberia.dia' | transloco }}</span>
+          <aud-fecha [(valor)]="fecha" [borrable]="false" descritoPor="tub-dia" />
+        </div>
         <button class="boton boton--primario" type="submit" [disabled]="ejecutando() || !fecha">
           {{ (ejecutando() ? 'tuberia.procesando' : 'tuberia.reprocesar') | transloco }}
         </button>
@@ -304,10 +305,12 @@ export function ayer(hoy: Date = new Date()): string {
       align-items: flex-end;
       flex-wrap: wrap;
     }
-    .reproceso label {
+    .reproceso label,
+    .reproceso .campo-fecha {
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 200px;
       font-size: 0.85rem;
     }
     .cifras {

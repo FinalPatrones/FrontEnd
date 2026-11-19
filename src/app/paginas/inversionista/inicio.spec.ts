@@ -58,9 +58,65 @@ describe('InicioInversionista (UI-INV-01)', () => {
     fixture = TestBed.createComponent(InicioInversionista);
   });
 
+  /** Resumen del portafolio (ms06) y de la watchlist (ms07) que pide el inicio. */
+  const PORTAFOLIO = {
+    posiciones: [
+      {
+        ticker: 'AAPL',
+        mercadoCodigo: 'NASDAQ',
+        cantidad: 3,
+        cantidadReservada: 0,
+        costoPromedio: 180,
+        costo: 540,
+        precioActual: 198,
+        valorActual: 594,
+        pyg: 54,
+        pygPct: 10,
+        precioDesactualizado: false,
+      },
+    ],
+    valorActual: 594,
+    costo: 540,
+    pygNoRealizada: 54,
+    pygPct: 10,
+    saldo: { disponible: 1000, reservado: 0, total: 1000, moneda: 'USD', actualizadoEn: '' },
+    patrimonio: 1594,
+  };
+
+  function resumen(watchlist: object | 403 = { acciones: [], maximo: 50 }) {
+    backend.match('/api/portafolio').forEach((r) => r.flush(PORTAFOLIO));
+    backend
+      .match('/api/watchlist')
+      .forEach((r) =>
+        watchlist === 403
+          ? r.flush({ error: 'premium_requerido' }, { status: 403, statusText: 'Forbidden' })
+          : r.flush(watchlist),
+      );
+  }
+
   afterEach(() => {
+    resumen();
     fixture.destroy();
+    backend.match(() => true).forEach((r) => r.cancelled || r.flush([]));
     backend.verify();
+  });
+
+  it('muestra el resumen del portafolio y la watchlist vacía con su acceso', async () => {
+    resumen();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(texto()).toContain('Mi portafolio');
+    expect(texto()).toContain('AAPL');
+    expect(texto()).toContain('10,00 %');
+    expect(texto()).toContain('Mi watchlist');
+    expect(texto()).toContain('No tiene acciones fijadas en su watchlist');
+  });
+
+  it('sin Premium, la watchlist del inicio invita a conocerlo', async () => {
+    resumen(403);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(texto()).toContain('Con Premium puede seguir sus acciones favoritas');
   });
 
   const texto = () => fixture.nativeElement.textContent as string;

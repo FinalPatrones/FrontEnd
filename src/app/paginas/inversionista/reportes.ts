@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { SelectorFecha } from '../../compartido/formulario';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
@@ -29,21 +30,33 @@ function dia(fecha: Date): string {
  */
 @Component({
   selector: 'aud-reportes',
-  imports: [Dinero, Fecha, FocoLuz, FormsModule, Revelar, TranslocoPipe],
+  imports: [Dinero, Fecha, FocoLuz, FormsModule, Revelar, SelectorFecha, TranslocoPipe],
   template: `
     <span class="etiqueta">UI-INV-21</span>
     <h1>{{ 'reportes.titulo' | transloco }}</h1>
     <p class="texto-suave">{{ 'reportes.subtitulo' | transloco }}</p>
 
     <section class="tarjeta filtros" audRevelar>
-      <label class="campo">
-        <span class="etiqueta">{{ 'reportes.desde' | transloco }}</span>
-        <input name="desde" type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'reportes.hasta' | transloco }}</span>
-        <input name="hasta" type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
-      </label>
+      <div class="campo">
+        <span class="etiqueta" id="rep-desde">{{ 'reportes.desde' | transloco }}</span>
+        <aud-fecha
+          [valor]="desde()"
+          (valorChange)="desde.set($event)"
+          [max]="hasta() || null"
+          [borrable]="false"
+          descritoPor="rep-desde"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="rep-hasta">{{ 'reportes.hasta' | transloco }}</span>
+        <aud-fecha
+          [valor]="hasta()"
+          (valorChange)="hasta.set($event)"
+          [min]="desde() || null"
+          [borrable]="false"
+          descritoPor="rep-hasta"
+        />
+      </div>
       <button class="boton" type="button" (click)="consultar()">
         {{ 'reportes.consultar' | transloco }}
       </button>
@@ -189,6 +202,7 @@ function dia(fecha: Date): string {
       flex-wrap: wrap;
     }
     .campo {
+      min-width: 190px;
       display: grid;
       gap: 6px;
     }

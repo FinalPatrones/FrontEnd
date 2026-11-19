@@ -242,7 +242,7 @@ export class Mfa implements OnInit, OnDestroy {
     this.autenticacion.verificarCodigo(this.codigo()).subscribe({
       next: (usuario) => {
         // enviando sigue en true: el formulario no se rehabilita mientras se navega.
-        const ruta = rutaTrasIniciar(usuario.rol, this.destino());
+        const ruta = rutaTrasIniciar(usuario.rol, this.destino(), usuario.roles);
         this.router.navigateByUrl(ruta).catch(() => this.cargarCompleta(ruta));
       },
       error: (e: unknown) => {

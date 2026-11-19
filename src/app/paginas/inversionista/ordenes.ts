@@ -1,12 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
+import { OpcionSelector, Selector, SelectorFecha } from '../../compartido/formulario';
 import { ESTADOS_ORDEN, InsigniaEstadoOrden } from '../../compartido/insignia-estado-orden';
 import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { EstadoOrden } from '../../core/modelos';
@@ -63,7 +64,7 @@ const TAMANO_PAGINA = 20;
 const TIPOS: TipoOrdenRegistrada[] = ['MARKET', 'LIMIT', 'STOP_LOSS', 'TAKE_PROFIT'];
 const LADOS: Lado[] = ['COMPRA', 'VENTA'];
 
-/** Fecha de un `<input type="date">` al instante ISO que espera ms04. */
+/** Fecha AAAA-MM-DD del selector al instante ISO que espera ms04. */
 function aInstante(fecha: string, finDelDia: boolean): string | null {
   if (!fecha) {
     return null;
@@ -75,7 +76,17 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
 
 @Component({
   selector: 'aud-ordenes',
-  imports: [DatePipe, Dinero, FormsModule, InsigniaEstadoOrden, Revelar, RouterLink, TranslocoPipe],
+  imports: [
+    DatePipe,
+    Dinero,
+    FormsModule,
+    InsigniaEstadoOrden,
+    Revelar,
+    RouterLink,
+    Selector,
+    SelectorFecha,
+    TranslocoPipe,
+  ],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -86,50 +97,60 @@ function aInstante(fecha: string, finDelDia: boolean): string | null {
     </div>
 
     <section class="tarjeta filtros" audRevelar>
-      <label class="campo">
-        <span class="etiqueta">{{ 'ordenes.estado' | transloco }}</span>
-        <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
-          <option value="">{{ 'ordenes.todos' | transloco }}</option>
-          @for (e of estados; track e) {
-            <option [value]="e">{{ 'estadoOrden.' + e + '.texto' | transloco }}</option>
-          }
-        </select>
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'ordenes.activo' | transloco }}</span>
-        <select [ngModel]="tickerFiltro()" (ngModelChange)="tickerFiltro.set($event)">
-          <option value="">{{ 'ordenes.todos' | transloco }}</option>
-          @for (a of activos(); track a.ticker) {
-            <option [value]="a.ticker">{{ a.ticker }} · {{ a.empresa }}</option>
-          }
-        </select>
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'ordenes.tipo' | transloco }}</span>
-        <select [ngModel]="tipo()" (ngModelChange)="tipo.set($event)">
-          <option value="">{{ 'ordenes.todos' | transloco }}</option>
-          @for (t of tipos; track t) {
-            <option [value]="t">{{ 'ordenes.tipos.' + t | transloco }}</option>
-          }
-        </select>
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'ordenes.lado' | transloco }}</span>
-        <select [ngModel]="lado()" (ngModelChange)="lado.set($event)">
-          <option value="">{{ 'ordenes.todos' | transloco }}</option>
-          @for (l of lados; track l) {
-            <option [value]="l">{{ 'ordenes.lados.' + claveLado(l) | transloco }}</option>
-          }
-        </select>
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'ordenes.desde' | transloco }}</span>
-        <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'ordenes.hasta' | transloco }}</span>
-        <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
-      </label>
+      <div class="campo">
+        <span class="etiqueta" id="f-estado">{{ 'ordenes.estado' | transloco }}</span>
+        <aud-selector
+          [opciones]="opcionesEstado()"
+          [valor]="estado()"
+          (valorChange)="estado.set($event ?? '')"
+          [descritoPor]="'f-estado'"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="f-activo">{{ 'ordenes.activo' | transloco }}</span>
+        <aud-selector
+          [opciones]="opcionesActivo()"
+          [valor]="tickerFiltro()"
+          (valorChange)="tickerFiltro.set($event ?? '')"
+          [descritoPor]="'f-activo'"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="f-tipo">{{ 'ordenes.tipo' | transloco }}</span>
+        <aud-selector
+          [opciones]="opcionesTipo()"
+          [valor]="tipo()"
+          (valorChange)="tipo.set($event ?? '')"
+          [descritoPor]="'f-tipo'"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="f-lado">{{ 'ordenes.lado' | transloco }}</span>
+        <aud-selector
+          [opciones]="opcionesLado()"
+          [valor]="lado()"
+          (valorChange)="lado.set($event ?? '')"
+          [descritoPor]="'f-lado'"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="f-desde">{{ 'ordenes.desde' | transloco }}</span>
+        <aud-fecha
+          [valor]="desde()"
+          (valorChange)="desde.set($event)"
+          [max]="hasta() || null"
+          [descritoPor]="'f-desde'"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="f-hasta">{{ 'ordenes.hasta' | transloco }}</span>
+        <aud-fecha
+          [valor]="hasta()"
+          (valorChange)="hasta.set($event)"
+          [min]="desde() || null"
+          [descritoPor]="'f-hasta'"
+        />
+      </div>
       <div class="acciones-filtros">
         <button class="boton" type="button" (click)="limpiar()">
           {{ 'ordenes.limpiar' | transloco }}
@@ -517,6 +538,44 @@ export class Ordenes {
   protected readonly tipos = TIPOS;
   protected readonly lados = LADOS;
   protected readonly activos = signal<ActivoFiltro[]>(ACTIVOS);
+
+  /** Lenguaje activo: las opciones de los selectores se traducen de nuevo al cambiarlo. */
+  private readonly idioma = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+  private conTodos<T extends string>(opciones: OpcionSelector<T>[]): OpcionSelector<T | ''>[] {
+    this.idioma();
+    return [{ valor: '', etiqueta: this.transloco.translate('ordenes.todos') }, ...opciones];
+  }
+  protected readonly opcionesEstado = computed(() =>
+    this.conTodos<EstadoOrden>(
+      this.estados.map((e) => ({
+        valor: e,
+        etiqueta: this.transloco.translate(`estadoOrden.${e}.texto`),
+      })),
+    ),
+  );
+  protected readonly opcionesActivo = computed(() =>
+    this.conTodos(
+      this.activos().map((a) => ({ valor: a.ticker, etiqueta: a.ticker, descripcion: a.empresa })),
+    ),
+  );
+  protected readonly opcionesTipo = computed(() =>
+    this.conTodos<TipoOrdenRegistrada>(
+      this.tipos.map((t) => ({
+        valor: t,
+        etiqueta: this.transloco.translate(`ordenes.tipos.${t}`),
+      })),
+    ),
+  );
+  protected readonly opcionesLado = computed(() =>
+    this.conTodos<Lado>(
+      this.lados.map((l) => ({
+        valor: l,
+        etiqueta: this.transloco.translate(`ordenes.lados.${this.claveLado(l)}`),
+      })),
+    ),
+  );
 
   protected readonly estado = signal<FiltroEstado>(FILTROS_INICIALES.estado);
   protected readonly tickerFiltro = signal(FILTROS_INICIALES.ticker);

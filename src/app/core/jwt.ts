@@ -21,8 +21,18 @@ const ROLES: Record<string, Rol> = {
   INVERSIONISTA: 'inversionista',
 };
 
-/** Si un usuario tiene varios roles, entra por el de mayor alcance. */
-const PRIORIDAD: Rol[] = ['administrador', 'oficial', 'junta', 'comisionista', 'inversionista'];
+/**
+ * Si un usuario tiene varios roles, entra por el de mayor alcance; el resto aparece como
+ * secciones del menú lateral. Entre inversionista y comisionista se entra como
+ * inversionista: desde su inicio hay un acceso directo a la interfaz de comisionista.
+ */
+const PRIORIDAD: Rol[] = ['administrador', 'oficial', 'junta', 'inversionista', 'comisionista'];
+
+/** Roles conocidos del token en el orden de PRIORIDAD. */
+export function rolesConocidos(roles: string[] = []): Rol[] {
+  const propios = new Set(roles.map((r) => ROLES[r]).filter(Boolean));
+  return PRIORIDAD.filter((r) => propios.has(r));
+}
 
 /**
  * Lee la carga útil del JWT sin validar la firma: la validación real la hacen
@@ -45,8 +55,7 @@ export function leerClaims(token: string): ClaimsMs01 {
 }
 
 export function rolPrincipal(roles: string[] = []): Rol | null {
-  const propios = new Set(roles.map((r) => ROLES[r]).filter(Boolean));
-  return PRIORIDAD.find((r) => propios.has(r)) ?? null;
+  return rolesConocidos(roles)[0] ?? null;
 }
 
 export function usuarioDesdeClaims(claims: ClaimsMs01): Usuario {
@@ -58,6 +67,7 @@ export function usuarioDesdeClaims(claims: ClaimsMs01): Usuario {
     id: claims.sub,
     nombre: claims.nombre?.trim() || 'Usuario',
     rol,
+    roles: rolesConocidos(claims.roles),
     estado: claims.estado,
     premium: claims.premium === true,
   };

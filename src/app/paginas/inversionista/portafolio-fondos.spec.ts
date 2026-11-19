@@ -47,6 +47,75 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     expect(texto).toContain('AAPL');
     expect(texto).toContain('2 en órdenes de venta');
     expect(texto).toContain('3.160,00');
+    expect(texto).toContain('Precio de compra');
+    expect(texto).toMatch(/\+10[.,]00\s*%/);
+
+    // Desglose: cada compra con su precio y su variación frente al precio actual.
+    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Desglose'),
+    )!;
+    boton.click();
+    fixture.detectChanges();
+    const compras = backend.expectOne((r) => r.url === '/api/fondos/movimientos');
+    expect(compras.request.params.get('tipo')).toBe('COMPRA');
+    expect(compras.request.params.get('ticker')).toBe('AAPL');
+    compras.flush([
+      {
+        id: 'c1',
+        tipo: 'COMPRA',
+        monto: -1100,
+        ordenId: null,
+        ticker: 'AAPL',
+        cantidad: 5,
+        precio: 220,
+        ocurridoEn: '2026-11-10T15:00:00Z',
+      },
+      {
+        id: 'c2',
+        tipo: 'COMPRA',
+        monto: -900,
+        ordenId: null,
+        ticker: 'AAPL',
+        cantidad: 5,
+        precio: 180,
+        ocurridoEn: '2026-11-01T15:00:00Z',
+      },
+      {
+        id: 'v1',
+        tipo: 'COMPRA',
+        monto: -10,
+        ordenId: null,
+        ticker: 'MSFT',
+        cantidad: 1,
+        precio: 10,
+        ocurridoEn: '2026-11-01T15:00:00Z',
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const desglose = (fixture.nativeElement as HTMLElement).querySelector('.subtabla')!;
+    expect(desglose.querySelectorAll(':scope > tbody > tr').length).toBe(2);
+    expect(desglose.textContent).toMatch(/\+22[.,]22\s*%/);
+    expect(desglose.textContent).toMatch(/0[.,]00\s*%/);
+    boton.click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.subtabla')).toBeNull();
+  });
+
+  it('portafolio vacío: invita a la primera compra', async () => {
+    const fixture = TestBed.createComponent(Portafolio);
+    backend.expectOne('/api/portafolio').flush({
+      posiciones: [],
+      valorActual: 0,
+      costo: 0,
+      pygNoRealizada: 0,
+      pygPct: 0,
+      saldo: { disponible: 0, reservado: 0, total: 0, moneda: 'USD', actualizadoEn: '' },
+      patrimonio: 0,
+    });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Su portafolio está vacío');
+    expect(fixture.nativeElement.textContent).toContain('Realizar la primera compra');
   });
 
   it('avisa si el portafolio no carga', async () => {

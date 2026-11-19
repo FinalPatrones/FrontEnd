@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { SelectorFecha } from '../../compartido/formulario';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -121,9 +123,8 @@ describe('UI-ADM-07 · tubería de logs y alarmas técnicas (S6-22, AUD-211)', (
     const f = await crear(estado({ alarmas_recientes: [], servicios: {} }));
     expect(raiz(f).textContent).toContain('Sin alarmas técnicas');
     expect(raiz(f).textContent).toContain('No hubo archivos');
-    const fecha = raiz(f).querySelector('input[name=fecha]') as HTMLInputElement;
-    fecha.value = '2026-11-12';
-    fecha.dispatchEvent(new Event('input'));
+    // CMP-26: el día se elige con el selector de fecha propio.
+    f.debugElement.query(By.directive(SelectorFecha)).componentInstance.valor.set('2026-11-12');
     f.detectChanges();
     (raiz(f).querySelector('form.reproceso') as HTMLFormElement).dispatchEvent(new Event('submit'));
     const post = backend.expectOne((r) => r.url === '/api/admin/tuberia/ejecutar');

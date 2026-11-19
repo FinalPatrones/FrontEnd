@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, inject, input, model, signal } from '@angular/core';
 import { ESTILOS_CONTROL } from './estilos';
+import { Flotante } from './flotante';
 import { nuevoId } from './ids';
 
 /** "9:5", "0930" o "09:30" → "09:30"; null si no es una hora válida. */
@@ -22,6 +23,7 @@ export function normalizarHora(texto: string): string | null {
  * Lo escrito se normaliza al salir ("930" → "09:30"); una hora imposible queda marcada.
  */
 @Component({
+  imports: [Flotante],
   selector: 'aud-hora',
   host: { '[attr.id]': 'null', '(document:click)': 'clicFuera($event)' },
   template: `
@@ -60,7 +62,7 @@ export function normalizarHora(texto: string): string | null {
         </svg>
       </div>
       @if (abierto() && !deshabilitado()) {
-        <ul class="emergente horas" role="listbox" [id]="id() + '-lista'">
+        <ul audFlotante class="emergente horas" role="listbox" [id]="id() + '-lista'">
           @for (h of horas(); track h; let i = $index) {
             <li
               class="opcion"

@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ESTILOS_CONTROL } from './estilos';
+import { Flotante } from './flotante';
 import { nuevoId } from './ids';
 
 export interface OpcionSelector<T> {
@@ -25,6 +26,7 @@ export interface OpcionSelector<T> {
  * traducidas.
  */
 @Component({
+  imports: [Flotante],
   selector: 'aud-selector',
   host: { '[attr.id]': 'null', '(document:click)': 'clicFuera($event)' },
   template: `
@@ -57,7 +59,13 @@ export interface OpcionSelector<T> {
         </svg>
       </button>
       @if (abierto()) {
-        <ul class="emergente" role="listbox" [id]="id() + '-lista'" [attr.aria-labelledby]="id()">
+        <ul
+          audFlotante
+          class="emergente"
+          role="listbox"
+          [id]="id() + '-lista'"
+          [attr.aria-labelledby]="id()"
+        >
           @for (o of opciones(); track o.valor; let i = $index) {
             <li
               class="opcion"

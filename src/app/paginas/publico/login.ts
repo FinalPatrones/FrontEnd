@@ -165,7 +165,11 @@ export class Login {
         this.contrasena.set('');
         if (resultado.tipo === 'sesion') {
           // Usuario de prueba sin verificación en dos pasos: ya hay sesión, no se pide código.
-          const ruta = rutaTrasIniciar(resultado.usuario.rol, this.destino());
+          const ruta = rutaTrasIniciar(
+            resultado.usuario.rol,
+            this.destino(),
+            resultado.usuario.roles,
+          );
           this.router.navigateByUrl(ruta);
           return;
         }

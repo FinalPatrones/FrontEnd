@@ -77,7 +77,7 @@ const SIN_DATO = '—';
             aria-controls="panel-alerta"
             (click)="alertaAbierta.set(!alertaAbierta())"
           >
-            🔔 {{ 'accion.crearAlerta' | transloco }}
+            {{ 'accion.crearAlerta' | transloco }}
           </button>
           <a
             class="boton boton--vender"

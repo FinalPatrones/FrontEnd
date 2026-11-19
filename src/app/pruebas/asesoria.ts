@@ -113,6 +113,22 @@ export async function teclear<T>(f: ComponentFixture<T>, id: string, valor: stri
   await f.whenStable();
 }
 
+/**
+ * Elige una acción en el selector con búsqueda (CMP-28): escribe el ticker y confirma con
+ * Enter la primera coincidencia del catálogo.
+ */
+export async function elegirAccion<T>(
+  f: ComponentFixture<T>,
+  id: string,
+  ticker: string,
+): Promise<void> {
+  await teclear(f, id, ticker);
+  const campo = (f.nativeElement as HTMLElement).querySelector(`#${id}`) as HTMLInputElement;
+  campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  f.detectChanges();
+  await f.whenStable();
+}
+
 /** Deja que las peticiones y señales se asienten. */
 export async function asentar<T>(f: ComponentFixture<T>): Promise<void> {
   f.detectChanges();

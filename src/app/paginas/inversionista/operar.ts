@@ -15,6 +15,8 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { OpcionAccion, SelectorAccion } from '../../compartido/formulario';
+import { PanelHistorico } from '../../compartido/panel-historico';
 import { CatalogoAcciones } from '../../core/catalogo-acciones';
 import { Cotizaciones } from '../../core/cotizaciones';
 import {
@@ -59,8 +61,10 @@ const ACTIVOS: ActivoOperable[] = [
     Dinero,
     FocoLuz,
     FormsModule,
+    PanelHistorico,
     Revelar,
     RouterLink,
+    SelectorAccion,
   ],
   template: `
     <div class="encabezado" audRevelar>
@@ -112,61 +116,46 @@ const ACTIVOS: ActivoOperable[] = [
 
         <div class="campo">
           <label for="activo">{{ 'operar.activo' | transloco }}</label>
-          <select
+          <aud-selector-accion
             id="activo"
-            name="activo"
-            [ngModel]="activo()"
-            (ngModelChange)="cambiarActivo($event)"
-          >
-            @for (a of activos(); track a.ticker) {
-              <option [value]="a.ticker">{{ a.ticker }} · {{ a.empresa }}</option>
-            }
-          </select>
-          <a class="enlace-alerta" routerLink="/app/alertas" [queryParams]="{ ticker: activo() }"
-            >🔔 {{ 'operar.crearAlerta' | transloco: { ticker: activo() } }}</a
-          >
+            [opciones]="opcionesActivos()"
+            [placeholder]="'operar.buscarAccion' | transloco"
+            [sinResultados]="'watchlist.sinResultados' | transloco"
+            [valor]="activo()"
+            (valorChange)="cambiarActivo($event)"
+          />
+          <a class="enlace-alerta" routerLink="/app/alertas" [queryParams]="{ ticker: activo() }">{{
+            'operar.crearAlerta' | transloco: { ticker: activo() }
+          }}</a>
         </div>
 
         <div class="campo">
           <span class="etiqueta">{{ 'operar.tipoOrden' | transloco }}</span>
           <div class="tipos" role="group" [attr.aria-label]="'operar.tipoOrdenAria' | transloco">
-            <button
-              class="tipo"
-              type="button"
-              [class.activo]="tipoOrden() === 'market'"
-              [attr.aria-pressed]="tipoOrden() === 'market'"
-              (click)="tipoOrden.set('market')"
-            >
-              Market
-            </button>
-            <button
-              class="tipo"
-              type="button"
-              [class.activo]="tipoOrden() === 'limit'"
-              [attr.aria-pressed]="tipoOrden() === 'limit'"
-              (click)="tipoOrden.set('limit')"
-            >
-              Limit
-            </button>
-            <button
-              class="tipo"
-              type="button"
-              [class.activo]="tipoOrden() === 'stopLoss'"
-              [disabled]="sentido() !== 'venta' || disponibles() <= 0"
-              (click)="tipoOrden.set('stopLoss')"
-            >
-              Stop Loss
-            </button>
-            <button
-              class="tipo"
-              type="button"
-              [class.activo]="tipoOrden() === 'takeProfit'"
-              [disabled]="sentido() !== 'venta' || disponibles() <= 0"
-              (click)="tipoOrden.set('takeProfit')"
-            >
-              Take Profit
-            </button>
+            @for (t of tiposOrden; track t.valor) {
+              <span class="tipo-con-ayuda">
+                <button
+                  class="tipo"
+                  type="button"
+                  [class.activo]="tipoOrden() === t.valor"
+                  [attr.aria-pressed]="tipoOrden() === t.valor"
+                  [attr.aria-describedby]="'ayuda-' + t.valor"
+                  [disabled]="t.soloVenta && (sentido() !== 'venta' || disponibles() <= 0)"
+                  (click)="tipoOrden.set(t.valor)"
+                >
+                  {{ t.etiqueta }}
+                  <span class="icono-ayuda" aria-hidden="true">?</span>
+                </button>
+                <span class="tooltip" role="tooltip" [id]="'ayuda-' + t.valor">
+                  <strong>{{ t.etiqueta }}</strong>
+                  {{ 'operar.ayudaTipo.' + t.valor | transloco }}
+                </span>
+              </span>
+            }
           </div>
+          <p class="explicacion-tipo texto-suave">
+            {{ 'operar.ayudaTipo.' + tipoOrden() | transloco }}
+          </p>
         </div>
 
         <div class="fila-campos">
@@ -290,24 +279,10 @@ const ACTIVOS: ActivoOperable[] = [
         <section class="tarjeta panel-cotizacion" audRevelar audFocoLuz>
           @if (cotizacion(); as c) {
             <aud-cotizacion-en-vivo [cotizacion]="c" />
-            @if (tendencia(); as t) {
-              <svg
-                class="tendencia"
-                viewBox="0 0 320 110"
-                role="img"
-                [attr.aria-label]="'operar.tendencia' | transloco: { ticker: c.ticker }"
-              >
-                <polygon class="area-tendencia" [attr.points]="t.area" />
-                <polyline
-                  class="linea-tendencia"
-                  [class.linea-tendencia--baja]="!t.sube"
-                  [attr.points]="t.puntos"
-                />
-              </svg>
-            }
           } @else {
             <p class="texto-suave">{{ 'operar.sinCotizacion' | transloco }}</p>
           }
+          <aud-panel-historico class="historico" [ticker]="activo()" />
         </section>
 
         <section class="tarjeta panel-venta" audRevelar>
@@ -573,24 +548,65 @@ const ACTIVOS: ActivoOperable[] = [
       display: grid;
       gap: 16px;
     }
-    .tendencia {
-      display: block;
-      width: 100%;
-      height: auto;
+    .historico {
       margin-top: 14px;
     }
-    .area-tendencia {
-      fill: var(--positivo-fondo);
+    .tipo-con-ayuda {
+      position: relative;
+      display: inline-flex;
     }
-    .linea-tendencia {
-      fill: none;
-      stroke: var(--positivo);
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .tipo-con-ayuda .tipo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .linea-tendencia--baja {
-      stroke: var(--negativo);
+    .icono-ayuda {
+      display: inline-grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-size: 0.65rem;
+      font-weight: 700;
+      opacity: 0.7;
+    }
+    .tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      z-index: 20;
+      width: 260px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-active);
+      border-radius: 10px;
+      background: var(--emergente-fondo, #0f221c);
+      box-shadow: 0 14px 30px rgb(0 0 0 / 40%);
+      color: var(--texto);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      text-align: left;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 4px);
+      transition:
+        opacity 140ms ease,
+        transform 140ms ease;
+      pointer-events: none;
+    }
+    .tooltip strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+    .tipo-con-ayuda:hover .tooltip,
+    .tipo-con-ayuda:focus-within .tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+    .explicacion-tipo {
+      margin: 6px 0 0;
+      font-size: 0.8rem;
     }
     .lista-datos {
       display: grid;
@@ -684,6 +700,20 @@ export class Operar {
 
   /** Acciones habilitadas de ms02; la lista fija queda de respaldo si ms02 no responde. */
   protected readonly activos = signal<ActivoOperable[]>(ACTIVOS);
+  /** Tipos de orden con su explicación (operar.ayudaTipo.<valor>). */
+  protected readonly tiposOrden: { valor: TipoOrden; etiqueta: string; soloVenta: boolean }[] = [
+    { valor: 'market', etiqueta: 'Market', soloVenta: false },
+    { valor: 'limit', etiqueta: 'Limit', soloVenta: false },
+    { valor: 'stopLoss', etiqueta: 'Stop Loss', soloVenta: true },
+    { valor: 'takeProfit', etiqueta: 'Take Profit', soloVenta: true },
+  ];
+  protected readonly opcionesActivos = computed<OpcionAccion[]>(() =>
+    this.activos().map((a) => ({
+      ticker: a.ticker,
+      empresa: a.empresa,
+      precio: this.cotizaciones.de(a.ticker)()?.precio ?? null,
+    })),
+  );
   /** Saldo disponible (ms06) y acciones libres por ticker (portafolio de ms06). */
   protected readonly saldoDisponible = signal<number | null>(null);
   /** Saldo apartado en órdenes en cola o en curso (ms06 `reservado`). */
@@ -739,10 +769,6 @@ export class Operar {
       : this.precioLimite(),
   );
   protected readonly costoEstimado = computed(() => this.cantidad() * this.precioOperacion());
-  protected readonly tendencia = computed(() => {
-    const c = this.cotizacion();
-    return c ? generarTendencia(c.ticker, c.precio) : null;
-  });
   /** Avisos en vivo (operar.validaciones.<clave>); el servidor valida de nuevo al confirmar. */
   protected readonly validaciones = computed(() => {
     const lista: { clave: string; params: Record<string, unknown> }[] = [];
@@ -960,56 +986,4 @@ export class Operar {
         },
       });
   }
-}
-
-function generadorSemilla(semilla: string): () => number {
-  let hash = 2166136261;
-  for (let i = 0; i < semilla.length; i++) {
-    hash = Math.imul(hash ^ semilla.charCodeAt(i), 16777619);
-  }
-  return () => {
-    hash += 0x6d2b79f5;
-    let t = hash;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function generarTendencia(
-  ticker: string,
-  precio: number,
-): { puntos: string; area: string; sube: boolean } {
-  const azar = generadorSemilla(`${ticker}:tendencia`);
-  const cantidad = 32;
-  const valores: number[] = [];
-  let valor = precio * (0.985 + azar() * 0.01);
-
-  for (let i = 0; i < cantidad; i++) {
-    valor *= 1 + (azar() - 0.5) * 0.004;
-    valores.push(valor);
-  }
-
-  const escala = precio / valores[valores.length - 1];
-  const ajustados = valores.map((v) => v * escala);
-  const minimo = Math.min(...ajustados);
-  const maximo = Math.max(...ajustados);
-  const rango = Math.max(maximo - minimo, 0.01);
-  const ancho = 320;
-  const alto = 110;
-  const margen = 8;
-
-  const puntos = ajustados
-    .map((v, i) => {
-      const x = (i / (cantidad - 1)) * ancho;
-      const y = margen + ((maximo - v) / rango) * (alto - margen * 2);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-
-  return {
-    puntos,
-    area: `0,${alto} ${puntos} ${ancho},${alto}`,
-    sube: precio >= ajustados[0],
-  };
 }

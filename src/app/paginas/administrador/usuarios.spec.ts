@@ -373,7 +373,7 @@ describe('UI-ADM-02 Usuarios internos y roles', () => {
       await fixture.whenStable();
       lista().flush(pagina([inversionista({ estado: 'OPERACIONES_RESTRINGIDAS' })]));
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Levantamos la restricción de Camila');
+      expect(texto(fixture)).toContain('Se levantó la restricción de Camila');
     });
 
     it('sin restricción en ms09 (se puso desde el estado) permite levantarla sin motivo', async () => {

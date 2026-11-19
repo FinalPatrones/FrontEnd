@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { EstadoOrden } from './modelos';
 
 /**
@@ -322,6 +322,19 @@ export class FondosApi {
       params['tipo'] = tipo;
     }
     return this.http.get<Movimiento[]>('/api/fondos/movimientos', { params });
+  }
+
+  /**
+   * Compras de un ticker (desglose de la posición en el portafolio), de la más reciente a la
+   * más antigua. ms06 filtra por `ticker`; si aún no conoce el filtro, se filtra aquí.
+   */
+  compras(ticker: string): Observable<Movimiento[]> {
+    const t = ticker.toUpperCase();
+    return this.http
+      .get<Movimiento[]>('/api/fondos/movimientos', {
+        params: { tipo: 'COMPRA', ticker: t, tamano: 100 },
+      })
+      .pipe(map((lista) => lista.filter((m) => m.tipo === 'COMPRA' && m.ticker === t)));
   }
 
   detalle(id: string): Observable<DetalleMovimiento> {

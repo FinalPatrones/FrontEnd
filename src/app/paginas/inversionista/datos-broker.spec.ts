@@ -89,7 +89,7 @@ describe('Datos del bróker (HU-08 CA3)', () => {
     put.flush(datos({ cuentaBrokerEstado: 'CORRECCION_ENVIADA', rechazo: undefined }));
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.textContent).toContain('volvimos a pedir la cuenta');
+    expect(el.textContent).toContain('la cuenta se solicitó nuevamente');
   });
 
   it('muestra los errores del servidor por campo', async () => {

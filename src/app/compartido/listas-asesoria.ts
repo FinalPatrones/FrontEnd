@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { EntradaBitacora, OrdenFirmada, Plan } from '../core/asesoria';
@@ -152,10 +153,45 @@ export class ListaPlanes {
   readonly retirar = output<Plan>();
 }
 
-/** Órdenes que el comisionista firmó, con su estado en ms04. */
+/** Comisión de la plataforma sobre el valor operado (la misma que muestra Confirmar orden). */
+export const PCT_COMISION = 0.02;
+/** Parte de la comisión que recibe el comisionista (reparto 60 % Acciones UD / 40 %). */
+export const PCT_COMISIONISTA = 0.4;
+
+/** Reparto estimado de una orden firmada entre el comisionista y el cliente. */
+export interface RepartoOrden {
+  /** Valor operado: ejecutado si ms04 ya lo informa; si no, el total estimado. */
+  valor: number;
+  ejecutada: boolean;
+  comision: number;
+  comisionista: number;
+  /** Venta: lo que recibe el cliente. Compra: lo que invierte el cliente (valor + comisión). */
+  cliente: number;
+}
+
+export function repartoOrden(o: OrdenFirmada): RepartoOrden | null {
+  const ejecutada = !!o.cantidadEjecutada && o.precioPromedio !== null;
+  const valor = ejecutada ? o.cantidadEjecutada! * o.precioPromedio! : Number(o.totalEstimado);
+  if (!Number.isFinite(valor) || valor <= 0) {
+    return null;
+  }
+  const comision = valor * PCT_COMISION;
+  return {
+    valor,
+    ejecutada,
+    comision,
+    comisionista: comision * PCT_COMISIONISTA,
+    cliente: o.lado === 'VENTA' ? valor - comision : valor + comision,
+  };
+}
+
+/**
+ * Órdenes que el comisionista firmó, con su estado en ms04. Con `reparto` (vista del
+ * comisionista) agrega cuánto le queda a él por la operación y cuánto al cliente.
+ */
 @Component({
   selector: 'aud-tabla-ordenes-asesoria',
-  imports: [Fecha, TranslocoPipe],
+  imports: [DecimalPipe, Fecha, TranslocoPipe],
   template: `
     <div class="tabla-contenedor">
       <table class="tabla">
@@ -168,6 +204,10 @@ export class ListaPlanes {
             <th class="num">{{ 'asesoria.totalEstimado' | transloco }}</th>
             <th>{{ 'asesoria.origen' | transloco }}</th>
             <th>{{ 'asesoria.estado' | transloco }}</th>
+            @if (reparto()) {
+              <th class="num">{{ 'asesoria.paraUsted' | transloco }}</th>
+              <th class="num">{{ 'asesoria.paraCliente' | transloco }}</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -188,15 +228,43 @@ export class ListaPlanes {
                     : ('asesoria.enCamino' | transloco)
                 }}</span>
               </td>
+              @if (reparto()) {
+                @let r = calcular(o);
+                <td class="num positivo">
+                  @if (r) {
+                    {{ r.ejecutada ? '' : '≈ ' }}USD {{ r.comisionista | number: '1.2-2' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="num">
+                  @if (r) {
+                    {{ r.ejecutada ? '' : '≈ ' }}USD {{ r.cliente | number: '1.2-2' }}
+                    <div class="texto-suave detalle">
+                      {{
+                        (o.lado === 'VENTA' ? 'asesoria.clienteRecibe' : 'asesoria.clienteInvierte')
+                          | transloco
+                      }}
+                    </div>
+                  } @else {
+                    —
+                  }
+                </td>
+              }
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="texto-suave">{{ 'asesoria.sinOrdenes' | transloco }}</td>
+              <td [attr.colspan]="reparto() ? 9 : 7" class="texto-suave">
+                {{ 'asesoria.sinOrdenes' | transloco }}
+              </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+    @if (reparto() && ordenes().length > 0) {
+      <p class="texto-suave nota">{{ 'asesoria.repartoNota' | transloco }}</p>
+    }
   `,
   styles: `
     .tabla-contenedor {
@@ -222,10 +290,27 @@ export class ListaPlanes {
       text-align: right !important;
       font-variant-numeric: tabular-nums;
     }
+    .positivo {
+      color: var(--positivo);
+      font-weight: 600;
+    }
+    .detalle {
+      font-size: 0.72rem;
+    }
+    .nota {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+    }
   `,
 })
 export class TablaOrdenesAsesoria {
   readonly ordenes = input.required<OrdenFirmada[]>();
+  /** Columnas del reparto de la comisión (solo en la vista del comisionista). */
+  readonly reparto = input(false);
+
+  protected calcular(o: OrdenFirmada): RepartoOrden | null {
+    return repartoOrden(o);
+  }
 }
 
 /** Trazabilidad de la asociación: quién hizo qué y cuándo. */

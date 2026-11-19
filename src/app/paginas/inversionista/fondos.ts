@@ -148,47 +148,103 @@ import {
       <p class="nota texto-suave">{{ 'fondos.limites' | transloco }}</p>
     </section>
 
-    <section audRevelar>
-      <h2>{{ 'fondos.movimientos' | transloco }}</h2>
+    <section class="tarjeta movimientos" audRevelar>
+      <header class="movimientos-cabecera">
+        <div>
+          <h2>{{ 'fondos.movimientos' | transloco }}</h2>
+          <p class="texto-suave">{{ 'fondos.movimientosAyuda' | transloco }}</p>
+        </div>
+        @if (movimientos().length > 0) {
+          <span class="pastilla">{{
+            'fondos.nMovimientos' | transloco: { n: movimientos().length }
+          }}</span>
+        }
+      </header>
       @if (movimientos().length === 0) {
-        <p class="texto-suave">{{ 'fondos.sinMovimientos' | transloco }}</p>
+        <p class="texto-suave sin-movimientos">{{ 'fondos.sinMovimientos' | transloco }}</p>
       } @else {
         <div class="tabla-contenedor">
-          <table class="tabla">
+          <table class="tabla tabla-movimientos">
             <thead>
               <tr>
-                <th>{{ 'fondos.fecha' | transloco }}</th>
-                <th>{{ 'fondos.tipo' | transloco }}</th>
-                <th>{{ 'fondos.detalle' | transloco }}</th>
-                <th class="num">{{ 'fondos.montoCol' | transloco }}</th>
+                <th scope="col">{{ 'fondos.fecha' | transloco }}</th>
+                <th scope="col">{{ 'fondos.tipo' | transloco }}</th>
+                <th scope="col">{{ 'fondos.detalle' | transloco }}</th>
+                <th scope="col" class="num">{{ 'fondos.montoCol' | transloco }}</th>
+                <th scope="col">
+                  <span class="oculto">{{ 'fondos.verDesglose' | transloco }}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               @for (m of movimientos(); track m.id) {
-                <tr class="fila" (click)="verDetalle(m)">
-                  <td>{{ m.ocurridoEn | date: 'short' }}</td>
-                  <td>{{ 'fondos.tipos.' + m.tipo | transloco }}</td>
+                <tr
+                  class="fila"
+                  [class.fila--abierta]="detalle()?.movimiento?.id === m.id"
+                  tabindex="0"
+                  (click)="verDetalle(m)"
+                  (keydown.enter)="verDetalle(m)"
+                >
+                  <td class="fecha">{{ m.ocurridoEn | date: 'medium' }}</td>
+                  <td>
+                    <span
+                      class="tipo-mov"
+                      [class.tipo-mov--entrada]="m.monto > 0"
+                      [class.tipo-mov--salida]="m.monto < 0"
+                      >{{ 'fondos.tipos.' + m.tipo | transloco }}</span
+                    >
+                  </td>
                   <td>
                     @if (m.ticker) {
-                      {{ m.cantidad }} {{ m.ticker }} · {{ m.precio | dinero }}
+                      <strong>{{ m.ticker }}</strong>
+                      <span class="texto-suave"> · {{ m.cantidad }} × {{ m.precio | dinero }}</span>
+                    } @else {
+                      <span class="texto-suave">—</span>
                     }
                   </td>
-                  <td class="num" [class.positivo]="m.monto > 0" [class.negativo]="m.monto < 0">
-                    {{ m.monto | dinero }}
+                  <td
+                    class="num monto"
+                    [class.positivo]="m.monto > 0"
+                    [class.negativo]="m.monto < 0"
+                  >
+                    {{ m.monto > 0 ? '+' : '' }}{{ m.monto | dinero }}
+                  </td>
+                  <td class="chevron" aria-hidden="true">
+                    {{ detalle()?.movimiento?.id === m.id ? '▾' : '▸' }}
                   </td>
                 </tr>
                 @if (detalle()?.movimiento?.id === m.id && detalle()!.comision; as c) {
                   <tr class="desglose">
-                    <td colspan="4">
-                      {{ 'fondos.valor' | transloco }}: {{ detalle()!.valor | dinero }} ·
-                      {{ 'fondos.comision' | transloco: { pct: c.porcentaje } }}:
-                      {{ c.total | dinero }} ({{ 'fondos.parteUd' | transloco }}
-                      {{ c.parteAccionesUd | dinero }} ·
-                      {{ 'fondos.parteComisionista' | transloco }}
-                      {{ c.parteComisionista | dinero }})
-                      @if (detalle()!.pygRealizada; as p) {
-                        · {{ 'fondos.pygRealizada' | transloco }}: {{ p.resultado | dinero }}
-                      }
+                    <td colspan="5">
+                      <dl class="desglose-datos">
+                        <div>
+                          <dt>{{ 'fondos.valor' | transloco }}</dt>
+                          <dd>{{ detalle()!.valor | dinero }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'fondos.comision' | transloco: { pct: c.porcentaje } }}</dt>
+                          <dd>{{ c.total | dinero }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'fondos.parteUd' | transloco }}</dt>
+                          <dd>{{ c.parteAccionesUd | dinero }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'fondos.parteComisionista' | transloco }}</dt>
+                          <dd>{{ c.parteComisionista | dinero }}</dd>
+                        </div>
+                        @if (detalle()!.pygRealizada; as p) {
+                          <div>
+                            <dt>{{ 'fondos.pygRealizada' | transloco }}</dt>
+                            <dd
+                              [class.positivo]="p.resultado > 0"
+                              [class.negativo]="p.resultado < 0"
+                            >
+                              {{ p.resultado | dinero }}
+                            </dd>
+                          </div>
+                        }
+                      </dl>
                     </td>
                   </tr>
                 }
@@ -267,12 +323,98 @@ import {
     .tabla-contenedor {
       overflow-x: auto;
     }
+    .movimientos {
+      display: grid;
+      gap: 14px;
+    }
+    .movimientos-cabecera {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .movimientos-cabecera h2,
+    .movimientos-cabecera p {
+      margin: 0;
+    }
+    .movimientos-cabecera p {
+      margin-top: 4px;
+      font-size: 0.85rem;
+    }
+    .sin-movimientos {
+      padding: 24px 0;
+      text-align: center;
+    }
+    .tabla-movimientos {
+      min-width: 560px;
+    }
     .fila {
       cursor: pointer;
     }
-    .desglose td {
-      font-size: 0.85rem;
+    .fila:focus-visible {
+      outline: 2px solid var(--primario);
+      outline-offset: -2px;
+    }
+    .fila--abierta {
+      background: rgb(0 212 154 / 8%);
+    }
+    .fecha {
+      white-space: nowrap;
       color: var(--texto-suave);
+      font-size: 0.9rem;
+    }
+    .tipo-mov {
+      display: inline-block;
+      padding: 2px 10px;
+      border: 1px solid var(--border-default);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tipo-mov--entrada {
+      border-color: var(--positivo);
+      background: var(--positivo-fondo);
+      color: var(--positivo);
+    }
+    .tipo-mov--salida {
+      border-color: var(--negativo);
+      background: var(--negativo-fondo);
+      color: var(--negativo);
+    }
+    .monto {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .chevron {
+      width: 24px;
+      color: var(--texto-suave);
+      text-align: center;
+    }
+    .desglose td {
+      background: rgb(8 21 18 / 40%);
+    }
+    .desglose-datos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 0;
+    }
+    .desglose-datos dt {
+      color: var(--texto-suave);
+      font-size: 0.75rem;
+    }
+    .desglose-datos dd {
+      margin: 2px 0 0;
+      font-weight: 600;
+    }
+    .oculto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
     .num {
       text-align: right;

@@ -10,20 +10,29 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { filter } from 'rxjs';
 import { AsesoriaApi, Mensaje, errorAsesoria } from '../core/asesoria';
+import { TiempoReal } from '../core/tiempo-real';
 import { AvatarUsuario } from '../core/avatar';
 import { AvatarActual } from '../core/avatar-actual';
 import { AvatarUsuarioComponent } from './avatar-usuario';
 import { Fecha } from './formato';
 
-/** Cada cuánto se piden los mensajes nuevos mientras el chat está abierto. */
-export const INTERVALO_CHAT_MS = 5000;
+/**
+ * Respaldo: cada cuánto se piden los mensajes nuevos (`?desde=`). Lo normal es que lleguen
+ * antes por el socket; la consulta cubre un socket caído o un ms12 que todavía no publica
+ * `chat.mensaje` (pendiente en el backlog global).
+ */
+export const INTERVALO_CHAT_MS = 15_000;
 
 /**
  * Chat entre el inversionista y su comisionista (ms12). Sin `cliente` es el chat del
- * inversionista; con `cliente`, el del comisionista con ese cliente. Pide lo nuevo cada
- * 5 s (`?desde=`); al leer, ms12 marca como leídos los mensajes de la otra persona.
+ * inversionista; con `cliente`, el del comisionista con ese cliente. Al abrirse trae la
+ * conversación; lo nuevo llega en vivo por `/ws` (ms12 publica `chat.mensaje` en
+ * usuario.{id} y ms13 lo reenvía). Como respaldo consulta `?desde=` cada 15 s y al
+ * reconectar el socket. Al leer, ms12 marca como leídos los mensajes de la otra persona.
  */
 @Component({
   selector: 'aud-chat-asesoria',
@@ -158,6 +167,8 @@ export class ChatAsesoria {
     () => !this.enviando() && this.texto().trim().length > 0,
   );
 
+  private readonly tiempoReal = inject(TiempoReal);
+
   constructor() {
     effect(() => {
       const cliente = this.cliente();
@@ -166,21 +177,54 @@ export class ChatAsesoria {
         this.cargar(cliente);
       });
     });
+    // En vivo: solo los mensajes de esta conversación.
+    this.tiempoReal
+      .de('chat.mensaje')
+      .pipe(
+        filter((m) => {
+          const cliente = this.cliente();
+          return cliente ? m.inversionistaId === cliente : m.inversionistaId === this.yo();
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((m) => {
+        this.agregar([m]);
+        // Abierta en pantalla: se marca como leída en ms12 al traer lo nuevo.
+        if (m.autorId !== this.yo()) {
+          this.marcarLeidos();
+        }
+      });
+    // Al reconectar se trae lo que haya llegado mientras el socket estuvo caído.
+    effect(() => {
+      if (this.tiempoReal.conectado()) {
+        untracked(() => this.cargar(this.cliente(), true));
+      }
+    });
     const temporizador = setInterval(() => this.cargar(this.cliente(), true), INTERVALO_CHAT_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(temporizador));
+  }
+
+  private agregar(nuevos: Mensaje[]): void {
+    const ids = new Set(this.mensajes().map((m) => m.id));
+    const faltan = nuevos.filter((n) => !ids.has(n.id));
+    if (faltan.length === 0) {
+      return;
+    }
+    this.mensajes.update((m) => [...m, ...faltan].sort((a, b) => a.id - b.id));
+    this.bajar();
+  }
+
+  /** ms12 marca como leídos los mensajes ajenos al consultar la conversación. */
+  private marcarLeidos(): void {
+    this.api.mensajes(this.cliente(), this.mensajes().at(-1)?.id).subscribe({
+      error: () => undefined,
+    });
   }
 
   private cargar(cliente: string | null, soloNuevos = false): void {
     const ultimo = this.mensajes().at(-1)?.id;
     this.api.mensajes(cliente, soloNuevos ? ultimo : undefined).subscribe({
-      next: (r) => {
-        if (r.mensajes.length === 0) {
-          return;
-        }
-        const ids = new Set(this.mensajes().map((m) => m.id));
-        this.mensajes.update((m) => [...m, ...r.mensajes.filter((n) => !ids.has(n.id))]);
-        this.bajar();
-      },
+      next: (r) => this.agregar(r.mensajes),
       error: () => undefined,
     });
   }
@@ -203,8 +247,7 @@ export class ChatAsesoria {
       next: (m) => {
         this.enviando.set(false);
         this.texto.set('');
-        this.mensajes.update((lista) => [...lista, m]);
-        this.bajar();
+        this.agregar([m]);
       },
       error: (e: unknown) => {
         this.enviando.set(false);

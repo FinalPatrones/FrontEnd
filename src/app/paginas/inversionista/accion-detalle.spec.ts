@@ -198,14 +198,14 @@ describe('AccionDetalle (UI-INV-03)', () => {
 
     it('marca la acción si ya está y la quita al hacer clic', async () => {
       const f = await conWatchlist([{ ticker: 'AAPL', agregadaEn: '2026-11-12T14:00:00Z' }]);
-      expect(boton(f).textContent).toContain('En watchlist');
+      expect(boton(f).textContent).toContain('En su watchlist');
       boton(f).click();
       backend
         .expectOne({ method: 'DELETE', url: '/api/watchlist/AAPL' })
         .flush(null, { status: 204, statusText: '' });
       await f.whenStable();
       f.detectChanges();
-      expect(boton(f).textContent).not.toContain('En watchlist');
+      expect(boton(f).textContent).not.toContain('En su watchlist');
     });
 
     it('la agrega y, si ms07 exige premium, vuelve atrás', async () => {
@@ -216,7 +216,7 @@ describe('AccionDetalle (UI-INV-03)', () => {
         .flush({ error: 'premium_requerido', mensaje: 'x' }, { status: 403, statusText: 'x' });
       await f.whenStable();
       f.detectChanges();
-      expect(boton(f).textContent).not.toContain('En watchlist');
+      expect(boton(f).textContent).not.toContain('En su watchlist');
 
       boton(f).click();
       backend
@@ -224,7 +224,7 @@ describe('AccionDetalle (UI-INV-03)', () => {
         .flush({ ticker: 'AAPL', agregadaEn: '2026-11-13T15:00:00Z' });
       await f.whenStable();
       f.detectChanges();
-      expect(boton(f).textContent).toContain('En watchlist');
+      expect(boton(f).textContent).toContain('En su watchlist');
     });
   });
 });
