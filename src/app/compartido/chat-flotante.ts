@@ -90,7 +90,12 @@ function nombreDe(a: Asociacion, modo: 'inversionista' | 'comisionista'): string
         @if (modo() === 'inversionista') {
           @if (asociaciones()[0]; as a) {
             <header>
-              <aud-avatar [usuarioId]="a.comisionistaId" [tamano]="32" />
+              <aud-avatar
+                [usuarioId]="a.comisionistaId"
+                [avatar]="a.comisionista?.avatar"
+                [nombre]="nombre(a)"
+                [tamano]="32"
+              />
               <div class="quien">
                 <strong>{{ nombre(a) }}</strong>
                 <span class="texto-suave">{{ 'chatFlotante.suComisionista' | transloco }}</span>
@@ -99,7 +104,7 @@ function nombreDe(a: Asociacion, modo: 'inversionista' | 'comisionista'): string
                 'chatFlotante.verDetalle' | transloco
               }}</a>
             </header>
-            <aud-chat-asesoria [yo]="yo()" />
+            <aud-chat-asesoria [yo]="yo()" [otro]="a.comisionista?.avatar" />
           } @else {
             <div class="vacio">
               <p>{{ 'chatFlotante.sinComisionista' | transloco }}</p>
@@ -119,7 +124,12 @@ function nombreDe(a: Asociacion, modo: 'inversionista' | 'comisionista'): string
               >
                 ‹
               </button>
-              <aud-avatar [usuarioId]="a.inversionistaId" [tamano]="32" />
+              <aud-avatar
+                [usuarioId]="a.inversionistaId"
+                [avatar]="a.clienteAvatar"
+                [nombre]="nombre(a)"
+                [tamano]="32"
+              />
               <div class="quien">
                 <strong>{{ nombre(a) }}</strong>
                 <span class="texto-suave">{{ 'chatFlotante.cliente' | transloco }}</span>
@@ -130,7 +140,7 @@ function nombreDe(a: Asociacion, modo: 'inversionista' | 'comisionista'): string
                 >{{ 'chatFlotante.verFicha' | transloco }}</a
               >
             </header>
-            <aud-chat-asesoria [yo]="yo()" [cliente]="a.inversionistaId" />
+            <aud-chat-asesoria [yo]="yo()" [cliente]="a.inversionistaId" [otro]="a.clienteAvatar" />
           } @else {
             <header>
               <div class="quien">
@@ -144,7 +154,12 @@ function nombreDe(a: Asociacion, modo: 'inversionista' | 'comisionista'): string
               @for (a of ordenadas(); track a.id) {
                 <li>
                   <button type="button" class="cliente" (click)="abrirCliente(a)">
-                    <aud-avatar [usuarioId]="a.inversionistaId" [tamano]="34" />
+                    <aud-avatar
+                      [usuarioId]="a.inversionistaId"
+                      [avatar]="a.clienteAvatar"
+                      [nombre]="nombre(a)"
+                      [tamano]="34"
+                    />
                     <span class="quien">
                       <strong>{{ nombre(a) }}</strong>
                       <span class="texto-suave">

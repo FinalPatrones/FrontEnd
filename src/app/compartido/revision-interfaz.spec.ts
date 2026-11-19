@@ -189,6 +189,47 @@ describe('Revisión de la interfaz (18-nov)', () => {
   });
 
   describe('botón flotante del chat', () => {
+    it('inversionista: muestra la foto del comisionista en el panel y en el chat', async () => {
+      TestBed.inject(Sesion).iniciar({
+        id: ID_INV,
+        nombre: 'Ana',
+        rol: 'inversionista',
+        premium: false,
+      });
+      const f = TestBed.createComponent(ChatFlotante);
+      f.componentRef.setInput('modo', 'inversionista');
+      f.detectChanges();
+      const url = `/api/usuarios/${ID_COM}/avatar?v=1`;
+      backend.expectOne('/api/asesoria/asociacion').flush({
+        id: 'a1',
+        inversionistaId: ID_INV,
+        comisionistaId: ID_COM,
+        estado: 'VIGENTE',
+        montoAutorizado: '100',
+        montoUsado: '0',
+        montoDisponible: '100',
+        creadaEn: '',
+        terminadaEn: null,
+        comisionista: {
+          id: ID_COM,
+          nombre: 'Carlos',
+          apellido: 'Ruiz',
+          perfil: {},
+          avatar: { tipo: 'FOTO', color: '#123456', url },
+        },
+      });
+      f.detectChanges();
+      (f.nativeElement.querySelector('.boton-redondo') as HTMLButtonElement).click();
+      f.detectChanges();
+      backend.match('/api/asesoria/chat').forEach((r) => r.flush({ mensajes: [] }));
+      await f.whenStable();
+      // La foto se pide con el JWT (HttpClient) en lugar del ícono de color.
+      const fotos = backend.match(url);
+      expect(fotos.length).toBeGreaterThan(0);
+      fotos.forEach((r) => r.flush(new Blob(['x'])));
+      expect(f.nativeElement.textContent).toContain('Carlos Ruiz');
+    });
+
     it('comisionista: lista los clientes con pendientes y suma lo que llega en vivo', async () => {
       TestBed.inject(Sesion).iniciar({
         id: ID_COM,
