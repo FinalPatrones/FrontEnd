@@ -6,6 +6,7 @@ import { DashboardJunta, Trimestre } from '../../core/reportes';
 import { DashboardJuntaPagina, barras } from './dashboard';
 
 const URL = '/api/reportes/junta/dashboard';
+const URL_GLOBAL = globalThis.URL;
 
 function trimestre(
   t: string,
@@ -79,10 +80,119 @@ describe('Dashboard de la junta (UI-JUN-01 · AUD-210)', () => {
     expect(texto).toContain('▼ -5.5 %');
     expect(texto).toContain('NASDAQ');
     expect(texto).toContain('Tecnología');
-    // 3 trimestres × 3 gráficos + 2 mercados + 1 sector + 1 interés.
-    expect(el.querySelectorAll('.barra')).toHaveLength(13);
-    const anchos = [...el.querySelectorAll<HTMLElement>('.barra')].map((b) => b.style.width);
-    expect(anchos.slice(0, 3)).toEqual(['42%', '67%', '100%']);
+    const anchos = [
+      ...el.querySelectorAll<HTMLElement>('[aria-label="Volumen operado por trimestre"] .barra'),
+    ].map((b) => b.style.width);
+    expect(anchos).toEqual(['42%', '67%', '100%']);
+    // Registrados frente a activos: dos barras por trimestre con la misma escala.
+    expect(
+      el.querySelectorAll('[aria-label="Usuarios registrados frente a activos"] .barra'),
+    ).toHaveLength(6);
+    // Sin los campos nuevos de ms10, el dashboard sigue mostrando comisiones y suscripciones.
+    expect(texto).toContain('Comisiones');
+    expect(texto).toContain('Salud');
+  });
+
+  it('escenario 9: ingresos por fuente, tendencias, niveles, grupos e intereses de los nuevos', async () => {
+    const fixture = TestBed.createComponent(DashboardJuntaPagina);
+    const completo: DashboardJunta = {
+      ...DATOS,
+      trimestres: [
+        ...DATOS.trimestres.slice(0, 2),
+        trimestre('2026-T4', '120000', 25, {
+          ingresos: {
+            comisiones: '1500.00',
+            suscripciones: '300.00',
+            total: '1800.00',
+            porFuente: {
+              usuarios: '1100.00',
+              conComisionista: '400.00',
+              suscripciones: '300.00',
+              pagadoComisionistas: '266.67',
+            },
+          },
+          porMercado: [
+            {
+              mercado: 'NASDAQ',
+              transacciones: 80,
+              volumen: '90000',
+              comisiones: '1000',
+              usuarios: 14,
+            },
+          ],
+          porSector: [{ sector: 'TECNOLOGIA', transacciones: 60, volumen: '70000', usuarios: 11 }],
+          tiposUsuario: {
+            premium: 5,
+            basico: 35,
+            porRol: { INVERSIONISTA: 40 },
+            porNivel: { PRINCIPIANTE: 20, INTERMEDIO: 12, AVANZADO: 6, SIN_DATO: 2 },
+            conComisionista: 7,
+            transaccionesPorGrupo: [
+              { grupo: 'PRINCIPIANTE', mercado: 'NASDAQ', transacciones: 30 },
+              { grupo: 'PRINCIPIANTE', mercado: 'NYSE', transacciones: 5 },
+              { grupo: 'CON_COMISIONISTA', mercado: 'NASDAQ', transacciones: 9 },
+            ],
+          },
+          intereses: {
+            mercados: [{ codigo: 'NYSE', usuarios: 21 }],
+            sectores: [{ codigo: 'SALUD', usuarios: 9 }],
+          },
+          nuevosPorInteres: {
+            mercados: [{ codigo: 'NYSE', usuarios: 4 }],
+            sectores: [],
+          },
+        }),
+      ],
+    };
+    backend.expectOne((r) => r.url === URL).flush(completo);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const texto = el.textContent ?? '';
+    expect(texto).toContain('Usuarios sin comisionista');
+    expect(texto).toContain('se pagaron');
+    expect(texto).toContain('Con comisionista');
+    expect(texto).toContain('Tendencias por mercado y sector · 2026-T4');
+    expect(texto).toContain('Usuarios por nivel de experiencia');
+    expect(texto).toContain('Sin dato de nivel');
+    // Tabla grupo × mercado: principiantes 30 + 5 = 35.
+    const filas = [...el.querySelectorAll('tbody tr')].map((f) =>
+      f.textContent!.replace(/\s+/g, ' '),
+    );
+    expect(filas.some((f) => f.includes('Principiantes') && f.includes('35'))).toBe(true);
+    // NYSE: 21 interesados, 4 nuevos; Salud: 9 interesados, 0 nuevos.
+    expect(filas.some((f) => f.includes('NYSE') && f.includes('21') && f.includes('4'))).toBe(true);
+    expect(filas.some((f) => f.includes('Salud') && f.includes('9') && f.includes('0'))).toBe(true);
+    // Ingresos apilados por fuente: tres tramos en el último trimestre.
+    expect(el.querySelectorAll('.apilada')[2].querySelectorAll('.tramo')).toHaveLength(3);
+  });
+
+  it('exporta el dashboard en CSV', async () => {
+    const fixture = TestBed.createComponent(DashboardJuntaPagina);
+    backend.expectOne((r) => r.url === URL && !r.params.has('formato')).flush(DATOS);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const crear = vi.spyOn(URL_GLOBAL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL_GLOBAL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Exportar CSV'),
+    )!;
+    boton.click();
+    const req = backend.expectOne((r) => r.url === URL && r.params.get('formato') === 'csv');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['a;b']), {
+      headers: {
+        'Content-Disposition': 'attachment; filename="dashboard-junta-acciones-ud-2026-T4.csv"',
+      },
+    });
+    expect(crear).toHaveBeenCalled();
+    boton.click();
+    backend
+      .expectOne((r) => r.params.get('formato') === 'csv')
+      .flush(null, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No fue posible generar la exportación');
+    vi.restoreAllMocks();
   });
 
   it('a quien no es de la junta le muestra el acceso denegado (403)', async () => {

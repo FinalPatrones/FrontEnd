@@ -374,7 +374,12 @@ export const routes: Routes = [
       loadComponent: () => import('./paginas/junta/dashboard').then((m) => m.DashboardJuntaPagina),
     },
     { path: 'fondo', title: 'titulos.fondo', loadComponent: fondo },
-    pantalla('reportes', 'UI-JUN-02', 'titulos.exportaciones'),
+    {
+      path: 'reportes',
+      title: 'titulos.exportaciones',
+      loadComponent: () =>
+        import('./paginas/junta/exportaciones').then((m) => m.ExportacionesJunta),
+    },
     miCuenta,
   ]),
 

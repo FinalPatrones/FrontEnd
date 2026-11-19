@@ -122,8 +122,8 @@ describe('EditorAvatar (AUD-232)', () => {
   it('traduce los errores de ms01', async () => {
     const { fixture, el } = await crear();
     const casos: [number, string][] = [
-      [429, 'muchas veces'],
-      [503, 'No se pudo guardar'],
+      [429, 'demasiadas veces'],
+      [503, 'No fue posible guardar'],
       [413, 'demasiado grande'],
       [422, 'PNG, JPG o WebP'],
     ];
@@ -160,6 +160,6 @@ describe('EditorAvatar (AUD-232)', () => {
       .click();
     backend.expectOne('/api/usuarios/me/avatar').flush(null, { status: 503, statusText: 'x' });
     await fixture.whenStable();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No se pudo guardar');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('No fue posible guardar');
   });
 });

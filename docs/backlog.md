@@ -6,6 +6,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 18-nov · **Dashboard de la junta completo (escenario 9) y UI-JUN-02:** registrados frente a activos, ingresos por fuente (con/sin comisionista, suscripciones), comisiones por mercado, tendencias por mercado y sector, niveles de experiencia, usuarios con comisionista, transacciones por mercado de cada grupo, intereses con los nuevos del trimestre, exportación CSV. Rama `feat/frontend/junta/dashboard-completo`. Apunte `2026-11-18-dashboard-junta-completo.md`.
+
 - [x] 18-nov · **Revisión de la interfaz** (inversionista y comisionista): menú lateral contraíble y por roles, listas emergentes en la capa superior, lenguaje formal, inicio con portafolio y watchlist, botón flotante de chat (por `/ws` con respaldo cada 15 s), Operar con histórico real y tooltips de tipos de orden, fechas propias en Órdenes/Reportes/PyG, portafolio con precio de compra y desglose, tabla de Fondos, watchlist con selector de acción, comisionista con selector, panel lateral del gráfico y reparto de la comisión. Rama `feat/frontend/interfaz/revision-usuario-accionista-comisionista`. Apunte `2026-11-18-revision-interfaz.md`.
 
 - [x] 15-nov · Escenario 6 con la foto de perfil (AUD-232): catálogo, perfil, cartera, ficha, chat y vista previa del perfil público pasan `avatar` a `aud-avatar`; antes solo el id y siempre salía el ícono de color.
@@ -28,7 +30,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
   Rama `feat/frontend/premium/watchlist-horarios-revision`. Apunte `2026-11-13-watchlist-horarios-revision.md`. Cubre parte de AUD-208 (watchlist) y AUD-209 (horarios y bandeja En Revisión).
 - [x] 13-nov · **AUD-226 · Aviso de restricción por correo:** el centro de notificaciones muestra los avisos `RESTRICCION` (lleva a `/cuenta-restringida`) y `RESTRICCION_LEVANTADA` (lleva a `/app/operar`) de ms08; al llegar por el socket se renueva el token para que el aviso de cuenta restringida aparezca o se quite al instante. El administrador puede restringir también a comisionistas, y los textos de *Usuarios* y de `/cuenta-restringida` dicen que el usuario recibe un correo. Rama `feat/frontend/cumplimiento/aviso-restriccion`.
 - [x] 12-nov · **AUD-210 (S6-21)** · Reporte del inversionista (`/app/reportes`, UI-INV-21) con resumen del periodo y descarga del CSV de ms10, y dashboard de la junta (`/junta/dashboard`, UI-JUN-01) con KPIs del último trimestre y barras por trimestre, mercado, sector e intereses. Rama `feat/frontend/reportes/reporte-csv-y-dashboard-junta`.
-- [ ] UI-JUN-02 (exportaciones de la junta) sigue en construcción: depende de `POST /reportes/exportaciones` de ms10.
+- [x] 18-nov · UI-JUN-02 (exportaciones de la junta) en CSV con `formato=csv` de ms10. Pendiente PDF.
 
 - [x] 12-nov · **Corrección de datos del bróker** (HU-08 CA3): pantalla `/app/perfil/datos-broker` contra `GET/PUT /api/usuarios/me/datos-broker` (ms01) con el motivo del rechazo, los campos objetados marcados, validación de símbolos y documento enmascarado; el perfil muestra el aviso y el enlace. Rama `feat/frontend/perfil/correccion-datos-broker`.
 - [ ] **`make calidad DOCKER=1` no corre typecheck, lint ni pruebas:** dentro de `node:24-slim` (usuario no root, `HOME=/tmp`) `npm run …` sale con 0 sin ejecutar nada; solo `npx ng build` corre. En local con Node 22.22.2 hay que usar `npx ng test --watch=false --coverage` en Docker. Revisar la imagen o llamar a los binarios con `npx`.
