@@ -25,6 +25,7 @@ import { nuevoId } from './ids';
       #dialogo
       class="modal"
       [class.modal--ancho]="ancho()"
+      [class.modal--lateral]="lateral()"
       [attr.aria-labelledby]="id() + '-titulo'"
       [attr.aria-describedby]="descripcion() ? id() + '-descripcion' : null"
       tabindex="-1"
@@ -67,6 +68,24 @@ import { nuevoId } from './ids';
     }
     .modal--ancho {
       width: min(760px, calc(100vw - 32px));
+    }
+    /* Panel lateral: ocupa el alto de la ventana pegado al borde derecho. */
+    .modal--lateral {
+      width: min(560px, 100vw);
+      height: 100vh;
+      max-height: 100vh;
+      margin: 0 0 0 auto;
+      border-radius: 18px 0 0 18px;
+      border-right: 0;
+    }
+    .modal--lateral[open] {
+      animation: deslizar 200ms ease-out;
+    }
+    @keyframes deslizar {
+      from {
+        transform: translateX(40px);
+        opacity: 0;
+      }
     }
     .modal::backdrop {
       background: rgb(4 10 8 / 65%);
@@ -136,6 +155,8 @@ export class Modal {
   readonly titulo = input.required<string>();
   readonly descripcion = input<string | null>(null);
   readonly ancho = input(false, { transform: booleanAttribute });
+  /** Se abre como panel pegado al borde derecho (p. ej. el gráfico de una acción). */
+  readonly lateral = input(false, { transform: booleanAttribute });
   readonly id = input(nuevoId('aud-modal'));
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');

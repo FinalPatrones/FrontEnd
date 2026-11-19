@@ -51,6 +51,13 @@ describe('Watchlist (UI-INV-18, AUD-168)', () => {
       r.flush({
         next: null,
         results: [
+          ...['GME', 'TSLA'].map((ticker) => ({
+            ticker,
+            empresa: ticker,
+            sector: 'CONSUMO',
+            codigoMercado: 'NASDAQ',
+            habilitada: true,
+          })),
           {
             ticker: 'AAPL',
             empresa: 'Apple Inc.',
@@ -92,6 +99,9 @@ describe('Watchlist (UI-INV-18, AUD-168)', () => {
     input.value = valor;
     input.dispatchEvent(new Event('input'));
     f.detectChanges();
+    // CMP-28: se confirma la primera coincidencia del catálogo con Enter.
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    f.detectChanges();
   }
 
   it('lista las acciones con empresa, precio y variación', async () => {
@@ -109,7 +119,7 @@ describe('Watchlist (UI-INV-18, AUD-168)', () => {
 
   it('agrega una acción y la quita', async () => {
     const f = await crear({ acciones: [], maximo: 50 });
-    expect(texto(f)).toContain('Tu watchlist está vacía');
+    expect(texto(f)).toContain('No tiene acciones fijadas en su watchlist');
 
     escribir(f, 'msft');
     boton(f, 'Agregar').click();
@@ -129,7 +139,7 @@ describe('Watchlist (UI-INV-18, AUD-168)', () => {
       .flush(null, { status: 204, statusText: '' });
     await f.whenStable();
     f.detectChanges();
-    expect(texto(f)).toContain('Tu watchlist está vacía');
+    expect(texto(f)).toContain('No tiene acciones fijadas en su watchlist');
   });
 
   it('muestra el error de ms07 al agregar (acción deshabilitada o tope)', async () => {
@@ -164,12 +174,12 @@ describe('Watchlist (UI-INV-18, AUD-168)', () => {
 
   it('si la carga falla, permite reintentar', async () => {
     const f = await crear(null, { status: 503, cuerpo: {} });
-    expect(texto(f)).toContain('No se pudo cargar tu watchlist');
+    expect(texto(f)).toContain('No fue posible cargar su watchlist');
     boton(f, 'Reintentar').click();
     backend.expectOne('/api/watchlist').flush({ acciones: [], maximo: 50 });
     await f.whenStable();
     f.detectChanges();
-    expect(texto(f)).toContain('Tu watchlist está vacía');
+    expect(texto(f)).toContain('No tiene acciones fijadas en su watchlist');
   });
 
   it('si al agregar ms07 dice que no es premium, muestra el muro', async () => {

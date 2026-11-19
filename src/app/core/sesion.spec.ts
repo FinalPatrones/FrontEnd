@@ -122,6 +122,13 @@ describe('Sesion', () => {
     expect(rutaTrasIniciar('inversionista', '/admin/usuarios')).toBe('/app/inicio');
     expect(rutaTrasIniciar('inversionista', 'https://malo.com/app/')).toBe('/app/inicio');
     expect(rutaTrasIniciar('administrador', undefined)).toBe('/admin/inicio');
+    // Con varios roles vale el destino de cualquiera de sus divisiones.
+    expect(
+      rutaTrasIniciar('inversionista', '/asesor/clientes', ['inversionista', 'comisionista']),
+    ).toBe('/asesor/clientes');
+    expect(rutaTrasIniciar('inversionista', '/admin/usuarios', ['inversionista'])).toBe(
+      '/app/inicio',
+    );
     // UI-PUB-04 es pública, pero el inversionista vuelve a ella tras verificar.
     expect(rutaTrasIniciar('inversionista', '/registro/estado')).toBe('/registro/estado');
     expect(rutaTrasIniciar('administrador', '/registro/estado')).toBe('/admin/inicio');

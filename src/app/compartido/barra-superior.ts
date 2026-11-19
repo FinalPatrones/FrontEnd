@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, filter, switchMap } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -9,6 +9,7 @@ import { AvatarActual } from '../core/avatar-actual';
 import { Mercados } from '../core/mercados';
 import { NotificacionesApi } from '../core/notificaciones';
 import { Reloj, horaEn } from '../core/reloj';
+import { rolesDe } from '../core/modelos';
 import { RUTA_INICIAL, Sesion } from '../core/sesion';
 import { AvatarUsuarioComponent } from './avatar-usuario';
 import { BotonTema } from './boton-tema';
@@ -18,7 +19,8 @@ import { SelectorIdioma } from './selector-idioma';
 /**
  * CMP-01: barra superior de las divisiones con sesión: estado de los mercados con
  * el reloj en ET y Bogotá, idioma, avisos, usuario y cerrar sesión. En celular muestra el
- * botón del menú (☰) que abre el menú lateral.
+ * botón del menú (☰) que abre el menú lateral; en escritorio, cuando el menú está
+ * contraído, el mismo botón lo despliega.
  */
 @Component({
   selector: 'aud-barra-superior',
@@ -33,6 +35,7 @@ import { SelectorIdioma } from './selector-idioma';
   template: `
     <button
       class="boton boton--texto menu"
+      [class.menu--escritorio]="menuPlegado()"
       type="button"
       (click)="abrirMenu.emit()"
       [attr.aria-label]="'barra.abrirMenu' | transloco"
@@ -130,6 +133,9 @@ import { SelectorIdioma } from './selector-idioma';
       display: none;
       font-size: 1.2rem;
     }
+    .menu--escritorio {
+      display: inline-flex;
+    }
     @media (max-width: 768px) {
       :host {
         padding: 0 12px;
@@ -155,10 +161,13 @@ export class BarraSuperior {
   protected readonly avatarActual = inject(AvatarActual);
 
   readonly abrirMenu = output<void>();
+  /** El menú lateral está contraído: ☰ se muestra también en escritorio. */
+  readonly menuPlegado = input(false);
 
-  protected readonly esInversionista = computed(
-    () => this.sesion.usuario()?.rol === 'inversionista',
-  );
+  protected readonly esInversionista = computed(() => {
+    const u = this.sesion.usuario();
+    return !!u && rolesDe(u).includes('inversionista');
+  });
 
   constructor() {
     // Avatar compartido con el perfil (AUD-232): se lee una vez por usuario.

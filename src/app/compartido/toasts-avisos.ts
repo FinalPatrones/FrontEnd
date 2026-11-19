@@ -38,10 +38,11 @@ const MAXIMO = 3;
     </div>
   `,
   styles: `
+    /* Arriba a la derecha: la esquina inferior es del botón flotante del chat. */
     .pila {
       position: fixed;
       right: 16px;
-      bottom: 16px;
+      top: calc(var(--barra-alto) + 12px);
       z-index: 50;
       display: grid;
       gap: 10px;

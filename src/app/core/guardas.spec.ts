@@ -37,4 +37,14 @@ describe('requiereRol', () => {
     TestBed.inject(Sesion).iniciar({ nombre: 'Ana', rol: 'inversionista', premium: false });
     expect(ejecutar('/app/inicio')).toBe(true);
   });
+
+  it('con varios roles deja entrar a la división de cualquiera de ellos', () => {
+    TestBed.inject(Sesion).iniciar({
+      nombre: 'Ana',
+      rol: 'comisionista',
+      roles: ['inversionista', 'comisionista'],
+      premium: false,
+    });
+    expect(ejecutar('/app/inicio')).toBe(true);
+  });
 });

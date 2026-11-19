@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { SelectorFecha } from '../../compartido/formulario';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
 import {
@@ -72,7 +73,7 @@ const VACIOS: FiltrosAuditoria = {
  */
 @Component({
   selector: 'aud-busqueda-auditoria',
-  imports: [Fecha, FormsModule, JsonPipe, Revelar, RouterLink, TranslocoPipe],
+  imports: [Fecha, FormsModule, JsonPipe, Revelar, RouterLink, SelectorFecha, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -158,14 +159,22 @@ const VACIOS: FiltrosAuditoria = {
           }
         </select>
       </label>
-      <label>
-        <span>{{ 'auditoria.filtros.desde' | transloco }}</span>
-        <input type="date" name="desde" [(ngModel)]="filtros.desde" />
-      </label>
-      <label>
-        <span>{{ 'auditoria.filtros.hasta' | transloco }}</span>
-        <input type="date" name="hasta" [(ngModel)]="filtros.hasta" />
-      </label>
+      <div class="campo-fecha">
+        <span id="aud-f-desde">{{ 'auditoria.filtros.desde' | transloco }}</span>
+        <aud-fecha
+          [valor]="filtros.desde ?? ''"
+          (valorChange)="filtros.desde = $event"
+          descritoPor="aud-f-desde"
+        />
+      </div>
+      <div class="campo-fecha">
+        <span id="aud-f-hasta">{{ 'auditoria.filtros.hasta' | transloco }}</span>
+        <aud-fecha
+          [valor]="filtros.hasta ?? ''"
+          (valorChange)="filtros.hasta = $event"
+          descritoPor="aud-f-hasta"
+        />
+      </div>
       <div class="acciones-filtro">
         <button class="boton boton--primario" type="submit">
           {{ 'auditoria.filtros.buscar' | transloco }}
@@ -371,7 +380,8 @@ const VACIOS: FiltrosAuditoria = {
       align-items: end;
       margin-bottom: 16px;
     }
-    .filtros label {
+    .filtros label,
+    .filtros .campo-fecha {
       display: flex;
       flex-direction: column;
       gap: 4px;

@@ -1,9 +1,12 @@
+import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { CotizacionEnVivo } from '../../compartido/cotizacion-en-vivo';
+import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Lista } from '../../compartido/formato';
 import { CatalogoAcciones, sectorMs02 } from '../../core/catalogo-acciones';
@@ -12,6 +15,8 @@ import { Cotizaciones } from '../../core/cotizaciones';
 import { Cuenta } from '../../core/cuenta';
 import { Accion } from '../../core/modelos';
 import { Sesion } from '../../core/sesion';
+import { Portafolio as PortafolioDatos, PortafolioApi } from '../../core/trading';
+import { WatchlistApi } from '../../core/watchlist';
 
 /** Acciones por sector en el dashboard. */
 const POR_SECTOR = 6;
@@ -41,12 +46,23 @@ interface SectorTablero {
 }
 
 /**
- * UI-INV-01 · Dashboard según intereses: sectores de interés (ms01), acciones del
- * catálogo (ms02) y cotizaciones (ms03, cada 15 s).
+ * UI-INV-01 · Dashboard: resumen del portafolio (ms06) y de la watchlist (ms07, premium)
+ * arriba, y debajo los sectores de interés (ms01) con acciones del catálogo (ms02) y
+ * cotizaciones (ms03, cada 15 s). El chat con el comisionista y el acceso a la interfaz
+ * de comisionista están en el botón flotante del layout.
  */
 @Component({
   selector: 'aud-inicio-inversionista',
-  imports: [TranslocoPipe, CotizacionEnVivo, FocoLuz, Lista, Revelar, RouterLink],
+  imports: [
+    CotizacionEnVivo,
+    DecimalPipe,
+    Dinero,
+    FocoLuz,
+    Lista,
+    Revelar,
+    RouterLink,
+    TranslocoPipe,
+  ],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -91,6 +107,127 @@ interface SectorTablero {
         {{ 'inicio.catalogoCaido' | transloco }}
       </div>
     }
+
+    <div class="resumen" audRevelar>
+      <section class="tarjeta bloque" [attr.aria-label]="'inicio.miPortafolio' | transloco">
+        <header>
+          <h2>{{ 'inicio.miPortafolio' | transloco }}</h2>
+          <a class="boton boton--texto" routerLink="/app/portafolio">{{
+            'inicio.verTodo' | transloco
+          }}</a>
+        </header>
+        @if (portafolio(); as p) {
+          <div class="cifras">
+            <div>
+              <span class="etiqueta">{{ 'portafolio.patrimonio' | transloco }}</span>
+              <strong>{{ p.patrimonio | dinero }}</strong>
+            </div>
+            <div>
+              <span class="etiqueta">{{ 'portafolio.pyg' | transloco }}</span>
+              <strong
+                [class.positivo]="p.pygNoRealizada > 0"
+                [class.negativo]="p.pygNoRealizada < 0"
+              >
+                {{ p.pygNoRealizada | dinero }} ({{ p.pygPct | number: '1.2-2' }} %)
+              </strong>
+            </div>
+            <div>
+              <span class="etiqueta">{{ 'portafolio.saldo' | transloco }}</span>
+              <strong>{{ p.saldo.disponible | dinero }}</strong>
+            </div>
+          </div>
+          @if (p.posiciones.length === 0) {
+            <p class="texto-suave">{{ 'inicio.portafolioVacio' | transloco }}</p>
+          } @else {
+            <ul class="lista">
+              @for (x of p.posiciones.slice(0, 5); track x.ticker) {
+                <li>
+                  <a [routerLink]="['/app/acciones', x.ticker]"
+                    ><strong>{{ x.ticker }}</strong></a
+                  >
+                  <span class="texto-suave">{{ x.cantidad }} × {{ x.costoPromedio | dinero }}</span>
+                  <span
+                    class="num"
+                    [class.positivo]="(x.pygPct ?? 0) > 0"
+                    [class.negativo]="(x.pygPct ?? 0) < 0"
+                  >
+                    @if (x.pygPct !== null) {
+                      {{ x.pygPct > 0 ? '+' : '' }}{{ x.pygPct | number: '1.2-2' }} %
+                    } @else {
+                      —
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        } @else if (portafolioError()) {
+          <p class="texto-suave">{{ 'portafolio.error' | transloco }}</p>
+        } @else {
+          <p class="texto-suave" role="status">{{ 'portafolio.cargando' | transloco }}</p>
+        }
+      </section>
+
+      <section class="tarjeta bloque" [attr.aria-label]="'inicio.miWatchlist' | transloco">
+        <header>
+          <h2>{{ 'inicio.miWatchlist' | transloco }}</h2>
+          @if (watchlist() !== 'premium') {
+            <a class="boton boton--texto" routerLink="/app/watchlist">{{
+              'inicio.verTodo' | transloco
+            }}</a>
+          }
+        </header>
+        @switch (watchlist()) {
+          @case ('cargando') {
+            <p class="texto-suave" role="status">{{ 'watchlist.cargando' | transloco }}</p>
+          }
+          @case ('premium') {
+            <div class="vacio-bloque">
+              <p class="texto-suave">{{ 'watchlist.premiumTexto' | transloco }}</p>
+              <a class="boton" routerLink="/app/premium">{{
+                'alertas.conocerPremium' | transloco
+              }}</a>
+            </div>
+          }
+          @case ('error') {
+            <p class="texto-suave">{{ 'watchlist.errorCarga' | transloco }}</p>
+          }
+          @default {
+            @if (tickersWatchlist().length === 0) {
+              <div class="vacio-bloque">
+                <p class="texto-suave">{{ 'watchlist.vacio' | transloco }}</p>
+                <a class="boton boton--primario" routerLink="/app/watchlist">{{
+                  'watchlist.boton' | transloco
+                }}</a>
+              </div>
+            } @else {
+              <ul class="lista">
+                @for (t of tickersWatchlist().slice(0, 6); track t) {
+                  @let c = cotizacion(t)();
+                  <li>
+                    <a [routerLink]="['/app/acciones', t]"
+                      ><strong>{{ t }}</strong></a
+                    >
+                    <span class="texto-suave empresa">{{ c?.empresa }}</span>
+                    <span class="num">
+                      {{ c?.precio ?? null | dinero }}
+                      @if (c && c.variacionPct !== null) {
+                        <small
+                          [class.positivo]="c!.variacionPct! >= 0"
+                          [class.negativo]="c!.variacionPct! < 0"
+                          >{{ c!.variacionPct! >= 0 ? '+' : ''
+                          }}{{ c!.variacionPct | number: '1.2-2' }} %</small
+                        >
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      </section>
+    </div>
 
     @if (cargando()) {
       <p class="texto-suave cargando" role="status">{{ 'inicio.cargando' | transloco }}</p>
@@ -145,6 +282,92 @@ interface SectorTablero {
     h2 {
       margin: 24px 0 12px;
     }
+    .resumen {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .bloque {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+    .bloque header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .bloque h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .cifras {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cifras div {
+      display: grid;
+      gap: 2px;
+    }
+    .cifras strong {
+      font-size: 1.05rem;
+    }
+    .etiqueta {
+      color: var(--texto-suave);
+      font-size: 0.75rem;
+    }
+    .lista {
+      display: grid;
+      gap: 2px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .lista li {
+      display: grid;
+      grid-template-columns: 70px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .lista li:last-child {
+      border-bottom: 0;
+    }
+    .lista a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .empresa {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .num {
+      display: grid;
+      justify-items: end;
+      font-variant-numeric: tabular-nums;
+    }
+    .positivo {
+      color: var(--positivo);
+    }
+    .negativo {
+      color: var(--negativo);
+    }
+    .vacio-bloque {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      text-align: center;
+    }
+    @media (max-width: 480px) {
+      .cifras {
+        grid-template-columns: 1fr;
+      }
+    }
     .aviso,
     .cargando {
       margin-top: 16px;
@@ -194,7 +417,35 @@ export class InicioInversionista {
 
   private readonly senales = new Map<string, ReturnType<Cotizaciones['de']>>();
 
+  protected readonly portafolio = signal<PortafolioDatos | null>(null);
+  protected readonly portafolioError = signal(false);
+  /** 'premium' = el usuario no es premium (403 de ms07). */
+  protected readonly watchlist = signal<'cargando' | 'listo' | 'premium' | 'error'>('cargando');
+  protected readonly tickersWatchlist = signal<string[]>([]);
+
   constructor() {
+    inject(PortafolioApi)
+      .portafolio()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (p) => this.portafolio.set(p),
+        error: () => this.portafolioError.set(true),
+      });
+    inject(WatchlistApi)
+      .listar()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (w) => {
+          const tickers = w.acciones.map((a) => a.ticker);
+          this.tickersWatchlist.set(tickers);
+          this.watchlist.set('listo');
+          this.cotizaciones.seguir(tickers.slice(0, 6), this.destroyRef);
+        },
+        error: (e: unknown) =>
+          this.watchlist.set(
+            e instanceof HttpErrorResponse && e.status === 403 ? 'premium' : 'error',
+          ),
+      });
     const intereses = inject(Cuenta)
       .intereses()
       .pipe(

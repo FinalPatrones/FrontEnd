@@ -173,7 +173,7 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
       .flush({ campos: { notas: 'largo' } }, { status: 400, statusText: 'x' });
     await f.whenStable();
     f.detectChanges();
-    expect(raiz(f).textContent).toContain('Revisa el estado y las notas');
+    expect(raiz(f).textContent).toContain('Revise el estado y las notas');
     enviar();
     backend.expectOne('/api/cumplimiento/alertas/an-1').flush({}, { status: 500, statusText: 'x' });
     await f.whenStable();
@@ -202,7 +202,7 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
     const f = TestBed.createComponent(AlertasCumplimiento);
     f.detectChanges();
     await listar(f, {}, undefined, 400);
-    expect(raiz(f).textContent).toContain('Revisa los filtros');
+    expect(raiz(f).textContent).toContain('Revise los filtros');
   });
 
   it('error general', async () => {

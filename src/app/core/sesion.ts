@@ -131,14 +131,22 @@ const DESTINOS_EXTRA: Partial<Record<Rol, string[]>> = {
   inversionista: ['/registro/estado'],
 };
 
+/** Prefijo de la división de un rol, p. ej. '/app/'. */
+export function divisionDe(rol: Rol): string {
+  return RUTA_INICIAL[rol].split('/').slice(0, 2).join('/') + '/';
+}
+
 /**
- * Ruta a la que se entra después de iniciar sesión: el destino pedido solo si es
- * de la división del rol (nunca una URL externa); si no, la inicial del rol.
+ * Ruta a la que se entra después de iniciar sesión: el destino pedido solo si es de la
+ * división de alguno de sus roles (nunca una URL externa); si no, la inicial del rol.
  */
-export function rutaTrasIniciar(rol: Rol, destino?: string | null): string {
-  const division = RUTA_INICIAL[rol].split('/').slice(0, 2).join('/') + '/';
-  if (destino && DESTINOS_EXTRA[rol]?.includes(destino.split('?')[0])) {
+export function rutaTrasIniciar(rol: Rol, destino?: string | null, roles: Rol[] = [rol]): string {
+  if (!destino) {
+    return RUTA_INICIAL[rol];
+  }
+  const todos = roles.includes(rol) ? roles : [rol, ...roles];
+  if (todos.some((r) => DESTINOS_EXTRA[r]?.includes(destino.split('?')[0]))) {
     return destino;
   }
-  return destino?.startsWith(division) ? destino : RUTA_INICIAL[rol];
+  return todos.some((r) => destino.startsWith(divisionDe(r))) ? destino : RUTA_INICIAL[rol];
 }

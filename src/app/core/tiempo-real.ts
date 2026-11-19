@@ -33,6 +33,21 @@ export interface DatosTiempoReal {
     cantidad?: string;
     ocurridoEn: string;
   };
+  /**
+   * Mensaje nuevo del chat del escenario 6: ms12 lo publica en usuario.{id} del
+   * inversionista y del comisionista, y ms13 lo reenvía (no pasa por RabbitMQ).
+   */
+  'chat.mensaje': {
+    id: number;
+    autorId: string;
+    autorRol: 'INVERSIONISTA' | 'COMISIONISTA';
+    texto: string;
+    creadoEn: string;
+    leidoEn: string | null;
+    asociacionId: string;
+    inversionistaId: string;
+    comisionistaId: string;
+  };
   /** AlertaDisparada (ms07). */
   alerta: {
     reglaId: string;

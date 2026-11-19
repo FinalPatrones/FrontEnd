@@ -7,6 +7,7 @@ import {
   ID_CLIENTE,
   ID_COMISIONISTA,
   asentar,
+  elegirAccion,
   asociacion,
   orden,
   plan,
@@ -34,7 +35,15 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
     );
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    // Catálogo de ms02 de la ficha cuando la prueba no lo responde.
+    backend.match('/api/mercados').forEach((r) => r.cancelled || r.flush([]));
+    // Precios (ms03) e histórico del selector de acción: no son parte de estas pruebas.
+    backend
+      .match((r) => r.url.startsWith('/api/cotizaciones') || r.url.startsWith('/api/historico'))
+      .forEach((r) => r.cancelled || r.flush(null, { status: 503, statusText: 'x' }));
+    backend.verify();
+  });
 
   describe('UI-COM-01 · cartera', () => {
     it('lista solo sus clientes con monto, pendientes y enlace a la ficha', async () => {
@@ -61,12 +70,29 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
         .flush({ error: 'X', mensaje: 'No autorizado' }, { status: 403, statusText: 'F' });
       await asentar(f);
       expect(texto(f)).toContain('No autorizado');
-      expect(texto(f)).toContain('Todavía no tiene clientes');
+      expect(texto(f)).toContain('Aún no tiene clientes asociados');
     });
   });
 
   describe('UI-COM-02 · ficha del cliente', () => {
     function cargar(planes = [plan()]) {
+      // Catálogo de ms02 para el selector de acción (solo la primera vez).
+      backend.match('/api/mercados').forEach((r) => r.flush([{ codigo: 'NYSE' }]));
+      backend
+        .match((r) => r.url === '/api/mercados/NYSE/acciones')
+        .forEach((r) =>
+          r.flush({
+            count: 3,
+            next: null,
+            results: ['AAPL', 'MSFT', 'XOM'].map((ticker) => ({
+              ticker,
+              empresa: ticker + ' Inc.',
+              sector: 'TECNOLOGIA',
+              codigoMercado: 'NYSE',
+              habilitada: true,
+            })),
+          }),
+        );
       backend.expectOne(`/api/asesoria/clientes/${ID_CLIENTE}`).flush(asociacion());
       backend.expectOne(ruta('/api/asesoria/planes')).flush({ planes });
       backend.expectOne(ruta('/api/asesoria/ordenes')).flush({ ordenes: [orden()] });
@@ -95,7 +121,7 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
 
     it('firma la compra que cabe en el monto', async () => {
       const f = await crear();
-      await teclear(f, 'o-ticker', 'msft');
+      await elegirAccion(f, 'o-ticker', 'msft');
       await teclear(f, 'o-cantidad', '2');
       await boton(f, 'Firmar o proponer');
       const req = backend.expectOne(`/api/asesoria/clientes/${ID_CLIENTE}/ordenes`);
@@ -117,7 +143,7 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
 
     it('envía como plan la compra límite que excede el monto', async () => {
       const f = await crear();
-      await teclear(f, 'o-ticker', 'AAPL');
+      await elegirAccion(f, 'o-ticker', 'AAPL');
       await teclear(f, 'o-cantidad', '10');
       await elegirOpcion(f, 'o-tipo', 'Límite');
       f.detectChanges();
@@ -142,7 +168,7 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
 
     it('muestra los errores de campo de ms12', async () => {
       const f = await crear();
-      await teclear(f, 'o-ticker', 'ZZZZ');
+      await elegirAccion(f, 'o-ticker', 'XOM');
       await boton(f, 'Firmar o proponer');
       backend
         .expectOne(`/api/asesoria/clientes/${ID_CLIENTE}/ordenes`)
@@ -164,10 +190,10 @@ describe('Escenario 6 · pantallas del comisionista (AUD-213)', () => {
       expect(texto(f)).toContain('Cada orden necesita símbolo y cantidad.');
 
       await teclear(f, 'p-titulo', 'Diversificar');
-      await teclear(f, 'p-ticker-0', 'AAPL');
+      await elegirAccion(f, 'p-ticker-0', 'AAPL');
       await boton(f, 'Agregar orden');
       f.detectChanges();
-      await teclear(f, 'p-ticker-1', 'XOM');
+      await elegirAccion(f, 'p-ticker-1', 'XOM');
       await teclear(f, 'p-cantidad-1', '3');
       await boton(f, 'Enviar plan');
       const req = backend.expectOne(`/api/asesoria/clientes/${ID_CLIENTE}/planes`);

@@ -104,7 +104,7 @@ describe('Órdenes en revisión (UI-INV-11, AUD-171)', () => {
     await f.whenStable();
     f.detectChanges();
     expect(texto(f)).toContain('Se devolvió lo apartado');
-    expect(texto(f)).toContain('No tienes órdenes en revisión');
+    expect(texto(f)).toContain('No tiene órdenes en revisión');
   });
 
   it('muestra el detalle del error de ms04 y conserva la orden', async () => {
@@ -143,6 +143,6 @@ describe('Órdenes en revisión (UI-INV-11, AUD-171)', () => {
     backend.expectOne((r) => r.url === '/api/ordenes').flush(pagina([]));
     await f.whenStable();
     f.detectChanges();
-    expect(texto(f)).toContain('No tienes órdenes en revisión');
+    expect(texto(f)).toContain('No tiene órdenes en revisión');
   });
 });

@@ -7,6 +7,7 @@ export { SelectorHora, normalizarHora } from './hora';
 export { Interruptor } from './interruptor';
 export { Modal } from './modal';
 export { Selector, type OpcionSelector } from './selector';
+export { SelectorAccion, type OpcionAccion } from './selector-accion';
 export { Texto, type TipoTexto } from './texto';
 
 import { AreaTexto } from './area-texto';
@@ -18,6 +19,7 @@ import { SelectorHora } from './hora';
 import { Interruptor } from './interruptor';
 import { Modal } from './modal';
 import { Selector } from './selector';
+import { SelectorAccion } from './selector-accion';
 import { Texto } from './texto';
 
 /** Todos los controles para el `imports` de un componente. */
@@ -28,6 +30,7 @@ export const FORMULARIO = [
   Interruptor,
   Modal,
   Selector,
+  SelectorAccion,
   SelectorFecha,
   SelectorFechaHora,
   SelectorHora,

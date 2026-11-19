@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { SelectorFecha } from '../../compartido/formulario';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Pyg as PygDatos, PygApi } from '../../core/trading';
@@ -20,7 +21,7 @@ function dia(fecha: Date): string {
  */
 @Component({
   selector: 'aud-pyg',
-  imports: [Dinero, FocoLuz, FormsModule, Revelar, RouterLink, TranslocoPipe],
+  imports: [Dinero, FocoLuz, FormsModule, Revelar, RouterLink, SelectorFecha, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -31,14 +32,26 @@ function dia(fecha: Date): string {
     </div>
 
     <section class="tarjeta filtros" audRevelar>
-      <label class="campo">
-        <span class="etiqueta">{{ 'pyg.desde' | transloco }}</span>
-        <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
-      </label>
-      <label class="campo">
-        <span class="etiqueta">{{ 'pyg.hasta' | transloco }}</span>
-        <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
-      </label>
+      <div class="campo">
+        <span class="etiqueta" id="pyg-desde">{{ 'pyg.desde' | transloco }}</span>
+        <aud-fecha
+          [valor]="desde()"
+          (valorChange)="desde.set($event)"
+          [max]="hasta() || null"
+          [borrable]="false"
+          descritoPor="pyg-desde"
+        />
+      </div>
+      <div class="campo">
+        <span class="etiqueta" id="pyg-hasta">{{ 'pyg.hasta' | transloco }}</span>
+        <aud-fecha
+          [valor]="hasta()"
+          (valorChange)="hasta.set($event)"
+          [min]="desde() || null"
+          [borrable]="false"
+          descritoPor="pyg-hasta"
+        />
+      </div>
       <button class="boton boton--primario" type="button" (click)="consultar()">
         {{ 'pyg.consultar' | transloco }}
       </button>
@@ -87,6 +100,7 @@ function dia(fecha: Date): string {
       margin-bottom: 20px;
     }
     .campo {
+      min-width: 190px;
       display: grid;
       gap: 6px;
     }

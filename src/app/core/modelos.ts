@@ -8,6 +8,11 @@ export interface Usuario {
   id?: string;
   nombre: string;
   rol: Rol;
+  /**
+   * Todos los roles del usuario (claim roles). Cada rol suma su sección al menú lateral y
+   * abre su división; `rol` es solo el de entrada. Si falta, se toma [rol].
+   */
+  roles?: Rol[];
   /** ACTIVO u OPERACIONES_RESTRINGIDAS (claim estado). */
   estado?: string;
   /** Premium es un estado del inversionista, no un rol. */
@@ -124,4 +129,9 @@ export interface AccionMercado {
   sector: string;
   /** Nombre legible del sector para la interfaz, p. ej. "Tecnología". */
   sectorNombre: string;
+}
+
+/** Roles del usuario: los del token o, si no vienen, el de entrada. */
+export function rolesDe(usuario: Pick<Usuario, 'rol' | 'roles'>): Rol[] {
+  return usuario.roles?.length ? usuario.roles : [usuario.rol];
 }

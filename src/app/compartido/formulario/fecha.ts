@@ -11,6 +11,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Idioma } from '../../core/idioma';
 import { ESTILOS_CONTROL } from './estilos';
+import { Flotante } from './flotante';
 import { nuevoId } from './ids';
 
 /** AAAA-MM-DD de una fecha local. */
@@ -44,7 +45,7 @@ interface Dia {
  */
 @Component({
   selector: 'aud-fecha',
-  imports: [TranslocoPipe],
+  imports: [Flotante, TranslocoPipe],
   host: { '[attr.id]': 'null', '(document:click)': 'clicFuera($event)' },
   template: `
     <div class="contenedor">
@@ -81,6 +82,7 @@ interface Dia {
       </button>
       @if (abierto()) {
         <div
+          audFlotante
           class="emergente calendario"
           role="dialog"
           aria-modal="false"

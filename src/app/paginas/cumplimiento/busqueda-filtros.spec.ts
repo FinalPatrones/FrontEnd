@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { SelectorFecha } from '../../compartido/formulario';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -72,7 +74,11 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     escribir(f, 'input[name=ticker]', 'aapl');
     escribir(f, 'input[name=tipo]', 'OrdenEjecutada');
     escribir(f, 'select[name=estado]', 'EJECUTADA');
-    escribir(f, 'input[name=desde]', '2026-11-10');
+    // CMP-26: "Desde" es el primer selector de fecha.
+    f.debugElement
+      .queryAll(By.directive(SelectorFecha))[0]
+      .componentInstance.valor.set('2026-11-10');
+    f.detectChanges();
     escribir(f, 'input[name=usuario]', '   ');
     (raiz(f).querySelector('form.filtros') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await responder(f, { eventos: [registro(8)], siguiente: 8 }, (p) => {
@@ -143,7 +149,7 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     await f.whenStable();
     f.detectChanges();
     const alerta = raiz(f).querySelector('[role=alert]')!.textContent!;
-    expect(alerta).toContain('Revisa los filtros');
+    expect(alerta).toContain('Revise los filtros');
     expect(alerta).toContain('Usuario');
     expect(alerta).toContain('Desde');
   });

@@ -44,6 +44,7 @@ export const EN: Traduccion = {
   },
   rol: {
     premium: 'Premium',
+    plegarMenu: 'Collapse the menu',
     restringida: 'Your account has restricted operations: you can browse, but not trade.',
     masInformacion: 'Learn more',
     navPrincipal: 'Main navigation',
@@ -801,6 +802,10 @@ export const EN: Traduccion = {
     interesesGuardados: 'We saved your interests.',
   },
   inicio: {
+    miPortafolio: 'My portfolio',
+    miWatchlist: 'My watchlist',
+    verTodo: 'View all',
+    portafolioVacio: 'You do not have any open positions yet.',
     hola: 'Hi, {{ nombre }}',
     tusSectores: 'Your sectors of interest',
     destacados: 'Featured sectors',
@@ -967,8 +972,6 @@ export const EN: Traduccion = {
     pyg: 'Unrealized gain/loss',
     saldo: 'Available balance',
     reservado: 'Reserved: {{ monto }}',
-    vacio: 'You do not own any shares yet.',
-    primeraCompra: 'Make your first purchase',
     activo: 'Asset',
     cantidad: 'Quantity',
     costoPromedio: 'Average cost',
@@ -978,8 +981,27 @@ export const EN: Traduccion = {
     enVenta: '{{ n }} in sell orders',
     desactualizado: 'Stale price',
     vender: 'Sell',
+    vacioTitulo: 'Your portfolio is empty',
+    vacio:
+      'You do not hold any shares yet. Once you make a purchase, your position, purchase price and performance will appear here.',
+    primeraCompra: 'Make your first purchase',
+    precioCompra: 'Purchase price',
+    promedio: 'average',
+    variacion: 'Change',
+    desglose: 'Breakdown',
+    ocultarDesglose: 'Hide',
+    cargandoCompras: 'Loading purchases…',
+    errorCompras: 'The purchases for this position could not be retrieved.',
+    sinCompras: 'No recorded purchases were found for this position.',
+    fechaCompra: 'Purchase date',
+    desgloseAyuda:
+      'Purchases of this stock. The position purchase price is the weighted average: {{ promedio }}.',
   },
   fondos: {
+    movimientosAyuda:
+      'Deposits, withdrawals, purchases and sales, newest first. Select a row to view the commission breakdown.',
+    nMovimientos: '{{ n }} transactions',
+    verDesglose: 'Breakdown',
     titulo: 'Funds',
     subtitulo: 'Balance, deposits, withdrawals and transactions',
     verPortafolio: 'Portfolio',
@@ -1192,7 +1214,18 @@ export const EN: Traduccion = {
     okVisualizacion: 'We saved how to view your portfolio.',
   },
   operar: {
-    crearAlerta: 'Alert me about a {{ ticker }} price',
+    buscarAccion: 'Search by symbol or company',
+    ayudaTipo: {
+      market:
+        'Market order: executes immediately at the best available price. The final price may differ slightly from the quote shown.',
+      limit:
+        'Limit order: sets the highest price you are willing to pay (buy) or the lowest you accept (sell). It only executes at that price or better.',
+      stopLoss:
+        'Stop loss: automatically sells if the price falls to the specified level, to limit the loss on a position you already hold.',
+      takeProfit:
+        'Take profit: automatically sells when the price rises to the specified level, to lock in the gain on a position you already hold.',
+    },
+    crearAlerta: 'Create a price alert for {{ ticker }}',
     capacidad: {
       compra: 'You can buy up to {{ n }} shares of {{ ticker }}',
       compraDetalle:
@@ -1403,8 +1436,8 @@ export const EN: Traduccion = {
     },
   },
   accion: {
-    enWatchlist: '★ In watchlist',
-    watchlist: '☆ Watchlist',
+    enWatchlist: 'In your watchlist',
+    watchlist: 'Add to watchlist',
     crearAlerta: 'Create alert',
     vender: 'Sell',
     comprar: 'Buy',
@@ -1537,6 +1570,8 @@ export const EN: Traduccion = {
     crear: 'Create user',
   },
   usuarios: {
+    quitarInversionista:
+      'The user will no longer see the investor interface. Their portfolio and custodian account are kept; the role can only be restored before saving the change.',
     subtitulo: 'Platform accounts, their roles, status and two-step verification.',
     alta: 'Created',
     roles: 'Roles',
@@ -1966,6 +2001,8 @@ export const EN: Traduccion = {
     },
   },
   watchlist: {
+    agregarAccion: 'Add a stock',
+    sinResultados: 'No catalog stock matches your search.',
     titulo: 'Watchlist',
     subtitulo: 'The stocks you follow, with their live price. Trade or create an alert from here.',
     cupo: '{{n}} of {{maximo}}',
@@ -1974,7 +2011,7 @@ export const EN: Traduccion = {
     boton: 'Add',
     cargando: 'Loading your watchlist…',
     errorCarga: 'Your watchlist could not be loaded.',
-    vacio: 'Your watchlist is empty. Add a stock to follow its price.',
+    vacio: 'You have no stocks pinned to your watchlist.',
     accion: 'Stock',
     precio: 'Price',
     variacion: 'Day change',
@@ -2089,7 +2126,40 @@ export const EN: Traduccion = {
     okRestriccion: 'Restriction created.',
     okRetirar: 'Restriction lifted.',
   },
+  chatFlotante: {
+    sinComisionista:
+      'You do not have an assigned broker yet. You may choose a certified broker and chat with them from here.',
+    elegirComisionista: 'Choose a broker',
+    abrir: 'Open chat',
+    titulo: 'Advisory chat',
+    suComisionista: 'Your broker',
+    verDetalle: 'View details',
+    cliente: 'Client',
+    verFicha: 'View profile',
+    volver: 'Back to the conversation list',
+    conversaciones: 'Client conversations',
+    pendientes: '{{ n }} unread message(s)',
+    mensajesNuevos: '{{ n }} unread message(s)',
+    alDia: 'No pending messages',
+    sinClientes: 'You do not have any associated clients yet.',
+    irComisionista: 'Go to the broker interface',
+    irInversionista: 'Go to the investor interface',
+  },
   asesoria: {
+    paraUsted: 'For you',
+    paraCliente: 'For the client',
+    clienteRecibe: 'receives from the sale',
+    clienteInvierte: 'invests in the purchase',
+    repartoNota:
+      'Split calculated with the 2 % commission (40 % for the broker and 60 % for Acciones UD) on the executed value. Values marked ≈ are estimates because the order has not been executed yet.',
+    verGrafico: 'View chart',
+    precioActual: 'Current price',
+    promedio1M: '1M average',
+    graficoDe: '{{ticker}} history',
+    graficoAyuda:
+      'Line with the period average or candlesticks; you can change the type and range.',
+    buscarAccion: 'Search by symbol or company',
+    sinResultados: 'No catalog stock matches your search.',
     miComisionista: 'My broker',
     subtituloElegir:
       'Choose a certified broker after reviewing their profile and authorize a free-management amount.',

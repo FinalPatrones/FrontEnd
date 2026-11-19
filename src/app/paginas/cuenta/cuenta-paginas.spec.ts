@@ -85,7 +85,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       expect(peticion.request.body).toEqual({ nivelExperiencia: 'AVANZADO' });
       peticion.flush({ ...YO, perfil: { ...YO.perfil, nivelExperiencia: 'AVANZADO' } });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos su nivel');
+      expect(texto(fixture)).toContain('Su nivel de experiencia fue guardado');
     });
 
     it('informa si no pudo guardar el nivel', async () => {
@@ -113,7 +113,7 @@ describe('Pantallas de la cuenta (ms01)', () => {
       });
       peticion.flush({ interesesMercado: ['NASDAQ', 'NYSE'], interesesSector: ['SALUD'] });
       await fixture.whenStable();
-      expect(texto(fixture)).toContain('Guardamos sus intereses');
+      expect(texto(fixture)).toContain('Sus intereses fueron guardados');
     });
 
     it('informa el error del PUT de intereses y el de la carga', async () => {

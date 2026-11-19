@@ -17,12 +17,98 @@ aside {
   border-right: 1px solid var(--border-default);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   backdrop-filter: blur(14px) saturate(140%);
+  transition:
+    flex-basis 180ms ease,
+    padding 180ms ease,
+    opacity 180ms ease;
+}
+
+// Escritorio: el menú se contrae del todo y ☰ (barra superior) lo vuelve a abrir.
+@media (min-width: 769px) {
+  aside.plegado {
+    flex-basis: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    opacity: 0;
+    border-right: 0;
+    visibility: hidden;
+  }
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  margin-bottom: 12px;
+}
+
+.plegar {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    color: var(--texto);
+    border-color: var(--border-active);
+  }
+}
+
+.seccion + .seccion {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-default);
+}
+
+.seccion-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    transform: rotate(-90deg);
+    transition: transform 160ms ease;
+  }
+
+  svg.girada {
+    transform: none;
+  }
+
+  &:hover,
+  &--actual {
+    color: var(--texto);
+  }
 }
 
 .logo-img {
@@ -32,7 +118,7 @@ aside {
 }
 
 .rol {
-  margin: 6px 0 16px;
+  margin: 6px 0 12px;
   font-size: 0.75rem;
 }
 

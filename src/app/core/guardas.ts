@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Rol } from './modelos';
+import { Rol, rolesDe } from './modelos';
 import { Sesion } from './sesion';
 
 /**
- * Deja entrar solo al rol indicado (RNF-04 / RNF-13). Es una ayuda de navegación:
+ * Deja entrar a quien tenga el rol indicado entre sus roles (RNF-04 / RNF-13). Es una ayuda de navegación:
  * la autorización real la hace el backend.
  * Sin sesión → /login conservando el destino; con otro rol → 403 (UI-SIS-02).
  */
@@ -15,6 +15,6 @@ export function requiereRol(rol: Rol): CanActivateFn {
     if (!usuario) {
       return router.createUrlTree(['/login'], { queryParams: { destino: estado.url } });
     }
-    return usuario.rol === rol ? true : router.createUrlTree(['/403']);
+    return rolesDe(usuario).includes(rol) ? true : router.createUrlTree(['/403']);
   };
 }

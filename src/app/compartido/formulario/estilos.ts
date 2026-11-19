@@ -99,6 +99,14 @@ export const ESTILOS_CONTROL = `
     background: var(--emergente-fondo, #0f221c);
     box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
   }
+  /* Lista en la capa superior (directiva Flotante): top y left los pone la directiva. */
+  .emergente--flotante {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    z-index: 1000;
+    color: var(--texto);
+  }
   .opcion {
     display: flex;
     flex-direction: column;

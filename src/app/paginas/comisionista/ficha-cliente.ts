@@ -1,12 +1,14 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { AvatarUsuarioComponent } from '../../compartido/avatar-usuario';
 import { ChatAsesoria } from '../../compartido/chat-asesoria';
 import { Revelar } from '../../compartido/efectos';
-import { FORMULARIO, OpcionSelector } from '../../compartido/formulario';
+import { FORMULARIO, OpcionAccion, OpcionSelector } from '../../compartido/formulario';
+import { PanelHistorico } from '../../compartido/panel-historico';
 import {
   BitacoraAsesoria,
   ListaPlanes,
@@ -23,6 +25,10 @@ import {
   TipoOrdenAsesoria,
   errorAsesoria,
 } from '../../core/asesoria';
+import { CatalogoAcciones } from '../../core/catalogo-acciones';
+import { Cotizaciones } from '../../core/cotizaciones';
+import { HistoricoPrecios } from '../../core/historico';
+import { Accion } from '../../core/modelos';
 import { Sesion } from '../../core/sesion';
 
 type Pestana = 'planes' | 'ordenes' | 'chat' | 'bitacora';
@@ -45,7 +51,9 @@ interface FilaPlan {
     AvatarUsuarioComponent,
     BitacoraAsesoria,
     ChatAsesoria,
+    DecimalPipe,
     ListaPlanes,
+    PanelHistorico,
     Revelar,
     RouterLink,
     TablaOrdenesAsesoria,
@@ -97,19 +105,43 @@ interface FilaPlan {
         <p class="texto-suave">{{ 'asesoria.nuevaOrdenAyuda' | transloco }}</p>
         <form novalidate class="rejilla" (submit)="$event.preventDefault(); operar()">
           <aud-campo
+            class="ancho"
             para="o-ticker"
             [etiqueta]="'asesoria.accion' | transloco"
             [error]="intento() && !ticker().trim() ? ('asesoria.errTicker' | transloco) : null"
             [requerido]="true"
           >
-            <aud-texto
-              id="o-ticker"
-              [(valor)]="ticker"
-              [mayusculas]="true"
-              [maximo]="10"
-              placeholder="AAPL"
-              [invalido]="intento() && !ticker().trim()"
-            />
+            <div class="accion-elegida">
+              <aud-selector-accion
+                id="o-ticker"
+                [opciones]="opcionesAcciones()"
+                [(valor)]="ticker"
+                [placeholder]="'asesoria.buscarAccion' | transloco"
+                [sinResultados]="'asesoria.sinResultados' | transloco"
+                [invalido]="intento() && !ticker().trim()"
+              />
+              @if (ticker()) {
+                <div class="datos-accion">
+                  <span>
+                    <span class="texto-suave">{{ 'asesoria.precioActual' | transloco }}</span>
+                    <strong>{{
+                      precioTicker() === null ? '—' : 'USD ' + (precioTicker() | number: '1.2-2')
+                    }}</strong>
+                  </span>
+                  <span>
+                    <span class="texto-suave">{{ 'asesoria.promedio1M' | transloco }}</span>
+                    <strong>{{
+                      promedioTicker() === null
+                        ? '—'
+                        : 'USD ' + (promedioTicker() | number: '1.2-2')
+                    }}</strong>
+                  </span>
+                  <button class="boton" type="button" (click)="graficoAbierto.set(true)">
+                    {{ 'asesoria.verGrafico' | transloco }}
+                  </button>
+                </div>
+              }
+            </div>
           </aud-campo>
           <aud-campo para="o-lado" [etiqueta]="'asesoria.operacion' | transloco">
             <aud-selector id="o-lado" [opciones]="opcionesLado()" [(valor)]="lado" />
@@ -187,7 +219,7 @@ interface FilaPlan {
           <aud-lista-planes [planes]="planes()" modo="comisionista" (retirar)="retirar($event)" />
         }
         @case ('ordenes') {
-          <aud-tabla-ordenes-asesoria [ordenes]="ordenes()" />
+          <aud-tabla-ordenes-asesoria [ordenes]="ordenes()" [reparto]="true" />
         }
         @case ('chat') {
           <aud-chat-asesoria [cliente]="id()" [yo]="miId()" />
@@ -201,6 +233,17 @@ interface FilaPlan {
     } @else {
       <p class="texto-suave">{{ 'asesoria.cargando' | transloco }}</p>
     }
+
+    <aud-modal
+      [(abierto)]="graficoAbierto"
+      [titulo]="'asesoria.graficoDe' | transloco: { ticker: ticker() }"
+      [descripcion]="'asesoria.graficoAyuda' | transloco"
+      lateral
+    >
+      @if (graficoAbierto() && ticker()) {
+        <aud-panel-historico [ticker]="ticker()" />
+      }
+    </aud-modal>
 
     <aud-modal
       [(abierto)]="planAbierto"
@@ -236,13 +279,13 @@ interface FilaPlan {
         </aud-campo>
         @for (f of filas(); track $index; let i = $index) {
           <div class="fila-plan">
-            <aud-texto
+            <aud-selector-accion
               [id]="'p-ticker-' + i"
+              [opciones]="opcionesAcciones()"
               [valor]="f.ticker"
               (valorChange)="editarFila(i, { ticker: $event })"
-              [mayusculas]="true"
-              [maximo]="10"
-              placeholder="AAPL"
+              [placeholder]="'asesoria.buscarAccion' | transloco"
+              [sinResultados]="'asesoria.sinResultados' | transloco"
               [etiquetaAccesible]="'asesoria.accion' | transloco"
             />
             <aud-selector
@@ -317,6 +360,27 @@ interface FilaPlan {
     }
     .aviso {
       margin-bottom: 12px;
+    }
+    .accion-elegida {
+      display: grid;
+      gap: 8px;
+    }
+    .datos-accion {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 20px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      background: rgb(8 21 18 / 40%);
+    }
+    .datos-accion > span {
+      display: grid;
+      font-size: 0.85rem;
+    }
+    .datos-accion .boton {
+      margin-left: auto;
     }
     .operar {
       display: grid;
@@ -401,6 +465,52 @@ export class FichaCliente implements OnInit {
   protected readonly guardando = signal(false);
 
   protected readonly ticker = signal('');
+  protected readonly graficoAbierto = signal(false);
+  private readonly cotizaciones = inject(Cotizaciones);
+  private readonly destruir = inject(DestroyRef);
+  private readonly historicos = inject(HistoricoPrecios);
+  private readonly catalogo = toSignal(
+    inject(CatalogoAcciones)
+      .todas()
+      .pipe(
+        tap((acciones) =>
+          this.cotizaciones.seguir(
+            acciones.filter((a) => a.habilitada).map((a) => a.ticker),
+            this.destruir,
+          ),
+        ),
+        catchError(() => of<readonly Accion[]>([])),
+      ),
+    { initialValue: [] as readonly Accion[] },
+  );
+  /** Catálogo de ms02 con el precio en vivo de ms03: el comisionista elige, no escribe. */
+  protected readonly opcionesAcciones = computed<OpcionAccion[]>(() =>
+    this.catalogo()
+      .filter((a) => a.habilitada)
+      .map((a) => ({
+        ticker: a.ticker,
+        empresa: a.empresa,
+        precio: this.cotizaciones.de(a.ticker)()?.precio ?? null,
+      })),
+  );
+  protected readonly precioTicker = computed(() =>
+    this.ticker() ? (this.cotizaciones.de(this.ticker())()?.precio ?? null) : null,
+  );
+  /** Promedio de cierres del último mes (ms03) de la acción elegida. */
+  protected readonly promedioTicker = toSignal(
+    toObservable(this.ticker).pipe(
+      switchMap((t) =>
+        t
+          ? this.historicos.de(t, '1M').pipe(
+              map((h) => h.promedio),
+              catchError(() => of(null)),
+              startWith(null),
+            )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
   protected readonly lado = signal<LadoOrdenAsesoria | null>('COMPRA');
   protected readonly tipo = signal<TipoOrdenAsesoria | null>('MARKET');
   protected readonly cantidad = signal('1');

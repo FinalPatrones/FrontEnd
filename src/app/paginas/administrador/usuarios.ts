@@ -295,9 +295,18 @@ export function errorMotivo(motivo: string, obligatorio = true): string | null {
             <fieldset>
               <legend>{{ 'usuarios.roles' | transloco }}</legend>
               @if (u.roles.includes('INVERSIONISTA')) {
-                <aud-casilla [marcado]="true" [deshabilitado]="true">
+                <aud-casilla
+                  id="editar-INVERSIONISTA"
+                  [marcado]="conInversionista()"
+                  (cambio)="conInversionista.set(!conInversionista())"
+                >
                   {{ 'usuarios.inversionista' | transloco }}
                 </aud-casilla>
+                @if (!conInversionista()) {
+                  <p class="texto-suave ayuda-rol">
+                    {{ 'usuarios.quitarInversionista' | transloco }}
+                  </p>
+                }
               }
               @for (r of rolesInternos; track r.codigo) {
                 <aud-casilla
@@ -690,6 +699,12 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly rolesInternos = ROLES_INTERNOS;
+  /**
+   * El rol inversionista se puede quitar (un usuario no tiene que ser inversionista, pero sí
+   * tener al menos un rol). Solo se asigna con el registro, porque exige la cuenta en el
+   * custodio: por eso la casilla aparece solo a quien ya lo tiene.
+   */
+  protected readonly conInversionista = signal(true);
   protected readonly horasRestriccion = HORAS_RESTRICCION;
   protected readonly titulos: Record<Modo, string> = {
     roles: 'usuarios.rolesDe',
@@ -769,7 +784,7 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
 
   protected readonly erroresRoles = computed(() => {
     const u = this.seleccionado();
-    const conInversionista = !!u?.roles.includes('INVERSIONISTA');
+    const conInversionista = !!u?.roles.includes('INVERSIONISTA') && this.conInversionista();
     const comisionista = this.rolesEdicion().includes('COMISIONISTA');
     return {
       roles:
@@ -931,6 +946,7 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
     this.errorEdicion.set(null);
     this.avisoEdicion.set(null);
     this.rolesEdicion.set(usuario.roles.filter((r): r is RolInterno => r !== 'INVERSIONISTA'));
+    this.conInversionista.set(usuario.roles.includes('INVERSIONISTA'));
     this.certNumero.set('');
     this.certEntidad.set('');
     this.certVigencia.set('');
@@ -996,7 +1012,7 @@ export class UsuariosAdministrador implements OnInit, OnDestroy {
       return;
     }
     const roles: string[] = [
-      ...(u.roles.includes('INVERSIONISTA') ? ['INVERSIONISTA'] : []),
+      ...(u.roles.includes('INVERSIONISTA') && this.conInversionista() ? ['INVERSIONISTA'] : []),
       ...this.rolesEdicion(),
     ];
     const certificacion = this.rolesEdicion().includes('COMISIONISTA')

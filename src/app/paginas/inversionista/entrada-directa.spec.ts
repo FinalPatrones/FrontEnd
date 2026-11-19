@@ -27,11 +27,16 @@ describe('Entrada directa sin parámetros en la URL', () => {
     await fixture.whenStable();
     backend.match(() => true).forEach((r) => r.flush(null, { status: 503, statusText: 'x' }));
     await fixture.whenStable();
-    const opciones = (fixture.nativeElement as HTMLElement).querySelectorAll('#activo option');
+    const entrada = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '#activo',
+    )!;
+    expect(entrada.value).toBe('AAPL');
+    entrada.click();
+    fixture.detectChanges();
+    const opciones = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '#activo-lista [role=option]',
+    );
     expect(opciones.length).toBeGreaterThan(0);
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#activo')!.value,
-    ).toBe('AAPL');
   });
 
   it('Orden condicional no se rompe sin ticker', async () => {

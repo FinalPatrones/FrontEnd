@@ -7,6 +7,7 @@ import { Fecha } from '../../compartido/formato';
 import { FORMULARIO } from '../../compartido/formulario';
 import { FiltroFondo, FondoApi, PaginaFondo, ResumenFondo } from '../../core/fondo';
 import { Sesion } from '../../core/sesion';
+import { rolesDe } from '../../core/modelos';
 
 const TAMANO = 25;
 
@@ -320,7 +321,9 @@ const TAMANO = 25;
 export class FondoAccionesUd {
   private readonly api = inject(FondoApi);
   private readonly sesion = inject(Sesion);
-  protected readonly esAdmin = computed(() => this.sesion.usuario()?.rol === 'administrador');
+  protected readonly esAdmin = computed(() =>
+    rolesDe(this.sesion.usuario() ?? { rol: 'junta' }).includes('administrador'),
+  );
 
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
