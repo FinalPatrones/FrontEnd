@@ -701,7 +701,7 @@ export class DashboardJuntaPagina {
   /** Tabla grupo × mercado con las transacciones del último trimestre. */
   protected readonly grupos = computed(() => {
     const lista = this.ultimo()?.tiposUsuario.transaccionesPorGrupo ?? [];
-    const mercados = [...new Set(lista.map((g) => g.mercado))].sort();
+    const mercados = [...new Set(lista.map((g) => g.mercado))].sort((a, b) => a.localeCompare(b));
     const filas = GRUPOS.filter((g) => lista.some((x) => x.grupo === g)).map((grupo) => {
       const valores = mercados.map(
         (m) => lista.find((x) => x.grupo === grupo && x.mercado === m)?.transacciones ?? 0,
