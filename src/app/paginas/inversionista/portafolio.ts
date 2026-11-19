@@ -163,9 +163,27 @@ import { TiempoReal } from '../../core/tiempo-real';
                     <a
                       class="boton"
                       routerLink="/app/operar"
-                      [queryParams]="{ ticker: p.ticker, lado: 'venta' }"
-                      >{{ 'portafolio.vender' | transloco }}</a
+                      [queryParams]="{
+                        ticker: p.ticker,
+                        lado: 'venta',
+                        tipoInicial: 'STOP_LOSS',
+                        cantidadInicial: p.cantidad,
+                      }"
                     >
+                      {{ 'portafolio.stopLoss' | transloco }}
+                    </a>
+                    <a
+                      class="boton"
+                      routerLink="/app/operar"
+                      [queryParams]="{
+                        ticker: p.ticker,
+                        lado: 'venta',
+                        tipoInicial: 'TAKE_PROFIT',
+                        cantidadInicial: p.cantidad,
+                      }"
+                    >
+                      {{ 'portafolio.takeProfit' | transloco }}
+                    </a>
                   </td>
                 </tr>
                 @if (abierta() === p.ticker) {

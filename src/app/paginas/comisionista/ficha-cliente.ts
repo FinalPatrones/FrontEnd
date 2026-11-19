@@ -66,6 +66,7 @@ interface FilaPlan {
       <div class="encabezado" audRevelar>
         <aud-avatar
           [usuarioId]="a.inversionistaId"
+          [avatar]="a.clienteAvatar"
           [nombre]="a.clienteNombre ?? ''"
           [tamano]="56"
         />
@@ -222,7 +223,7 @@ interface FilaPlan {
           <aud-tabla-ordenes-asesoria [ordenes]="ordenes()" [reparto]="true" />
         }
         @case ('chat') {
-          <aud-chat-asesoria [cliente]="id()" [yo]="miId()" />
+          <aud-chat-asesoria [cliente]="id()" [yo]="miId()" [otro]="a.clienteAvatar" />
         }
         @case ('bitacora') {
           <aud-bitacora-asesoria [entradas]="bitacora()" />

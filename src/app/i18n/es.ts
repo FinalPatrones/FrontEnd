@@ -1003,6 +1003,8 @@ export const ES = {
     fechaCompra: 'Fecha de compra',
     desgloseAyuda:
       'Compras de esta acción. El precio de compra de la posición es el promedio ponderado: {{ promedio }}.',
+    stopLoss: 'Poner Stop Loss',
+    takeProfit: 'Poner Take Profit',
   },
   fondos: {
     movimientosAyuda:

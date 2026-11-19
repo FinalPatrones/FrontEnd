@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { AvatarUsuario } from './avatar';
 
 /** Escenario 6 (ms12): comisionistas, asociación con monto de libre manejo, planes y chat. */
 
@@ -26,6 +27,8 @@ export interface Comisionista {
   apellido: string | null;
   certificacion?: { numero: string; entidad: string; vigenteHasta: string } | null;
   desde?: string | null;
+  /** Foto o ícono de color (ms01, AUD-232); sin él se pinta el color calculado del id. */
+  avatar?: AvatarUsuario | null;
   perfil: PerfilPublico;
   estadisticas?: {
     clientesVigentes: number;
@@ -47,6 +50,7 @@ export interface Asociacion {
   terminadaEn: string | null;
   comisionista?: Comisionista;
   clienteNombre?: string | null;
+  clienteAvatar?: AvatarUsuario | null;
   mensajesNoLeidos?: number;
   planesPendientes?: number;
   ordenesFirmadas?: number;

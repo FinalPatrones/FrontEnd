@@ -14,6 +14,7 @@ import { AvatarUsuarioComponent } from './avatar-usuario';
     <article class="tarjeta comisionista" [class.compacta]="compacta()">
       <header>
         <aud-avatar
+          [avatar]="comisionista().avatar"
           [usuarioId]="comisionista().id"
           [nombre]="nombre()"
           [tamano]="compacta() ? 44 : 56"

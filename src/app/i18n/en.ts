@@ -996,6 +996,8 @@ export const EN: Traduccion = {
     fechaCompra: 'Purchase date',
     desgloseAyuda:
       'Purchases of this stock. The position purchase price is the weighted average: {{ promedio }}.',
+    stopLoss: 'Set Stop Loss',
+    takeProfit: 'Set Take Profit',
   },
   fondos: {
     movimientosAyuda:

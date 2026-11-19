@@ -5,6 +5,7 @@ import { Revelar } from '../../compartido/efectos';
 import { FORMULARIO, OpcionSelector } from '../../compartido/formulario';
 import { TarjetaComisionista } from '../../compartido/tarjeta-comisionista';
 import { AsesoriaApi, Comisionista, EstiloInversion, errorAsesoria } from '../../core/asesoria';
+import { AvatarActual } from '../../core/avatar-actual';
 import { Sesion } from '../../core/sesion';
 
 /** "Tecnología, Energía" → ["Tecnología", "Energía"] (sin vacíos, máx. 10). */
@@ -141,6 +142,7 @@ export function lista(texto: string): string[] {
 export class PerfilPublico {
   private readonly api = inject(AsesoriaApi);
   private readonly sesion = inject(Sesion);
+  private readonly miAvatar = inject(AvatarActual).avatar;
   private readonly transloco = inject(TranslocoService);
   private readonly traducciones = toSignal(this.transloco.selectTranslation());
 
@@ -173,6 +175,7 @@ export class PerfilPublico {
       id: u?.id ?? '',
       nombre: u?.nombre ?? '',
       apellido: null,
+      avatar: this.miAvatar(),
       perfil: {
         titular: this.titular(),
         biografia: this.biografia(),

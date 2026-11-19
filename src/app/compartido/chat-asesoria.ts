@@ -15,6 +15,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { filter } from 'rxjs';
 import { AsesoriaApi, Mensaje, errorAsesoria } from '../core/asesoria';
 import { TiempoReal } from '../core/tiempo-real';
+import { AvatarUsuario } from '../core/avatar';
+import { AvatarActual } from '../core/avatar-actual';
 import { AvatarUsuarioComponent } from './avatar-usuario';
 import { Fecha } from './formato';
 
@@ -40,7 +42,11 @@ export const INTERVALO_CHAT_MS = 15_000;
       <div #lista class="mensajes" role="log" aria-live="polite">
         @for (m of mensajes(); track m.id) {
           <div class="mensaje" [class.propio]="m.autorId === yo()">
-            <aud-avatar [usuarioId]="m.autorId" [tamano]="28" />
+            <aud-avatar
+              [usuarioId]="m.autorId"
+              [avatar]="m.autorId === yo() ? miAvatar() : otro()"
+              [tamano]="28"
+            />
             <div class="burbuja">
               <p>{{ m.texto }}</p>
               <time [attr.datetime]="m.creadoEn">{{ m.creadoEn | fecha: 'short' }}</time>
@@ -146,8 +152,11 @@ export class ChatAsesoria {
   readonly cliente = input<string | null>(null);
   /** Id del usuario actual (sus mensajes van a la derecha). */
   readonly yo = input.required<string | undefined>();
+  /** Avatar de la otra persona (comisionista o cliente), con su foto si la tiene. */
+  readonly otro = input<AvatarUsuario | null | undefined>(null);
 
   private readonly api = inject(AsesoriaApi);
+  protected readonly miAvatar = inject(AvatarActual).avatar;
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
 
   protected readonly mensajes = signal<Mensaje[]>([]);
