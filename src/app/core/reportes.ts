@@ -57,12 +57,30 @@ export interface MetricaMercado {
   transacciones: number;
   volumen: string;
   comisiones: string;
+  /** Usuarios distintos que operaron (ms10 desde el 18-nov). */
+  usuarios?: number;
 }
 
 export interface MetricaSector {
   sector: string;
   transacciones: number;
   volumen: string;
+  usuarios?: number;
+}
+
+/** Niveles bursátiles de ms01 más los usuarios que aún no lo informan. */
+export type NivelJunta = 'PRINCIPIANTE' | 'INTERMEDIO' | 'AVANZADO' | 'SIN_DATO';
+export const NIVELES_JUNTA: readonly NivelJunta[] = [
+  'PRINCIPIANTE',
+  'INTERMEDIO',
+  'AVANZADO',
+  'SIN_DATO',
+];
+export type GrupoJunta = NivelJunta | 'CON_COMISIONISTA' | 'SIN_COMISIONISTA';
+
+export interface InteresJunta {
+  codigo: string;
+  usuarios: number;
 }
 
 export interface Trimestre {
@@ -74,14 +92,33 @@ export interface Trimestre {
   usuariosActivos: number;
   transacciones: number;
   volumen: string;
-  ingresos: { comisiones: string; suscripciones: string; total: string };
+  ingresos: {
+    comisiones: string;
+    suscripciones: string;
+    total: string;
+    /** Escenario 9: comisiones de usuarios solos frente a operaciones con comisionista. */
+    porFuente?: {
+      usuarios: string;
+      conComisionista: string;
+      suscripciones: string;
+      /** Parte del comisionista (no es ingreso de la plataforma). */
+      pagadoComisionistas: string;
+    };
+  };
   porMercado: MetricaMercado[];
   porSector: MetricaSector[];
-  tiposUsuario: { premium: number; basico: number; porRol: Record<string, number> };
-  intereses: {
-    mercados: { codigo: string; usuarios: number }[];
-    sectores: { codigo: string; usuarios: number }[];
+  tiposUsuario: {
+    premium: number;
+    basico: number;
+    porRol: Record<string, number>;
+    porNivel?: Record<NivelJunta, number>;
+    /** Usuarios con alguna ejecución del trimestre firmada por un comisionista. */
+    conComisionista?: number;
+    transaccionesPorGrupo?: { grupo: GrupoJunta; mercado: string; transacciones: number }[];
   };
+  intereses: { mercados: InteresJunta[]; sectores: InteresJunta[] };
+  /** Intereses de los usuarios registrados en el trimestre. */
+  nuevosPorInteres?: { mercados: InteresJunta[]; sectores: InteresJunta[] };
   variacionVolumenPct: number | null;
   variacionActivosPct: number | null;
 }
@@ -137,6 +174,15 @@ export class ReportesApi {
   dashboard(trimestres = 3): Observable<DashboardJunta> {
     return this.http.get<DashboardJunta>('/api/reportes/junta/dashboard', {
       params: { trimestres },
+    });
+  }
+
+  /** Exportación del dashboard en CSV para Excel (UI-JUN-02, ms10 `formato=csv`). */
+  dashboardCsv(trimestres = 3, sembrados = true): Observable<HttpResponse<Blob>> {
+    return this.http.get('/api/reportes/junta/dashboard', {
+      params: { trimestres, sembrados, formato: 'csv' },
+      responseType: 'blob',
+      observe: 'response',
     });
   }
 }
