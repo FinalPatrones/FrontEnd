@@ -1,5 +1,6 @@
 import { EditorAvatar } from '../../compartido/editor-avatar';
 import { AvatarActual } from '../../core/avatar-actual';
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Fecha } from '../../compartido/formato';
 import { Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
@@ -30,7 +31,17 @@ const MAX_MERCADOS = 10;
  */
 @Component({
   selector: 'aud-perfil',
-  imports: [EditorAvatar, TranslocoPipe, Fecha, FormsModule, PestanasPerfil, Revelar, RouterLink],
+  imports: [
+    EditorAvatar,
+    Fecha,
+    FormsModule,
+    OpcionesPipe,
+    PestanasPerfil,
+    Revelar,
+    RouterLink,
+    Selector,
+    TranslocoPipe,
+  ],
   template: `
     <span class="etiqueta">UI-INV-22</span>
     <h1>{{ 'perfil.titulo' | transloco }}</h1>
@@ -114,15 +125,14 @@ const MAX_MERCADOS = 10;
           <div class="aviso aviso--error" role="alert">{{ errorNivel()! | transloco }}</div>
         }
         <form class="campos en-linea" (ngSubmit)="guardarNivel()">
-          <select
+          <aud-selector
             name="nivel"
-            [(ngModel)]="nivel"
-            [attr.aria-label]="'perfil.nivelAria' | transloco"
-          >
-            @for (n of niveles; track n.codigo) {
-              <option [value]="n.codigo">{{ n.nombre | transloco }}</option>
-            }
-          </select>
+            class="selector-nivel"
+            [opciones]="niveles | opciones"
+            [valor]="nivel()"
+            (valorChange)="nivel.set($event ?? nivel())"
+            [etiquetaAccesible]="'perfil.nivelAria' | transloco"
+          />
           <button
             class="boton boton--primario"
             type="submit"

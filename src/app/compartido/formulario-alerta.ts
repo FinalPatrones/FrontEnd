@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { SelectorAccion } from './formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AlertasApi, DireccionAlerta, ReglaAlerta, errorAlertas } from '../core/alertas';
 import { CatalogoAcciones } from '../core/catalogo-acciones';
@@ -51,20 +52,20 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
  */
 @Component({
   selector: 'aud-formulario-alerta',
-  imports: [Dinero, FormsModule, Numero, RouterLink, TranslocoPipe],
+  imports: [Dinero, FormsModule, Numero, RouterLink, SelectorAccion, TranslocoPipe],
   template: `
     @if (!fijo()) {
-      <label class="campo">
-        <span class="etiqueta">{{ 'alertas.accion' | transloco }}</span>
-        <select name="accion" [ngModel]="simbolo()" (ngModelChange)="elegir($event)">
-          @if (!simbolo()) {
-            <option value="" disabled>{{ 'alertas.elegirAccion' | transloco }}</option>
-          }
-          @for (o of opciones(); track o.ticker) {
-            <option [value]="o.ticker">{{ o.ticker }} · {{ o.empresa }}</option>
-          }
-        </select>
-      </label>
+      <div class="campo">
+        <label class="etiqueta" for="alerta-accion">{{ 'alertas.accion' | transloco }}</label>
+        <aud-selector-accion
+          id="alerta-accion"
+          [opciones]="opciones()"
+          [valor]="simbolo()"
+          (valorChange)="elegir($event)"
+          [placeholder]="'alertas.elegirAccion' | transloco"
+          [sinResultados]="'watchlist.sinResultados' | transloco"
+        />
+      </div>
     }
 
     @if (simbolo()) {
@@ -401,7 +402,10 @@ export class FormularioAlerta implements OnInit {
   protected readonly opciones = computed(() => {
     const lista = this.catalogoAcciones();
     const t = this.simbolo();
-    return t && !lista.some((o) => o.ticker === t) ? [{ ticker: t, empresa: t }, ...lista] : lista;
+    const base =
+      t && !lista.some((o) => o.ticker === t) ? [{ ticker: t, empresa: t }, ...lista] : lista;
+    // Con el precio en vivo si ya se conoce (ms03).
+    return base.map((o) => ({ ...o, precio: this.cotizaciones.de(o.ticker)()?.precio ?? null }));
   });
   protected readonly precio = computed(() => {
     const t = this.simbolo();

@@ -1,3 +1,4 @@
+import { elegirPorNombre } from '../../pruebas/formularios';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -98,9 +99,7 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
 
   it('filtra y pagina', async () => {
     const f = await crear(pagina([anomalia()], { paginas: 3, total: 50 }));
-    const estado = raiz(f).querySelector('select[name=estado]') as HTMLSelectElement;
-    estado.value = 'CONFIRMADA';
-    estado.dispatchEvent(new Event('change'));
+    elegirPorNombre(f, 'estado', 'CONFIRMADA');
     const usuario = raiz(f).querySelector('input[name=usuario]') as HTMLInputElement;
     usuario.value = USUARIO;
     usuario.dispatchEvent(new Event('input'));
@@ -134,9 +133,7 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
     const notas = raiz(f).querySelector('textarea') as HTMLTextAreaElement;
     notas.value = 'Revisar con riesgo';
     notas.dispatchEvent(new Event('input'));
-    const estado = raiz(f).querySelector('select[name=estado-revision]') as HTMLSelectElement;
-    estado.value = 'CONFIRMADA';
-    estado.dispatchEvent(new Event('change'));
+    elegirPorNombre(f, 'estado-revision', 'CONFIRMADA');
     f.detectChanges();
     (raiz(f).querySelector('form.investigacion') as HTMLFormElement).dispatchEvent(
       new Event('submit'),

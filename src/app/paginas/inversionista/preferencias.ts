@@ -1,3 +1,4 @@
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -67,7 +68,15 @@ function numero(valor: unknown): number | null {
  */
 @Component({
   selector: 'aud-preferencias',
-  imports: [TranslocoPipe, FormsModule, PestanasPerfil, Revelar, RouterLink],
+  imports: [
+    FormsModule,
+    OpcionesPipe,
+    PestanasPerfil,
+    Revelar,
+    RouterLink,
+    Selector,
+    TranslocoPipe,
+  ],
   template: `
     <span class="etiqueta">UI-INV-23</span>
     <h1>{{ 'preferencias.titulo' | transloco }}</h1>
@@ -214,11 +223,12 @@ function numero(valor: unknown): number | null {
             <form class="campos" (ngSubmit)="guardarOperaciones()">
               <label>
                 <span class="etiqueta">{{ 'preferencias.tipoDefecto' | transloco }}</span>
-                <select name="tipoOrdenDefecto" [(ngModel)]="tipoOrden">
-                  @for (t of tiposOrden; track t.codigo) {
-                    <option [value]="t.codigo">{{ t.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="tipoOrdenDefecto"
+                  [opciones]="tiposOrden | opciones"
+                  [valor]="tipoOrden()"
+                  (valorChange)="tipoOrden.set($event ?? tipoOrden())"
+                />
               </label>
               <label class="casilla">
                 <input type="checkbox" name="conLimite" [(ngModel)]="conLimite" />
@@ -298,11 +308,12 @@ function numero(valor: unknown): number | null {
               </fieldset>
               <label>
                 <span class="etiqueta">{{ 'preferencias.ordenarPor' | transloco }}</span>
-                <select name="orden" [(ngModel)]="orden">
-                  @for (o of ordenes; track o.codigo) {
-                    <option [value]="o.codigo">{{ o.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="orden"
+                  [opciones]="ordenes | opciones"
+                  [valor]="orden()"
+                  (valorChange)="orden.set($event ?? orden())"
+                />
               </label>
               <label class="casilla">
                 <input type="checkbox" name="ocultarMenorPeso" [(ngModel)]="ocultarMenorPeso" />

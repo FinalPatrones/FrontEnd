@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Idioma } from '../../core/idioma';
 import { RouterLink } from '@angular/router';
@@ -33,7 +34,7 @@ type Codigo = 'NYSE' | 'NASDAQ';
 @Component({
   selector: 'aud-mercados-inversionista',
   standalone: true,
-  imports: [TranslocoPipe, RouterLink, FormsModule, FocoLuz, Revelar],
+  imports: [FocoLuz, FormsModule, OpcionesPipe, Revelar, RouterLink, Selector, TranslocoPipe],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -103,16 +104,14 @@ type Codigo = 'NYSE' | 'NASDAQ';
           [ngModel]="busqueda()"
           (ngModelChange)="busqueda.set($event)"
         />
-        <select
+        <aud-selector
+          name="sector"
           class="select-filtro"
-          [ngModel]="sectorFiltro()"
-          (ngModelChange)="sectorFiltro.set($event)"
-        >
-          <option value="Todos">{{ 'mercados.todosSectores' | transloco }}</option>
-          @for (s of sectores(); track s) {
-            <option [value]="s">{{ s | transloco }}</option>
-          }
-        </select>
+          [opciones]="sectores() | opciones: '' : 'mercados.todosSectores'"
+          [valor]="sectorFiltro() === 'Todos' ? '' : sectorFiltro()"
+          (valorChange)="sectorFiltro.set($event || 'Todos')"
+          [etiquetaAccesible]="'mercados.todosSectores' | transloco"
+        />
         <button class="boton boton--texto" type="button" (click)="limpiarFiltros()">
           {{ 'mercados.limpiar' | transloco }}
         </button>
