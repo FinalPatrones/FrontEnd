@@ -1,4 +1,5 @@
 import { ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 // Ayudas para llenar formularios de las pantallas en las pruebas (ngModel escucha
 // `input` en los campos de texto y `change` en selects y casillas).
@@ -19,10 +20,45 @@ export async function elegir<T>(
   nombre: string,
   valor: string,
 ): Promise<void> {
-  const select = fixture.nativeElement.querySelector(`[name="${nombre}"]`) as HTMLSelectElement;
-  select.value = valor;
-  select.dispatchEvent(new Event('change'));
+  const el = fixture.nativeElement.querySelector(`[name="${nombre}"]`) as HTMLElement;
+  if (el.tagName === 'AUD-SELECTOR') {
+    elegirPorNombre(fixture, nombre, valor);
+  } else {
+    const select = el as HTMLSelectElement;
+    select.value = valor;
+    select.dispatchEvent(new Event('change'));
+  }
   await fixture.whenStable();
+}
+
+/**
+ * Elige una opción de `aud-selector` (CMP-23) por su `name`: abre la lista y hace clic en la
+ * opción con ese valor, como lo haría el usuario.
+ */
+export function elegirPorNombre<T>(
+  fixture: ComponentFixture<T>,
+  nombre: string,
+  valor: string,
+): void {
+  const selector = fixture.debugElement.query(By.css(`aud-selector[name="${nombre}"]`));
+  const instancia = selector.componentInstance as {
+    opciones: () => { valor: string; etiqueta: string }[];
+  };
+  const indice = instancia.opciones().findIndex((o) => o.valor === valor);
+  if (indice < 0) {
+    throw new Error(`aud-selector[name=${nombre}] no tiene la opción ${valor}`);
+  }
+  (selector.nativeElement.querySelector('button') as HTMLButtonElement).click();
+  fixture.detectChanges();
+  const opciones = (selector.nativeElement as HTMLElement).querySelectorAll('[role=option]');
+  (opciones[indice] as HTMLElement).click();
+  fixture.detectChanges();
+}
+
+/** Valor elegido en un `aud-selector` por su `name`. */
+export function valorSelector<T>(fixture: ComponentFixture<T>, nombre: string): unknown {
+  const selector = fixture.debugElement.query(By.css(`aud-selector[name="${nombre}"]`));
+  return (selector.componentInstance as { valor: () => unknown }).valor();
 }
 
 export async function pulsar<T>(fixture: ComponentFixture<T>, nombre: string): Promise<void> {

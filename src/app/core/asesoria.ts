@@ -100,6 +100,14 @@ export interface OrdenFirmada {
   motivo: string | null;
   cantidadEjecutada: number | null;
   precioPromedio: number | null;
+  /** Comisión real cobrada por ms06 (null mientras no se liquide; ausente en ms12 anteriores). */
+  comision?: {
+    base: string;
+    porcentaje: string;
+    total: string;
+    parteAccionesUd: string;
+    parteComisionista: string;
+  } | null;
 }
 
 export interface Mensaje {

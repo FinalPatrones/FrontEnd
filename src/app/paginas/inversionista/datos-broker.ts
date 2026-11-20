@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { PestanasPerfil } from '../../compartido/pestanas-perfil';
@@ -26,7 +27,15 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
  */
 @Component({
   selector: 'aud-datos-broker',
-  imports: [TranslocoPipe, FormsModule, PestanasPerfil, Revelar, RouterLink],
+  imports: [
+    FormsModule,
+    OpcionesPipe,
+    PestanasPerfil,
+    Revelar,
+    RouterLink,
+    Selector,
+    TranslocoPipe,
+  ],
   template: `
     <span class="etiqueta">UI-INV-22b</span>
     <h1>{{ 'datosBroker.titulo' | transloco }}</h1>
@@ -95,11 +104,14 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
             <div class="fila">
               <label>
                 <span class="etiqueta">{{ 'registro.tipoDocumento' | transloco }}</span>
-                <select name="tipoDocumento" [(ngModel)]="f.identificacion.tipoDocumento">
-                  @for (t of tiposDocumento; track t.codigo) {
-                    <option [value]="t.codigo">{{ t.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="tipoDocumento"
+                  [opciones]="tiposDocumento | opciones"
+                  [valor]="f.identificacion.tipoDocumento"
+                  (valorChange)="
+                    f.identificacion.tipoDocumento = $event ?? f.identificacion.tipoDocumento
+                  "
+                />
               </label>
               <label [class.objetado]="objetado('numeroDocumento')">
                 <span class="etiqueta">{{ 'registro.numeroDocumento' | transloco }}</span>
@@ -136,30 +148,43 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
             <div class="fila fila--tres">
               <label [class.objetado]="objetado('paisCiudadania')">
                 <span class="etiqueta">{{ 'registro.paisCiudadania' | transloco }}</span>
-                <select name="paisCiudadania" [(ngModel)]="f.identificacion.paisCiudadania">
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="paisCiudadania"
+                  [opciones]="paises | opciones"
+                  [valor]="f.identificacion.paisCiudadania"
+                  (valorChange)="
+                    f.identificacion.paisCiudadania = $event ?? f.identificacion.paisCiudadania
+                  "
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
               <label [class.objetado]="objetado('paisNacimiento')">
                 <span class="etiqueta">{{ 'registro.paisNacimiento' | transloco }}</span>
-                <select name="paisNacimiento" [(ngModel)]="f.identificacion.paisNacimiento">
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="paisNacimiento"
+                  [opciones]="paises | opciones"
+                  [valor]="f.identificacion.paisNacimiento"
+                  (valorChange)="
+                    f.identificacion.paisNacimiento = $event ?? f.identificacion.paisNacimiento
+                  "
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
               <label [class.objetado]="objetado('paisResidenciaFiscal')">
                 <span class="etiqueta">{{ 'registro.residenciaFiscal' | transloco }}</span>
-                <select
+                <aud-selector
                   name="paisResidenciaFiscal"
-                  [(ngModel)]="f.identificacion.paisResidenciaFiscal"
-                >
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                  [opciones]="paises | opciones"
+                  [valor]="f.identificacion.paisResidenciaFiscal"
+                  (valorChange)="
+                    f.identificacion.paisResidenciaFiscal =
+                      $event ?? f.identificacion.paisResidenciaFiscal
+                  "
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
             </div>
             <label [class.objetado]="objetado('direccion.linea')">
@@ -198,11 +223,14 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
             </div>
             <label [class.objetado]="objetado('direccion.pais')">
               <span class="etiqueta">{{ 'registro.paisResidencia' | transloco }}</span>
-              <select name="pais" [(ngModel)]="f.direccion.pais">
-                @for (p of paises; track p.codigo) {
-                  <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                }
-              </select>
+              <aud-selector
+                name="pais"
+                [opciones]="paises | opciones"
+                [valor]="f.direccion.pais"
+                (valorChange)="f.direccion.pais = $event ?? f.direccion.pais"
+                [buscable]="true"
+                [etiquetaBuscar]="'formulario.buscar' | transloco"
+              />
             </label>
           </fieldset>
           @if (d.corregible) {

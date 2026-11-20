@@ -1,3 +1,4 @@
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -78,7 +79,7 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
  */
 @Component({
   selector: 'aud-registro',
-  imports: [TranslocoPipe, FormsModule, RouterLink, Revelar, CampoTelefono],
+  imports: [CampoTelefono, FormsModule, OpcionesPipe, Revelar, RouterLink, Selector, TranslocoPipe],
   template: `
     <div class="logo-centro">
       <img
@@ -189,11 +190,12 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
             <div class="fila">
               <label>
                 <span class="etiqueta">{{ 'registro.tipoDocumento' | transloco }}</span>
-                <select name="tipoDocumento" [(ngModel)]="tipoDocumento">
-                  @for (t of tiposDocumento; track t.codigo) {
-                    <option [value]="t.codigo">{{ t.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="tipoDocumento"
+                  [opciones]="tiposDocumento | opciones"
+                  [valor]="tipoDocumento()"
+                  (valorChange)="tipoDocumento.set($event ?? tipoDocumento())"
+                />
               </label>
               <label>
                 <span class="etiqueta">{{ 'registro.numeroDocumento' | transloco }}</span>
@@ -229,27 +231,36 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
             <div class="fila fila--tres">
               <label>
                 <span class="etiqueta">{{ 'registro.paisCiudadania' | transloco }}</span>
-                <select name="paisCiudadania" [(ngModel)]="paisCiudadania">
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="paisCiudadania"
+                  [opciones]="paises | opciones"
+                  [valor]="paisCiudadania()"
+                  (valorChange)="paisCiudadania.set($event ?? paisCiudadania())"
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
               <label>
                 <span class="etiqueta">{{ 'registro.paisNacimiento' | transloco }}</span>
-                <select name="paisNacimiento" [(ngModel)]="paisNacimiento">
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="paisNacimiento"
+                  [opciones]="paises | opciones"
+                  [valor]="paisNacimiento()"
+                  (valorChange)="paisNacimiento.set($event ?? paisNacimiento())"
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
               <label>
                 <span class="etiqueta">{{ 'registro.residenciaFiscal' | transloco }}</span>
-                <select name="paisResidenciaFiscal" [(ngModel)]="paisResidenciaFiscal">
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="paisResidenciaFiscal"
+                  [opciones]="paises | opciones"
+                  [valor]="paisResidenciaFiscal()"
+                  (valorChange)="paisResidenciaFiscal.set($event ?? paisResidenciaFiscal())"
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
             </div>
             <label>
@@ -314,11 +325,14 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
               </label>
               <label>
                 <span class="etiqueta">{{ 'registro.paisResidencia' | transloco }}</span>
-                <select name="pais" [(ngModel)]="pais">
-                  @for (p of paises; track p.codigo) {
-                    <option [value]="p.codigo">{{ p.nombre | transloco }}</option>
-                  }
-                </select>
+                <aud-selector
+                  name="pais"
+                  [opciones]="paises | opciones"
+                  [valor]="pais()"
+                  (valorChange)="pais.set($event ?? pais())"
+                  [buscable]="true"
+                  [etiquetaBuscar]="'formulario.buscar' | transloco"
+                />
               </label>
             </div>
           }
@@ -376,11 +390,12 @@ export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
             </fieldset>
             <label>
               <span class="etiqueta">{{ 'registro.experiencia' | transloco }}</span>
-              <select name="nivelExperiencia" [(ngModel)]="nivelExperiencia">
-                @for (n of niveles; track n.codigo) {
-                  <option [value]="n.codigo">{{ n.nombre | transloco }}</option>
-                }
-              </select>
+              <aud-selector
+                name="nivelExperiencia"
+                [opciones]="niveles | opciones"
+                [valor]="nivelExperiencia()"
+                (valorChange)="nivelExperiencia.set($event ?? nivelExperiencia())"
+              />
             </label>
             <fieldset>
               <legend class="etiqueta">{{ 'registro.sectores' | transloco }}</legend>

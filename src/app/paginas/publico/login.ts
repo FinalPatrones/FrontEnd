@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, isDevMode, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Autenticacion, duracionEspera, errorDeAutenticacion } from '../../core/autenticacion';
@@ -19,7 +20,7 @@ const AVISOS = ['salida', 'contrasena', 'restablecida'];
  */
 @Component({
   selector: 'aud-login',
-  imports: [FormsModule, RouterLink, Revelar, TranslocoPipe],
+  imports: [FormsModule, OpcionesPipe, RouterLink, Revelar, Selector, TranslocoPipe],
   template: `
     <div class="logo-centro">
       <img
@@ -73,15 +74,14 @@ const AVISOS = ['salida', 'contrasena', 'restablecida'];
         <details>
           <summary class="texto-suave">{{ 'login.demo' | transloco }}</summary>
           <form class="demo" (ngSubmit)="entrarDemo()">
-            <select
+            <aud-selector
               name="rol"
-              [(ngModel)]="rolDemo"
-              [attr.aria-label]="'login.rolDemo' | transloco"
-            >
-              @for (r of roles; track r) {
-                <option [value]="r">{{ 'roles.' + r | transloco }}</option>
-              }
-            </select>
+              class="selector-rol"
+              [opciones]="roles | opciones: 'roles.'"
+              [valor]="rolDemo()"
+              (valorChange)="rolDemo.set($event ?? rolDemo())"
+              [etiquetaAccesible]="'login.rolDemo' | transloco"
+            />
             <button class="boton" type="submit">{{ 'login.entrarDemo' | transloco }}</button>
           </form>
           <div class="demo-sistema">

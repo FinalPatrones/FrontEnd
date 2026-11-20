@@ -12,6 +12,14 @@ import { ESTILOS_CONTROL } from './estilos';
 import { Flotante } from './flotante';
 import { nuevoId } from './ids';
 
+/** Minúsculas y sin tildes, para buscar "colombia" en "Colombia" o "peru" en "Perú". */
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export interface OpcionSelector<T> {
   valor: T;
   etiqueta: string;
@@ -23,7 +31,8 @@ export interface OpcionSelector<T> {
  * CMP-23 · Lista desplegable (patrón combobox de solo selección de WAI-ARIA): botón con
  * el valor elegido y una lista emergente. Flechas, Inicio/Fin, Enter o espacio para
  * elegir, Escape para cerrar; clic fuera también cierra. Las etiquetas llegan
- * traducidas.
+ * traducidas. Con `buscable`, la lista abre con un campo que filtra las opciones (sin
+ * tildes ni mayúsculas) y las flechas y Enter siguen funcionando desde él.
  */
 @Component({
   imports: [Flotante],
@@ -66,7 +75,23 @@ export interface OpcionSelector<T> {
           [id]="id() + '-lista'"
           [attr.aria-labelledby]="id()"
         >
-          @for (o of opciones(); track o.valor; let i = $index) {
+          @if (buscable()) {
+            <li class="buscar" role="presentation">
+              <input
+                #busqueda
+                type="search"
+                autocomplete="off"
+                [attr.aria-label]="etiquetaBuscar()"
+                [placeholder]="etiquetaBuscar()"
+                [attr.aria-controls]="id() + '-lista'"
+                [attr.aria-activedescendant]="activa() >= 0 ? id() + '-op-' + activa() : null"
+                [value]="filtro()"
+                (input)="filtrar(busqueda.value)"
+                (keydown)="tecla($event)"
+              />
+            </li>
+          }
+          @for (o of visibles(); track o.valor; let i = $index) {
             <li
               class="opcion"
               role="option"
@@ -85,12 +110,46 @@ export interface OpcionSelector<T> {
                 <small>{{ o.descripcion }}</small>
               }
             </li>
+          } @empty {
+            <li class="opcion sin" aria-disabled="true">—</li>
           }
         </ul>
       }
     </div>
   `,
-  styles: [ESTILOS_CONTROL, '.emergente { list-style: none; margin: 0; }'],
+  styles: [
+    ESTILOS_CONTROL,
+    `
+      .emergente {
+        list-style: none;
+        margin: 0;
+      }
+      .buscar {
+        position: sticky;
+        top: -6px;
+        padding: 0 0 6px;
+        background: var(--emergente-fondo, #0f221c);
+      }
+      .buscar input {
+        width: 100%;
+        min-height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--border-default);
+        border-radius: 8px;
+        background: var(--control-fondo, rgb(8 21 18 / 55%));
+        color: var(--texto);
+        font: inherit;
+      }
+      .buscar input:focus-visible {
+        outline: none;
+        border-color: var(--border-active);
+      }
+      .sin {
+        color: var(--texto-suave);
+        cursor: default;
+      }
+    `,
+  ],
 })
 export class Selector<T extends string | number> {
   readonly valor = model<T | null>(null);
@@ -101,8 +160,22 @@ export class Selector<T extends string | number> {
   readonly deshabilitado = input(false);
   readonly descritoPor = input<string | null>(null);
   readonly etiquetaAccesible = input<string | null>(null);
+  /** Campo de búsqueda arriba de la lista (listas largas como los países). */
+  readonly buscable = input(false);
+  readonly etiquetaBuscar = input('Buscar…');
 
   protected readonly abierto = signal(false);
+  protected readonly filtro = signal('');
+  /** Opciones que coinciden con la búsqueda (sin tildes ni mayúsculas). */
+  protected readonly visibles = computed(() => {
+    const q = normalizar(this.filtro().trim());
+    return q
+      ? this.opciones().filter((o) =>
+          normalizar(`${o.etiqueta} ${o.descripcion ?? ''}`).includes(q),
+        )
+      : this.opciones();
+  });
+  private readonly busqueda = viewChild<ElementRef<HTMLInputElement>>('busqueda');
   protected readonly activa = signal(-1);
   protected readonly elegida = computed(
     () => this.opciones().find((o) => o.valor === this.valor()) ?? null,
@@ -120,20 +193,30 @@ export class Selector<T extends string | number> {
   }
 
   private abrir(): void {
+    this.filtro.set('');
     const i = this.opciones().findIndex((o) => o.valor === this.valor());
     this.activa.set(i >= 0 ? i : this.siguienteHabilitada(-1, 1));
     this.abierto.set(true);
+    if (this.buscable()) {
+      setTimeout(() => this.busqueda()?.nativeElement.focus());
+    }
+  }
+
+  protected filtrar(texto: string): void {
+    this.filtro.set(texto);
+    this.activa.set(this.siguienteHabilitada(-1, 1));
   }
 
   private cerrar(enfocar = false): void {
     this.abierto.set(false);
+    this.filtro.set('');
     if (enfocar) {
       this.boton().nativeElement.focus();
     }
   }
 
   protected elegir(i: number): void {
-    const o = this.opciones()[i];
+    const o = this.visibles()[i];
     if (!o || o.deshabilitada) {
       return;
     }
@@ -142,8 +225,8 @@ export class Selector<T extends string | number> {
   }
 
   protected tecla(e: KeyboardEvent): void {
-    const n = this.opciones().length;
-    if (n === 0) {
+    const n = this.visibles().length;
+    if (n === 0 && e.key !== 'Escape') {
       return;
     }
     switch (e.key) {
@@ -168,6 +251,9 @@ export class Selector<T extends string | number> {
         return;
       case 'Enter':
       case ' ':
+        if (e.key === ' ' && e.target instanceof HTMLInputElement) {
+          return; // espacio dentro de la búsqueda
+        }
         e.preventDefault();
         if (this.abierto()) {
           this.elegir(this.activa());
@@ -188,7 +274,7 @@ export class Selector<T extends string | number> {
   }
 
   private siguienteHabilitada(desde: number, paso: 1 | -1): number {
-    const lista = this.opciones();
+    const lista = this.visibles();
     for (let i = desde + paso; i >= 0 && i < lista.length; i += paso) {
       if (!lista[i].deshabilitada) {
         return i;

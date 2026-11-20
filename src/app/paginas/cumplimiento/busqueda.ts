@@ -4,7 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { SelectorFecha } from '../../compartido/formulario';
+import { OpcionesPipe, Selector, SelectorFecha } from '../../compartido/formulario';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
 import {
@@ -73,7 +73,17 @@ const VACIOS: FiltrosAuditoria = {
  */
 @Component({
   selector: 'aud-busqueda-auditoria',
-  imports: [Fecha, FormsModule, JsonPipe, Revelar, RouterLink, SelectorFecha, TranslocoPipe],
+  imports: [
+    Fecha,
+    FormsModule,
+    JsonPipe,
+    OpcionesPipe,
+    Revelar,
+    RouterLink,
+    Selector,
+    SelectorFecha,
+    TranslocoPipe,
+  ],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -152,12 +162,12 @@ const VACIOS: FiltrosAuditoria = {
       </label>
       <label>
         <span>{{ 'auditoria.filtros.estado' | transloco }}</span>
-        <select name="estado" [(ngModel)]="filtros.estado">
-          <option value="">{{ 'auditoria.filtros.todos' | transloco }}</option>
-          @for (e of estados; track e) {
-            <option [value]="e">{{ e }}</option>
-          }
-        </select>
+        <aud-selector
+          name="estado"
+          [opciones]="estados | opciones: null : 'auditoria.filtros.todos'"
+          [valor]="filtros.estado ?? ''"
+          (valorChange)="filtros.estado = $event ?? ''"
+        />
       </label>
       <div class="campo-fecha">
         <span id="aud-f-desde">{{ 'auditoria.filtros.desde' | transloco }}</span>

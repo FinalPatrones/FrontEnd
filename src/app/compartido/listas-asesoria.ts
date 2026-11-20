@@ -158,7 +158,10 @@ export const PCT_COMISION = 0.02;
 /** Parte de la comisión que recibe el comisionista (reparto 60 % Acciones UD / 40 %). */
 export const PCT_COMISIONISTA = 0.4;
 
-/** Reparto estimado de una orden firmada entre el comisionista y el cliente. */
+/**
+ * Reparto de una orden firmada entre el comisionista y el cliente: el real de ms06 si ya se
+ * liquidó; si no, estimado con las constantes de arriba.
+ */
 export interface RepartoOrden {
   /** Valor operado: ejecutado si ms04 ya lo informa; si no, el total estimado. */
   valor: number;
@@ -170,6 +173,18 @@ export interface RepartoOrden {
 }
 
 export function repartoOrden(o: OrdenFirmada): RepartoOrden | null {
+  // Comisión real de ms06 (por mercado y con el reparto vigente): no se estima.
+  if (o.comision) {
+    const valor = Number(o.comision.base);
+    const comision = Number(o.comision.total);
+    return {
+      valor,
+      ejecutada: true,
+      comision,
+      comisionista: Number(o.comision.parteComisionista),
+      cliente: o.lado === 'VENTA' ? valor - comision : valor + comision,
+    };
+  }
   const ejecutada = !!o.cantidadEjecutada && o.precioPromedio !== null;
   const valor = ejecutada ? o.cantidadEjecutada! * o.precioPromedio! : Number(o.totalEstimado);
   if (!Number.isFinite(valor) || valor <= 0) {

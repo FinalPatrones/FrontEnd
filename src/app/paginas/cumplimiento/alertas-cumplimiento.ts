@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
@@ -43,7 +44,16 @@ function tipoDeError(e: unknown): ErrorCarga {
  */
 @Component({
   selector: 'aud-alertas-cumplimiento',
-  imports: [Fecha, FormsModule, KeyValuePipe, Revelar, RouterLink, TranslocoPipe],
+  imports: [
+    Fecha,
+    FormsModule,
+    KeyValuePipe,
+    OpcionesPipe,
+    Revelar,
+    RouterLink,
+    Selector,
+    TranslocoPipe,
+  ],
   template: `
     <div class="encabezado" audRevelar>
       <div>
@@ -61,22 +71,21 @@ function tipoDeError(e: unknown): ErrorCarga {
     <form class="tarjeta filtros" (ngSubmit)="aplicar()" audRevelar>
       <label>
         <span>{{ 'anomalias.filtros.estado' | transloco }}</span>
-        <select name="estado" [(ngModel)]="filtros.estado">
-          <option value="">{{ 'anomalias.filtros.todos' | transloco }}</option>
-          @for (e of estados; track e) {
-            <option [value]="e">{{ 'anomalias.estado.' + e | transloco }}</option>
-          }
-        </select>
+        <aud-selector
+          name="estado"
+          [opciones]="estados | opciones: 'anomalias.estado.' : 'anomalias.filtros.todos'"
+          [valor]="filtros.estado ?? ''"
+          (valorChange)="filtros.estado = $event ?? ''"
+        />
       </label>
       <label>
         <span>{{ 'anomalias.filtros.regla' | transloco }}</span>
-        <select name="regla" [(ngModel)]="filtros.regla">
-          <option value="">{{ 'anomalias.filtros.todas' | transloco }}</option>
-          <option value="RAFAGA_ORDENES">{{ 'anomalias.regla.RAFAGA_ORDENES' | transloco }}</option>
-          <option value="VOLUMEN_ATIPICO">
-            {{ 'anomalias.regla.VOLUMEN_ATIPICO' | transloco }}
-          </option>
-        </select>
+        <aud-selector
+          name="regla"
+          [opciones]="reglas | opciones: 'anomalias.regla.' : 'anomalias.filtros.todas'"
+          [valor]="filtros.regla ?? ''"
+          (valorChange)="filtros.regla = $event ?? ''"
+        />
       </label>
       <label>
         <span>{{ 'anomalias.filtros.usuario' | transloco }}</span>
@@ -151,11 +160,12 @@ function tipoDeError(e: unknown): ErrorCarga {
                 <form class="investigacion" (ngSubmit)="guardar(a)">
                   <label>
                     <span>{{ 'anomalias.nuevoEstado' | transloco }}</span>
-                    <select name="estado-revision" [(ngModel)]="estadoRevision">
-                      @for (e of estadosRevision; track e) {
-                        <option [value]="e">{{ 'anomalias.estado.' + e | transloco }}</option>
-                      }
-                    </select>
+                    <aud-selector
+                      name="estado-revision"
+                      [opciones]="estadosRevision | opciones: 'anomalias.estado.'"
+                      [valor]="estadoRevision"
+                      (valorChange)="estadoRevision = $event ?? estadoRevision"
+                    />
                   </label>
                   <label class="notas">
                     <span>{{ 'anomalias.notas' | transloco }}</span>
@@ -275,6 +285,7 @@ export class AlertasCumplimiento {
 
   protected readonly estados = ESTADOS_ANOMALIA;
   protected readonly estadosRevision = ESTADOS_REVISION;
+  protected readonly reglas: readonly string[] = ['RAFAGA_ORDENES', 'VOLUMEN_ATIPICO'];
   protected readonly alertas = signal<Anomalia[]>([]);
   protected readonly cargado = signal(false);
   protected readonly error = signal<ErrorCarga | null>(null);

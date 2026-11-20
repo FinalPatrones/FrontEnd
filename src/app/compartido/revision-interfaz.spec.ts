@@ -92,6 +92,28 @@ describe('Revisión de la interfaz (18-nov)', () => {
       expect(r.cliente).toBeCloseTo(392);
     });
 
+    it('con la comisión real de ms06 no estima: usa su base, su total y la parte del comisionista', () => {
+      const r = repartoOrden(
+        orden({
+          lado: 'VENTA',
+          comision: {
+            base: '1000.00',
+            porcentaje: '1.50',
+            total: '15.00',
+            parteAccionesUd: '9.00',
+            parteComisionista: '6.00',
+          },
+        }),
+      )!;
+      expect(r).toEqual({
+        valor: 1000,
+        ejecutada: true,
+        comision: 15,
+        comisionista: 6,
+        cliente: 985,
+      });
+    });
+
     it('sin ejecución estima con el total; en compra el cliente invierte valor + comisión', () => {
       const r = repartoOrden(orden({}))!;
       expect(r.ejecutada).toBe(false);
