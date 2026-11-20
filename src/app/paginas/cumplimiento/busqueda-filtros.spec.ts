@@ -1,3 +1,4 @@
+import { elegirPorNombre } from '../../pruebas/formularios';
 import { By } from '@angular/platform-browser';
 import { SelectorFecha } from '../../compartido/formulario';
 import { provideHttpClient } from '@angular/common/http';
@@ -73,7 +74,7 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     await f.whenStable();
     escribir(f, 'input[name=ticker]', 'aapl');
     escribir(f, 'input[name=tipo]', 'OrdenEjecutada');
-    escribir(f, 'select[name=estado]', 'EJECUTADA');
+    elegirPorNombre(f, 'estado', 'EJECUTADA');
     // CMP-26: "Desde" es el primer selector de fecha.
     f.debugElement
       .queryAll(By.directive(SelectorFecha))[0]

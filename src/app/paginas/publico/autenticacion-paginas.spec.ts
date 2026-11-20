@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Autenticacion } from '../../core/autenticacion';
 import { Sesion } from '../../core/sesion';
 import { registroDePrueba } from '../../pruebas/registro';
+import { elegir as elegirCampo } from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
 import { Login } from './login';
 import { Mfa } from './mfa';
@@ -28,16 +29,13 @@ async function escribir<T>(
   await fixture.whenStable();
 }
 
-/** Selects (ngModel escucha `change`). */
+/** Listas: `aud-selector` (CMP-23) o un select nativo. */
 async function elegir<T>(
   fixture: ComponentFixture<T>,
   nombre: string,
   valor: string,
 ): Promise<void> {
-  const select = fixture.nativeElement.querySelector(`[name="${nombre}"]`) as HTMLSelectElement;
-  select.value = valor;
-  select.dispatchEvent(new Event('change'));
-  await fixture.whenStable();
+  await elegirCampo(fixture, nombre, valor);
 }
 
 /** Casillas y radios; `indice` elige entre los del mismo nombre (0 = Sí, 1 = No). */
@@ -514,7 +512,10 @@ describe('Páginas de autenticación', () => {
       await fixture.whenStable();
       await paso1(fixture);
       await enviar(fixture);
-      (fixture.nativeElement.querySelector('button[type="button"]') as HTMLButtonElement).click();
+      // "Atrás" (las listas del formulario también son botones de tipo button).
+      [...fixture.nativeElement.querySelectorAll('button[type="button"]')]
+        .find((b: HTMLButtonElement) => b.textContent!.includes('Atrás'))!
+        .click();
       await fixture.whenStable();
 
       const nombre = fixture.nativeElement.querySelector('[name="nombre"]') as HTMLInputElement;

@@ -3,6 +3,7 @@ import { Traduccion } from './es';
 /** English texts. Same keys as es.ts (enforced by the Traduccion type). */
 export const EN: Traduccion = {
   formulario: {
+    buscar: 'Search…',
     elegirFecha: 'Choose a date',
     mesAnterior: 'Previous month',
     mesSiguiente: 'Next month',
@@ -2205,7 +2206,7 @@ export const EN: Traduccion = {
     clienteRecibe: 'receives from the sale',
     clienteInvierte: 'invests in the purchase',
     repartoNota:
-      'Split calculated with the 2 % commission (40 % for the broker and 60 % for Acciones UD) on the executed value. Values marked ≈ are estimates because the order has not been executed yet.',
+      'Executed orders show the commission actually charged and its split. Values marked ≈ are estimates (2 % commission, 40 % for the broker) because the order has not been settled yet.',
     verGrafico: 'View chart',
     precioActual: 'Current price',
     promedio1M: '1M average',

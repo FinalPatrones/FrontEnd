@@ -111,13 +111,19 @@ describe('FormularioAlerta', () => {
     const f = await crear();
     catalogo();
     await f.whenStable();
-    const select = f.nativeElement.querySelector('select') as HTMLSelectElement;
-    const opciones = [...select.options].map((o) => o.textContent?.trim());
-    expect(opciones).toEqual(['Elija una acción', 'AAPL · Apple Inc.', 'MSFT · Microsoft Corp.']);
+    // CMP-28: selector de acción con búsqueda; sin elegir muestra la invitación.
+    const entrada = f.nativeElement.querySelector('#alerta-accion') as HTMLInputElement;
+    expect(entrada.placeholder).toBe('Elija una acción');
+    entrada.click();
+    f.detectChanges();
+    const opciones = [...f.nativeElement.querySelectorAll('[role=option] .ticker')].map((o) =>
+      (o as HTMLElement).textContent!.trim(),
+    );
+    expect(opciones).toEqual(['AAPL', 'MSFT']);
+    expect(f.nativeElement.querySelector('[role=option]').textContent).toContain('Apple Inc.');
     expect(f.nativeElement.querySelector('input[name="umbral"]')).toBeNull();
 
-    select.value = select.options[1].value;
-    select.dispatchEvent(new Event('change'));
+    (f.nativeElement.querySelectorAll('[role=option]')[0] as HTMLElement).click();
     await estable(f);
     expect(texto(f)).toContain('Precio actual de AAPL');
     expect(texto(f)).toContain('USD 349,50');
@@ -152,7 +158,13 @@ describe('FormularioAlerta', () => {
     catalogo(false);
     await estable(f);
     // Sin ms02, el selector usa la lista de respaldo.
-    expect((f.nativeElement.querySelector('select') as HTMLSelectElement).options.length).toBe(6);
+    (f.nativeElement.querySelector('#alerta-accion') as HTMLInputElement).click();
+    f.detectChanges();
+    expect(f.nativeElement.querySelectorAll('[role=option]').length).toBe(6);
+    (f.nativeElement.querySelector('#alerta-accion') as HTMLInputElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape' }),
+    );
+    f.detectChanges();
 
     boton(f, '-10 %').click();
     await f.whenStable();
@@ -179,7 +191,7 @@ describe('FormularioAlerta', () => {
   it('en el detalle (fijo) sin precio pide elegir si sube o baja y repite el aviso', async () => {
     const f = await crear({ ticker: 'MSFT', fijo: true, enfriamientoMinutos: 30 });
     await estable(f, true);
-    expect(f.nativeElement.querySelector('select')).toBeNull();
+    expect(f.nativeElement.querySelector('#alerta-accion')).toBeNull();
     expect(texto(f)).toContain('Aún no tenemos el precio de MSFT');
     expect(texto(f)).toContain('como máximo cada 30 min');
 

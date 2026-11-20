@@ -30,5 +30,21 @@ module.exports = tseslint.config(
   {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    rules: {
+      // Controles propios de compartido/formulario: un <label> que los envuelve nombra a su
+      // botón o campo interno (CMP-23, CMP-26, CMP-27, CMP-28).
+      '@angular-eslint/template/label-has-associated-control': [
+        'error',
+        {
+          controlComponents: [
+            'aud-selector',
+            'aud-selector-accion',
+            'aud-fecha',
+            'aud-hora',
+            'aud-fecha-hora',
+          ],
+        },
+      ],
+    },
   },
 );

@@ -7,7 +7,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 ## Hecho
 
 - [x] 18-nov · **Dashboard de la junta completo (escenario 9) y UI-JUN-02:** registrados frente a activos, ingresos por fuente (con/sin comisionista, suscripciones), comisiones por mercado, tendencias por mercado y sector, niveles de experiencia, usuarios con comisionista, transacciones por mercado de cada grupo, intereses con los nuevos del trimestre, exportación CSV. Rama `feat/frontend/junta/dashboard-completo`. Apunte `2026-11-18-dashboard-junta-completo.md`.
-
+- [x] 19-nov · **Reparto real de la comisión** (ms12 `comision`) en las órdenes firmadas y **selectores propios en todas las pantallas**: `aud-selector` con búsqueda, pipe `opciones`, los 20 `<select>` restantes y `aud-selector-accion` en el formulario de alertas. Rama `feat/frontend/asesoria/reparto-real-y-selectores`. Apunte `2026-11-19-reparto-real-y-selectores.md`.
 - [x] 18-nov · **Revisión de la interfaz** (inversionista y comisionista): menú lateral contraíble y por roles, listas emergentes en la capa superior, lenguaje formal, inicio con portafolio y watchlist, botón flotante de chat (por `/ws` con respaldo cada 15 s), Operar con histórico real y tooltips de tipos de orden, fechas propias en Órdenes/Reportes/PyG, portafolio con precio de compra y desglose, tabla de Fondos, watchlist con selector de acción, comisionista con selector, panel lateral del gráfico y reparto de la comisión. Rama `feat/frontend/interfaz/revision-usuario-accionista-comisionista`. Apunte `2026-11-18-revision-interfaz.md`.
 
 - [x] 15-nov · Escenario 6 con la foto de perfil (AUD-232): catálogo, perfil, cartera, ficha, chat y vista previa del perfil público pasan `avatar` a `aud-avatar`; antes solo el id y siempre salía el ícono de color.
@@ -61,9 +61,9 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Pendiente
 
-- [ ] Backend de la revisión del 18-nov (chat en vivo en ms12, quitar el rol inversionista en ms01, filtro `ticker` en ms06, reparto real de la comisión): ver `ProyectoFinal/backlog.md`.
+- [x] 19-nov · Backend de la revisión del 18-nov en PR: chat en vivo (ms12 #6, inf05 #28, ms13 #5), rol inversionista opcional (ms01 #17), filtro `ticker` (ms06 #7) y reparto real de la comisión (ms06 #8, ms12 #7, inf04 #19).
 - [ ] Probar en el navegador el panel flotante del chat y la directiva `Flotante` dentro de `aud-modal` (capa superior sobre `<dialog>`), en Chrome, Firefox y Safari.
-- [ ] Llevar `aud-selector-accion` al formulario de alertas (`compartido/formulario-alerta.ts`, aún con `<select>`) y a los `<select>` restantes (registro, perfil, preferencias, cumplimiento).
+- [x] 19-nov · `aud-selector-accion` en el formulario de alertas y `aud-selector` en los `<select>` restantes.
 
 - [ ] Escenario 6: notificar al inversionista los planes nuevos y al comisionista las respuestas por ms08/ms13 (hoy se ven al abrir la pantalla); chat por /ws en lugar de consultar cada 5 s.
 - [ ] Escenario 6: UI-COM-03 (por revisar) y UI-COM-06 (mis comisiones) siguen como "en construcción".

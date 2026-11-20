@@ -5,6 +5,7 @@
  */
 export const ES = {
   formulario: {
+    buscar: 'Buscar…',
     elegirFecha: 'Elegir fecha',
     mesAnterior: 'Mes anterior',
     mesSiguiente: 'Mes siguiente',
@@ -2218,7 +2219,7 @@ export const ES = {
     clienteRecibe: 'recibe por la venta',
     clienteInvierte: 'invierte en la compra',
     repartoNota:
-      'Reparto calculado con la comisión del 2 % (40 % para el comisionista y 60 % para Acciones UD) sobre el valor ejecutado. Los valores con ≈ son estimados porque la orden aún no se ha ejecutado.',
+      'Las órdenes ejecutadas muestran la comisión realmente cobrada y su reparto. Los valores con ≈ son estimados (comisión del 2 %, 40 % para el comisionista) porque la orden aún no se ha liquidado.',
     verGrafico: 'Ver gráfico',
     precioActual: 'Precio actual',
     promedio1M: 'Promedio 1M',
