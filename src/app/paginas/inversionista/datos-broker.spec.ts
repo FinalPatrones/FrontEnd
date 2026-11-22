@@ -179,12 +179,14 @@ describe('Datos del bróker (HU-08 CA3)', () => {
       estado: 'RECHAZADO',
       motivo: 'Revisa la dirección.',
     });
-    backend.expectOne(URL).flush(datos({
-      corregible: false,
-      cuentaBrokerEstado: 'ACTIVE',
-      rechazo: undefined,
-      direccion: { ...datos().direccion, departamento: 'Cundinamarca' },
-    }));
+    backend.expectOne(URL).flush(
+      datos({
+        corregible: false,
+        cuentaBrokerEstado: 'ACTIVE',
+        rechazo: undefined,
+        direccion: { ...datos().direccion, departamento: 'Cundinamarca' },
+      }),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -213,11 +215,13 @@ describe('Datos del bróker (HU-08 CA3)', () => {
     const fixture = TestBed.createComponent(DatosBroker);
     fixture.detectChanges();
     responderUsuario('ACTIVE');
-    backend.expectOne(URL).flush(datos({
-      corregible: false,
-      cuentaBrokerEstado: 'ACTIVE',
-      direccion: { ...datos().direccion, departamento: 'Cundinamarca' },
-    }));
+    backend.expectOne(URL).flush(
+      datos({
+        corregible: false,
+        cuentaBrokerEstado: 'ACTIVE',
+        direccion: { ...datos().direccion, departamento: 'Cundinamarca' },
+      }),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

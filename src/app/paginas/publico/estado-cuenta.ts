@@ -110,8 +110,7 @@ export class EstadoCuenta implements OnInit, OnDestroy {
     const f = this.fase();
     const pendiente = this.usuario()?.sincronizacionBroker?.estado === 'PENDIENTE';
     return (
-      (f === 'pendiente' || f === 'en-proceso' || pendiente) &&
-      this.consultas() < CONSULTAS_MAXIMAS
+      (f === 'pendiente' || f === 'en-proceso' || pendiente) && this.consultas() < CONSULTAS_MAXIMAS
     );
   });
 
