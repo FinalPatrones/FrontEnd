@@ -5,6 +5,7 @@ import { Revelar } from '../../compartido/efectos';
 import { errorDeAutenticacion } from '../../core/autenticacion';
 import { Cuenta, FaseCustodio, TEXTO_FASE, faseCustodio } from '../../core/cuenta';
 import { Sesion } from '../../core/sesion';
+import { SincronizacionIdentificacionPanel } from '../../compartido/sincronizacion-identificacion';
 
 /** Cada cuánto se vuelve a consultar mientras ms05 crea la cuenta, y hasta cuándo. */
 export const INTERVALO_CONSULTA_MS = 5_000;
@@ -19,10 +20,16 @@ export const CONSULTAS_MAXIMAS = 24;
  */
 @Component({
   selector: 'aud-estado-cuenta',
-  imports: [TranslocoPipe, RouterLink, Revelar],
+  imports: [TranslocoPipe, RouterLink, Revelar, SincronizacionIdentificacionPanel],
   template: `
     <section class="tarjeta formulario" audRevelar>
       <span class="etiqueta">{{ 'estadoCuenta.etiqueta' | transloco }}</span>
+      @if (sesion.activa()) {
+        <aud-sincronizacion-identificacion />
+        <a class="boton boton--texto" routerLink="/app/perfil/datos-broker">{{
+          'perfil.verDatosBroker' | transloco
+        }}</a>
+      }
       @if (!sesion.activa()) {
         <h1>{{ 'estadoCuenta.creada' | transloco }}</h1>
         <p>{{ 'estadoCuenta.iniciaParaVer' | transloco }}</p>

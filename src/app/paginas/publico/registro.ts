@@ -25,13 +25,12 @@ import {
   URL_ACUERDO_CLIENTE,
   URL_POLITICA_DATOS,
 } from '../../core/catalogos-registro';
-import { esCorreo } from '../../core/validacion';
+import { CODIGO_POSTAL, DOCUMENTO, esCorreo, esMayorDeEdad } from '../../core/validacion';
+
+export { esMayorDeEdad } from '../../core/validacion';
 
 /** Las mismas reglas que valida ms01 (SolicitudRegistroDto); el celular, telefonoValido. */
 const CONTRASENA = /^(?=.*[A-Za-z])(?=.*\d).{10,72}$/;
-const DOCUMENTO = /^[A-Za-z0-9-]{4,20}$/;
-const CODIGO_POSTAL = /^[A-Za-z0-9 -]{3,12}$/;
-const EDAD_MINIMA = 18;
 
 /** Claves de registro.pasos.<paso>. */
 const PASOS = ['cuenta', 'identidad', 'perfil', 'acuerdo'] as const;
@@ -57,17 +56,6 @@ const PASO_DE: Record<string, number> = {
 };
 function pasoDe(campo: string): number {
   return PASO_DE[campo.split('.')[0].replace(/\[\d+\]$/, '')] ?? 0;
-}
-
-/** Cumplió `EDAD_MINIMA` años en `hoy` (fechas AAAA-MM-DD). */
-export function esMayorDeEdad(nacimiento: string, hoy = new Date()): boolean {
-  const [a, m, d] = nacimiento.split('-').map(Number);
-  if (!a || !m || !d) {
-    return false;
-  }
-  const cumple = new Date(Date.UTC(a + EDAD_MINIMA, m - 1, d));
-  const limite = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()));
-  return cumple <= limite;
 }
 
 /**
