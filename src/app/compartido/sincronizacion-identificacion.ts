@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription } from 'rxjs';
@@ -55,6 +65,10 @@ export class SincronizacionIdentificacionPanel implements OnInit, OnDestroy {
   private readonly cuenta = inject(Cuenta);
   private readonly destruccion = inject(DestroyRef);
   readonly actualizado = output<UsuarioMe>();
+  readonly inicioAutomatico = input(true);
+  readonly gestionExterna = input(false);
+  readonly usuario = input<UsuarioMe | null>(null);
+  readonly consultaSolicitada = output<void>();
   protected readonly estado = signal<SincronizacionIdentificacion | undefined>(undefined);
   protected readonly error = signal<string | null>(null);
   protected readonly consultando = signal(false);
@@ -63,8 +77,15 @@ export class SincronizacionIdentificacionPanel implements OnInit, OnDestroy {
   private temporizador: ReturnType<typeof setTimeout> | undefined;
   private peticion: Subscription | undefined;
 
+  constructor() {
+    effect(() => {
+      const usuario = this.usuario();
+      if (usuario) this.estado.set(usuario.sincronizacionBroker);
+    });
+  }
+
   ngOnInit(): void {
-    this.consultar();
+    if (this.inicioAutomatico() && !this.gestionExterna()) this.consultar();
   }
 
   ngOnDestroy(): void {
@@ -82,6 +103,10 @@ export class SincronizacionIdentificacionPanel implements OnInit, OnDestroy {
   }
 
   protected consultar(): void {
+    if (this.gestionExterna()) {
+      this.consultaSolicitada.emit();
+      return;
+    }
     if (this.consultando()) return;
     clearTimeout(this.temporizador);
     this.consultas = 0;

@@ -27,8 +27,10 @@ function registro(secuencia: number, extra: Partial<RegistroAuditoria> = {}): Re
 
 describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
   let backend: HttpTestingController;
+  let consulta: { queryParamMap: ReturnType<typeof convertToParamMap> };
 
-  function configurar(consulta: Record<string, string> = {}) {
+  beforeEach(() => {
+    consulta = { queryParamMap: convertToParamMap({}) };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -36,14 +38,18 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(consulta) } },
+          useValue: { snapshot: consulta },
         },
       ],
     });
     backend = TestBed.inject(HttpTestingController);
+  });
+
+  function configurar(parametros: Record<string, string> = {}) {
+    consulta.queryParamMap = convertToParamMap(parametros);
   }
 
-  afterEach(() => backend.verify());
+  afterEach(() => backend?.verify());
 
   const raiz = (f: ComponentFixture<BusquedaAuditoria>) => f.nativeElement as HTMLElement;
 

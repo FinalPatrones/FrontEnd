@@ -1,9 +1,10 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
 import { errorDeAutenticacion } from '../../core/autenticacion';
-import { Cuenta, FaseCustodio, TEXTO_FASE, faseCustodio } from '../../core/cuenta';
+import { Cuenta, FaseCustodio, TEXTO_FASE, UsuarioMe, faseCustodio } from '../../core/cuenta';
 import { Sesion } from '../../core/sesion';
 import { SincronizacionIdentificacionPanel } from '../../compartido/sincronizacion-identificacion';
 
@@ -25,7 +26,11 @@ export const CONSULTAS_MAXIMAS = 24;
     <section class="tarjeta formulario" audRevelar>
       <span class="etiqueta">{{ 'estadoCuenta.etiqueta' | transloco }}</span>
       @if (sesion.activa()) {
-        <aud-sincronizacion-identificacion />
+        <aud-sincronizacion-identificacion
+          [gestionExterna]="true"
+          [usuario]="usuario()"
+          (consultaSolicitada)="consultar()"
+        />
         <a class="boton boton--texto" routerLink="/app/perfil/datos-broker">{{
           'perfil.verDatosBroker' | transloco
         }}</a>
@@ -90,6 +95,9 @@ export const CONSULTAS_MAXIMAS = 24;
 export class EstadoCuenta implements OnInit, OnDestroy {
   protected readonly sesion = inject(Sesion);
   private readonly cuenta = inject(Cuenta);
+  private readonly destruccion = inject(DestroyRef);
+  protected readonly usuario = signal<UsuarioMe | null>(null);
+  private consultando = false;
   protected readonly ruta = '/registro/estado';
 
   protected readonly fase = signal<FaseCustodio | null>(null);
@@ -100,7 +108,11 @@ export class EstadoCuenta implements OnInit, OnDestroy {
 
   protected readonly esperando = computed(() => {
     const f = this.fase();
-    return (f === 'pendiente' || f === 'en-proceso') && this.consultas() < CONSULTAS_MAXIMAS;
+    const pendiente = this.usuario()?.sincronizacionBroker?.estado === 'PENDIENTE';
+    return (
+      (f === 'pendiente' || f === 'en-proceso' || pendiente) &&
+      this.consultas() < CONSULTAS_MAXIMAS
+    );
   });
 
   ngOnInit(): void {
@@ -118,6 +130,7 @@ export class EstadoCuenta implements OnInit, OnDestroy {
   }
 
   protected consultar(): void {
+    if (this.consultando) return;
     clearTimeout(this.temporizador);
     this.error.set(null);
     this.consultas.set(0);
@@ -125,17 +138,26 @@ export class EstadoCuenta implements OnInit, OnDestroy {
   }
 
   private una(): void {
-    this.cuenta.yo().subscribe({
-      next: (usuario) => {
-        const estado = usuario.perfil?.cuentaBrokerEstado ?? null;
-        this.estadoBroker.set(estado);
-        this.fase.set(faseCustodio(estado));
-        this.consultas.update((n) => n + 1);
-        if (this.esperando()) {
-          this.temporizador = setTimeout(() => this.una(), INTERVALO_CONSULTA_MS);
-        }
-      },
-      error: (e: unknown) => this.error.set(errorDeAutenticacion(e).mensaje),
-    });
+    this.consultando = true;
+    this.cuenta
+      .yo()
+      .pipe(takeUntilDestroyed(this.destruccion))
+      .subscribe({
+        next: (usuario) => {
+          this.consultando = false;
+          this.usuario.set(usuario);
+          const estado = usuario.perfil?.cuentaBrokerEstado ?? null;
+          this.estadoBroker.set(estado);
+          this.fase.set(faseCustodio(estado));
+          this.consultas.update((n) => n + 1);
+          if (this.esperando()) {
+            this.temporizador = setTimeout(() => this.una(), INTERVALO_CONSULTA_MS);
+          }
+        },
+        error: (e: unknown) => {
+          this.consultando = false;
+          this.error.set(errorDeAutenticacion(e).mensaje);
+        },
+      });
   }
 }

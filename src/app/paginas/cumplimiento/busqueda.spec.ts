@@ -41,7 +41,7 @@ describe('UI-OFC-02 · registro de auditoría (S5-03)', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => backend?.verify());
 
   async function crear(eventos: RegistroAuditoria[], siguiente: number | null = null) {
     const fixture = TestBed.createComponent(BusquedaAuditoria);

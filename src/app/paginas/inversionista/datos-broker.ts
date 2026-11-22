@@ -46,7 +46,10 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
     <span class="etiqueta">UI-INV-22b</span>
     <h1>{{ 'datosBroker.titulo' | transloco }}</h1>
     <aud-pestanas-perfil />
-    <aud-sincronizacion-identificacion (actualizado)="recibirUsuario($event)" />
+    <aud-sincronizacion-identificacion
+      [inicioAutomatico]="false"
+      (actualizado)="recibirUsuario($event)"
+    />
 
     @if (errorCarga()) {
       <div class="aviso aviso--error" role="alert">{{ errorCarga()! | transloco }}</div>
@@ -383,6 +386,7 @@ export class DatosBroker implements OnInit {
         next: ({ datos, usuario }) => {
           this.aplicar(datos);
           this.recibirUsuario(usuario);
+          this.seguimiento()?.aplicar(usuario);
         },
         error: (e: unknown) => this.errorCarga.set(errorDeAutenticacion(e).mensaje),
       });
