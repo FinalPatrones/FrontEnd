@@ -22,7 +22,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
   });
 
   afterEach(() => {
-    backend.verify();
+    backend?.verify();
     vi.useRealTimers();
   });
 
@@ -137,6 +137,43 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
       await fixture.whenStable();
       expect(texto(fixture)).toContain('Su cuenta en el bróker está lista');
       expect(texto(fixture)).toContain('ACTIVE');
+    });
+
+    it('con cuenta activa consulta una sola vez por ciclo hasta sincronizar los datos', () => {
+      vi.useFakeTimers();
+      TestBed.inject(Sesion).iniciarConToken(tokenDePrueba());
+      const fixture = TestBed.createComponent(EstadoCuenta);
+      fixture.detectChanges();
+      backend.expectOne('/api/usuarios/me').flush({
+        perfil: { cuentaBrokerEstado: 'ACTIVE' },
+        sincronizacionBroker: { versionDatos: 2, estado: 'PENDIENTE' },
+      });
+      fixture.detectChanges();
+      expect(texto(fixture)).toContain('Estamos actualizando tus datos en el broker');
+      vi.advanceTimersByTime(INTERVALO_CONSULTA_MS);
+      backend.expectOne('/api/usuarios/me').flush({
+        perfil: { cuentaBrokerEstado: 'ACTIVE' },
+        sincronizacionBroker: { versionDatos: 2, estado: 'SINCRONIZADO' },
+      });
+      fixture.detectChanges();
+      expect(texto(fixture)).toContain('Tus datos están sincronizados');
+      vi.advanceTimersByTime(INTERVALO_CONSULTA_MS * 3);
+      backend.expectNone('/api/usuarios/me');
+      fixture.destroy();
+    });
+
+    it('cancela la consulta pendiente al salir de la pantalla', () => {
+      vi.useFakeTimers();
+      TestBed.inject(Sesion).iniciarConToken(tokenDePrueba());
+      const fixture = TestBed.createComponent(EstadoCuenta);
+      fixture.detectChanges();
+      backend.expectOne('/api/usuarios/me').flush({
+        perfil: { cuentaBrokerEstado: 'ACTIVE' },
+        sincronizacionBroker: { versionDatos: 2, estado: 'PENDIENTE' },
+      });
+      fixture.destroy();
+      vi.advanceTimersByTime(INTERVALO_CONSULTA_MS * 3);
+      backend.expectNone('/api/usuarios/me');
     });
 
     it('mientras ms05 la crea consulta cada 5 s y se detiene al quedar lista', async () => {

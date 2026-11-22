@@ -667,7 +667,16 @@ export const EN: Traduccion = {
     cerrando: 'Signing out…',
     cerrar: 'Sign out',
   },
+  sincronizacion: {
+    PENDIENTE: 'We are updating your details with the broker',
+    SINCRONIZADO: 'Your details are synchronized with the broker.',
+    RECHAZADO: 'The broker rejected the update. Review the reason and correct your details.',
+    actualizar: 'Refresh',
+    tope: 'The update is still pending. You can check its status with Refresh.',
+  },
   datosBroker: {
+    guardarCambios: 'Save identification changes',
+    sinCambios: 'Change at least one identification field before saving.',
     titulo: 'Broker details',
     datos: 'Details sent to the custodian',
     corrija:

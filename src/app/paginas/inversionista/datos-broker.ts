@@ -1,18 +1,24 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { PestanasPerfil } from '../../compartido/pestanas-perfil';
+import { SincronizacionIdentificacionPanel } from '../../compartido/sincronizacion-identificacion';
+import { CODIGO_POSTAL, DOCUMENTO, esMayorDeEdad } from '../../core/validacion';
 import { errorDeAutenticacion } from '../../core/autenticacion';
 import { PAISES, TIPOS_DOCUMENTO } from '../../core/catalogos-registro';
 import {
   Cuenta,
+  CambiosIdentificacion,
   DatosBrokerEditables,
   MisDatosBroker,
   NOMBRES_CAMPO_BROKER,
   TEXTO_FASE,
+  UsuarioMe,
   faseCustodio,
 } from '../../core/cuenta';
 
@@ -20,10 +26,9 @@ import {
 const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
 
 /**
- * Corrección de los datos que rechazó el custodio (HU-08 CA3) contra
- * GET · PUT /api/usuarios/me/datos-broker (ms01). Muestra el motivo, marca los campos
- * que Alpaca objetó y, al guardar, ms01 publica `DatosBrokerActualizados` para que
- * ms05 vuelva a pedir la cuenta. Si la cuenta ya está abierta, los datos son de solo lectura.
+ * S6-36 · HU-08 CA3 (backlog) / HU-05 CA3 (especificación), CU-34 y RF-57.
+ * PUT conserva la corrección de apertura cuando ms01 la permite (corregible).
+ * En otro caso PATCH envía solo identificación modificada y sigue el resultado asíncrono.
  */
 @Component({
   selector: 'aud-datos-broker',
@@ -35,11 +40,16 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
     RouterLink,
     Selector,
     TranslocoPipe,
+    SincronizacionIdentificacionPanel,
   ],
   template: `
     <span class="etiqueta">UI-INV-22b</span>
     <h1>{{ 'datosBroker.titulo' | transloco }}</h1>
     <aud-pestanas-perfil />
+    <aud-sincronizacion-identificacion
+      [inicioAutomatico]="false"
+      (actualizado)="recibirUsuario($event)"
+    />
 
     @if (errorCarga()) {
       <div class="aviso aviso--error" role="alert">{{ errorCarga()! | transloco }}</div>
@@ -73,9 +83,6 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
             {{ 'datosBroker.enviado' | transloco }}
           </div>
         }
-        @if (!d.corregible) {
-          <p class="texto-suave">{{ 'datosBroker.soloLectura' | transloco }}</p>
-        }
       </section>
 
       <section class="tarjeta" audRevelar>
@@ -83,8 +90,8 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
         @if (errorGuardar()) {
           <div class="aviso aviso--error" role="alert">{{ errorGuardar()! | transloco }}</div>
         }
-        <form class="campos" (ngSubmit)="guardar()">
-          <fieldset [disabled]="!d.corregible || guardando()">
+        <form class="campos" (ngSubmit)="guardar()" novalidate>
+          <fieldset [disabled]="bloqueado()">
             <div class="fila">
               <label [class.objetado]="objetado('nombre')">
                 <span class="etiqueta">{{ 'registro.nombre' | transloco }}</span>
@@ -106,12 +113,18 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
                 <span class="etiqueta">{{ 'registro.tipoDocumento' | transloco }}</span>
                 <aud-selector
                   name="tipoDocumento"
+                  [deshabilitado]="bloqueado()"
                   [opciones]="tiposDocumento | opciones"
                   [valor]="f.identificacion.tipoDocumento"
                   (valorChange)="
                     f.identificacion.tipoDocumento = $event ?? f.identificacion.tipoDocumento
                   "
                 />
+                @if (error('identificacion.tipoDocumento')) {
+                  <span class="error-campo">{{
+                    error('identificacion.tipoDocumento')! | transloco
+                  }}</span>
+                }
               </label>
               <label [class.objetado]="objetado('numeroDocumento')">
                 <span class="etiqueta">{{ 'registro.numeroDocumento' | transloco }}</span>
@@ -150,6 +163,7 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
                 <span class="etiqueta">{{ 'registro.paisCiudadania' | transloco }}</span>
                 <aud-selector
                   name="paisCiudadania"
+                  [deshabilitado]="bloqueado()"
                   [opciones]="paises | opciones"
                   [valor]="f.identificacion.paisCiudadania"
                   (valorChange)="
@@ -158,11 +172,17 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
                   [buscable]="true"
                   [etiquetaBuscar]="'formulario.buscar' | transloco"
                 />
+                @if (error('identificacion.paisCiudadania')) {
+                  <span class="error-campo">{{
+                    error('identificacion.paisCiudadania')! | transloco
+                  }}</span>
+                }
               </label>
               <label [class.objetado]="objetado('paisNacimiento')">
                 <span class="etiqueta">{{ 'registro.paisNacimiento' | transloco }}</span>
                 <aud-selector
                   name="paisNacimiento"
+                  [deshabilitado]="bloqueado()"
                   [opciones]="paises | opciones"
                   [valor]="f.identificacion.paisNacimiento"
                   (valorChange)="
@@ -171,11 +191,17 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
                   [buscable]="true"
                   [etiquetaBuscar]="'formulario.buscar' | transloco"
                 />
+                @if (error('identificacion.paisNacimiento')) {
+                  <span class="error-campo">{{
+                    error('identificacion.paisNacimiento')! | transloco
+                  }}</span>
+                }
               </label>
               <label [class.objetado]="objetado('paisResidenciaFiscal')">
                 <span class="etiqueta">{{ 'registro.residenciaFiscal' | transloco }}</span>
                 <aud-selector
                   name="paisResidenciaFiscal"
+                  [deshabilitado]="bloqueado()"
                   [opciones]="paises | opciones"
                   [valor]="f.identificacion.paisResidenciaFiscal"
                   (valorChange)="
@@ -185,6 +211,11 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
                   [buscable]="true"
                   [etiquetaBuscar]="'formulario.buscar' | transloco"
                 />
+                @if (error('identificacion.paisResidenciaFiscal')) {
+                  <span class="error-campo">{{
+                    error('identificacion.paisResidenciaFiscal')! | transloco
+                  }}</span>
+                }
               </label>
             </div>
             <label [class.objetado]="objetado('direccion.linea')">
@@ -225,19 +256,28 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
               <span class="etiqueta">{{ 'registro.paisResidencia' | transloco }}</span>
               <aud-selector
                 name="pais"
+                [deshabilitado]="bloqueado()"
                 [opciones]="paises | opciones"
                 [valor]="f.direccion.pais"
                 (valorChange)="f.direccion.pais = $event ?? f.direccion.pais"
                 [buscable]="true"
                 [etiquetaBuscar]="'formulario.buscar' | transloco"
               />
+              @if (error('direccion.pais')) {
+                <span class="error-campo">{{ error('direccion.pais')! | transloco }}</span>
+              }
             </label>
           </fieldset>
-          @if (d.corregible) {
-            <button class="boton boton--primario" type="submit" [disabled]="guardando()">
-              {{ (guardando() ? 'perfil.guardando' : 'datosBroker.guardar') | transloco }}
-            </button>
-          }
+          <button class="boton boton--primario" type="submit" [disabled]="bloqueado()">
+            {{
+              (guardando()
+                ? 'perfil.guardando'
+                : porApertura()
+                  ? 'datosBroker.guardar'
+                  : 'datosBroker.guardarCambios'
+              ) | transloco
+            }}
+          </button>
         </form>
         <a class="boton boton--texto" routerLink="/app/perfil">{{
           'datosBroker.volver' | transloco
@@ -307,6 +347,10 @@ const SIMBOLOS = /[^\p{L}\p{N} #-]/u;
 })
 export class DatosBroker implements OnInit {
   private readonly cuenta = inject(Cuenta);
+  private readonly destruccion = inject(DestroyRef);
+  private readonly seguimiento = viewChild(SincronizacionIdentificacionPanel);
+  private readonly usuario = signal<UsuarioMe | null>(null);
+  private anteriores: DatosBrokerEditables = DatosBroker.vacio();
 
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
   protected readonly paises = PAISES;
@@ -318,6 +362,15 @@ export class DatosBroker implements OnInit {
   protected readonly guardando = signal(false);
   protected readonly guardado = signal(false);
   protected readonly documentoActual = signal('');
+  protected readonly bloqueado = computed(
+    () =>
+      !this.usuario() ||
+      this.guardando() ||
+      this.usuario()?.sincronizacionBroker?.estado === 'PENDIENTE',
+  );
+  protected readonly porApertura = computed(
+    () => !!this.datos()?.corregible && faseCustodio(this.datos()?.cuentaBrokerEstado) !== 'lista',
+  );
 
   /** Copia editable de los datos (el número de documento empieza vacío = no cambia). */
   protected f: DatosBrokerEditables = DatosBroker.vacio();
@@ -327,10 +380,25 @@ export class DatosBroker implements OnInit {
   );
 
   ngOnInit(): void {
-    this.cuenta.datosBroker().subscribe({
-      next: (d) => this.aplicar(d),
-      error: (e: unknown) => this.errorCarga.set(errorDeAutenticacion(e).mensaje),
-    });
+    forkJoin({ datos: this.cuenta.datosBroker(), usuario: this.cuenta.yo() })
+      .pipe(takeUntilDestroyed(this.destruccion))
+      .subscribe({
+        next: ({ datos, usuario }) => {
+          this.aplicar(datos);
+          this.recibirUsuario(usuario);
+          this.seguimiento()?.aplicar(usuario);
+        },
+        error: (e: unknown) => this.errorCarga.set(errorDeAutenticacion(e).mensaje),
+      });
+  }
+
+  protected recibirUsuario(usuario: UsuarioMe): void {
+    this.usuario.set(usuario);
+    this.datos.update((datos) =>
+      datos && usuario.perfil?.cuentaBrokerEstado
+        ? { ...datos, cuentaBrokerEstado: usuario.perfil.cuentaBrokerEstado }
+        : datos,
+    );
   }
 
   protected objetado(campo: string): boolean {
@@ -346,6 +414,7 @@ export class DatosBroker implements OnInit {
   }
 
   protected guardar(): void {
+    if (this.bloqueado()) return;
     const locales = validar(this.f);
     this.errores.set(locales);
     this.errorGuardar.set(null);
@@ -353,20 +422,82 @@ export class DatosBroker implements OnInit {
     if (Object.keys(locales).length > 0) {
       return;
     }
+    if (!this.porApertura()) {
+      const cambios = this.cambios();
+      if (Object.keys(cambios).length === 0) {
+        this.errorGuardar.set('datosBroker.sinCambios');
+        return;
+      }
+      this.guardando.set(true);
+      this.cuenta
+        .actualizarIdentificacion(cambios)
+        .pipe(takeUntilDestroyed(this.destruccion))
+        .subscribe({
+          next: (usuario) => {
+            this.guardando.set(false);
+            this.anteriores = structuredClone(this.f);
+            // El documento solo se muestra enmascarado; una entrada vacía conserva el valor.
+            const documento = this.f.identificacion.numeroDocumento;
+            if (documento) {
+              this.documentoActual.set(
+                '*'.repeat(Math.max(0, documento.length - 3)) + documento.slice(-3),
+              );
+            }
+            this.f.identificacion.numeroDocumento = '';
+            this.anteriores.identificacion.numeroDocumento = '';
+            this.recibirUsuario(usuario);
+            this.seguimiento()?.aplicar(usuario);
+          },
+          error: (e: unknown) => this.falloGuardar(e),
+        });
+      return;
+    }
     this.guardando.set(true);
-    this.cuenta.corregirDatosBroker(this.f).subscribe({
-      next: (d) => {
-        this.guardando.set(false);
-        this.guardado.set(true);
-        this.aplicar(d);
-      },
-      error: (e: unknown) => {
-        this.guardando.set(false);
-        const err = errorDeAutenticacion(e);
-        this.errores.set(err.campos);
-        this.errorGuardar.set(err.mensaje);
-      },
-    });
+    this.cuenta
+      .corregirDatosBroker(this.f)
+      .pipe(takeUntilDestroyed(this.destruccion))
+      .subscribe({
+        next: (d) => {
+          this.guardando.set(false);
+          this.guardado.set(true);
+          this.aplicar(d);
+        },
+        error: (e: unknown) => this.falloGuardar(e),
+      });
+  }
+
+  private falloGuardar(error: unknown): void {
+    this.guardando.set(false);
+    const problema = errorDeAutenticacion(error);
+    this.errores.set(problema.campos);
+    this.errorGuardar.set(problema.mensaje);
+  }
+
+  private cambios(): CambiosIdentificacion {
+    const cambios: CambiosIdentificacion = {};
+    for (const campo of ['nombre', 'apellido'] as const) {
+      if (this.f[campo].trim() !== this.anteriores[campo].trim()) {
+        cambios[campo] = this.f[campo].trim();
+      }
+    }
+    const identificacion: Partial<DatosBrokerEditables['identificacion']> = {};
+    for (const campo of Object.keys(
+      this.f.identificacion,
+    ) as (keyof DatosBrokerEditables['identificacion'])[]) {
+      const valor = this.f.identificacion[campo].trim();
+      if (campo === 'numeroDocumento' && !valor) continue;
+      if (valor !== this.anteriores.identificacion[campo].trim()) identificacion[campo] = valor;
+    }
+    const direccion: Partial<DatosBrokerEditables['direccion']> = {};
+    for (const campo of Object.keys(
+      this.f.direccion,
+    ) as (keyof DatosBrokerEditables['direccion'])[]) {
+      const valor = this.f.direccion[campo].trim();
+      if (valor !== this.anteriores.direccion[campo].trim()) direccion[campo] = valor;
+    }
+    if (Object.keys(identificacion).length > 0) cambios.identificacion = identificacion;
+    if (Object.keys(direccion).length > 0) cambios.direccion = direccion;
+    return cambios;
   }
 
   private aplicar(d: MisDatosBroker): void {
@@ -378,6 +509,7 @@ export class DatosBroker implements OnInit {
       identificacion: { ...d.identificacion, numeroDocumento: '' },
       direccion: { ...d.direccion },
     };
+    this.anteriores = structuredClone(this.f);
   }
 
   private static vacio(): DatosBrokerEditables {
@@ -420,15 +552,17 @@ export function validar(f: DatosBrokerEditables): Record<string, string> {
   if (!f.direccion.linea.trim()) {
     errores['direccion.linea'] = requerido;
   }
-  if (!/^[A-Za-z0-9 -]{3,12}$/.test(f.direccion.codigoPostal)) {
+  if (!CODIGO_POSTAL.test(f.direccion.codigoPostal.trim())) {
     errores['direccion.codigoPostal'] = 'registro.err.codigoPostal';
   }
   const documento = f.identificacion.numeroDocumento;
-  if (documento && !/^[A-Za-z0-9-]{4,20}$/.test(documento)) {
+  if (documento && !DOCUMENTO.test(documento.trim())) {
     errores['identificacion.numeroDocumento'] = 'datosBroker.err.documento';
   }
   if (!f.identificacion.fechaNacimiento) {
     errores['identificacion.fechaNacimiento'] = requerido;
+  } else if (!esMayorDeEdad(f.identificacion.fechaNacimiento)) {
+    errores['identificacion.fechaNacimiento'] = 'registro.err.edad';
   }
   return errores;
 }

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MisDatosBroker } from '../../core/cuenta';
+import { MisDatosBroker, UsuarioMe } from '../../core/cuenta';
 import { DatosBroker, validar } from './datos-broker';
 
 const URL = '/api/usuarios/me/datos-broker';
@@ -47,11 +47,22 @@ describe('Datos del bróker (HU-08 CA3)', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => backend?.verify());
+
+  function responderUsuario(
+    estado = 'REJECTED',
+    sincronizacionBroker?: UsuarioMe['sincronizacionBroker'],
+  ): void {
+    backend.expectOne('/api/usuarios/me').flush({
+      perfil: { cuentaBrokerEstado: estado },
+      sincronizacionBroker,
+    });
+  }
 
   it('muestra el rechazo y marca el campo objetado', async () => {
     const fixture = TestBed.createComponent(DatosBroker);
     fixture.detectChanges();
+    responderUsuario();
     backend.expectOne(URL).flush(datos());
     await fixture.whenStable();
     fixture.detectChanges();
@@ -67,6 +78,7 @@ describe('Datos del bróker (HU-08 CA3)', () => {
   it('no deja guardar con puntos en el departamento y luego envía la corrección', async () => {
     const fixture = TestBed.createComponent(DatosBroker);
     fixture.detectChanges();
+    responderUsuario();
     backend.expectOne(URL).flush(datos());
     await fixture.whenStable();
     fixture.detectChanges();
@@ -95,6 +107,7 @@ describe('Datos del bróker (HU-08 CA3)', () => {
   it('muestra los errores del servidor por campo', async () => {
     const fixture = TestBed.createComponent(DatosBroker);
     fixture.detectChanges();
+    responderUsuario();
     backend.expectOne(URL).flush(datos({ direccion: { ...datos().direccion, departamento: 'X' } }));
     await fixture.whenStable();
     fixture.detectChanges();
@@ -114,9 +127,10 @@ describe('Datos del bróker (HU-08 CA3)', () => {
     expect(el.textContent).toContain('debe ser mayor');
   });
 
-  it('rechazo interno y cuenta abierta: sin formulario editable', async () => {
+  it('conserva el aviso interno y permite editar la identificación de una cuenta abierta', async () => {
     const fixture = TestBed.createComponent(DatosBroker);
     fixture.detectChanges();
+    responderUsuario('ACTIVE');
     backend.expectOne(URL).flush(
       datos({
         corregible: false,
@@ -128,17 +142,100 @@ describe('Datos del bróker (HU-08 CA3)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('nuestro equipo lo está revisando');
-    expect(el.textContent).toContain('ya está abierta');
-    expect(el.querySelector('button[type=submit]')).toBeNull();
+    expect(el.textContent).toContain('Guardar cambios de identificación');
+    expect((el.querySelector('fieldset') as HTMLFieldSetElement).disabled).toBe(false);
   });
 
   it('avisa si no carga', async () => {
     const fixture = TestBed.createComponent(DatosBroker);
     fixture.detectChanges();
+    responderUsuario();
     backend.expectOne(URL).flush(null, { status: 409, statusText: 'x' });
     await fixture.whenStable();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.aviso--error')).not.toBeNull();
+  });
+
+  it('con una sola carga del usuario muestra PENDIENTE y bloquea nuevas ediciones', async () => {
+    const fixture = TestBed.createComponent(DatosBroker);
+    fixture.detectChanges();
+    responderUsuario('ACTIVE', { versionDatos: 2, estado: 'PENDIENTE' });
+    backend.expectOne(URL).flush(datos({ corregible: false, cuentaBrokerEstado: 'ACTIVE' }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Estamos actualizando tus datos en el broker');
+    expect((el.querySelector('fieldset') as HTMLFieldSetElement).disabled).toBe(true);
+    expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
+    backend.expectNone('/api/usuarios/me');
+    fixture.destroy();
+  });
+
+  it('tras rechazo envía solo el campo modificado por PATCH y sigue pendiente', async () => {
+    const fixture = TestBed.createComponent(DatosBroker);
+    fixture.detectChanges();
+    responderUsuario('ACTIVE', {
+      versionDatos: 2,
+      estado: 'RECHAZADO',
+      motivo: 'Revisa la dirección.',
+    });
+    backend.expectOne(URL).flush(
+      datos({
+        corregible: false,
+        cuentaBrokerEstado: 'ACTIVE',
+        rechazo: undefined,
+        direccion: { ...datos().direccion, departamento: 'Cundinamarca' },
+      }),
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Revisa la dirección.');
+    const ciudad = el.querySelector('input[name=ciudad]') as HTMLInputElement;
+    ciudad.value = 'Cali';
+    ciudad.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (el.querySelector('button[type=submit]') as HTMLButtonElement).click();
+    const peticion = backend.expectOne((r) => r.method === 'PATCH' && r.url === '/api/usuarios/me');
+    expect(peticion.request.body).toEqual({ direccion: { ciudad: 'Cali' } });
+    peticion.flush({
+      perfil: { cuentaBrokerEstado: 'ACTIVE' },
+      sincronizacionBroker: { versionDatos: 3, estado: 'PENDIENTE' },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
+    expect(ciudad.value).toBe('Cali');
+    backend.expectNone(URL);
+    backend.expectNone('/api/usuarios/me');
+    fixture.destroy();
+  });
+
+  it('un fallo de red del PATCH conserva lo escrito y permite reintentar', async () => {
+    const fixture = TestBed.createComponent(DatosBroker);
+    fixture.detectChanges();
+    responderUsuario('ACTIVE');
+    backend.expectOne(URL).flush(
+      datos({
+        corregible: false,
+        cuentaBrokerEstado: 'ACTIVE',
+        direccion: { ...datos().direccion, departamento: 'Cundinamarca' },
+      }),
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const ciudad = el.querySelector('input[name=ciudad]') as HTMLInputElement;
+    ciudad.value = 'Cali';
+    ciudad.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (el.querySelector('button[type=submit]') as HTMLButtonElement).click();
+    backend.expectOne((r) => r.method === 'PATCH').error(new ProgressEvent('error'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(ciudad.value).toBe('Cali');
+    expect(el.querySelector('.aviso--error')).not.toBeNull();
+    expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('valida como ms01 y el custodio', () => {

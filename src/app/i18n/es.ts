@@ -674,7 +674,16 @@ export const ES = {
     cerrando: 'Cerrando…',
     cerrar: 'Cerrar sesión',
   },
+  sincronizacion: {
+    PENDIENTE: 'Estamos actualizando tus datos en el broker',
+    SINCRONIZADO: 'Tus datos están sincronizados con el broker.',
+    RECHAZADO: 'El broker rechazó la actualización. Revisa el motivo y corrige tus datos.',
+    actualizar: 'Actualizar',
+    tope: 'La actualización sigue pendiente. Puedes consultar el estado con Actualizar.',
+  },
   datosBroker: {
+    guardarCambios: 'Guardar cambios de identificación',
+    sinCambios: 'Modifique al menos un dato de identificación antes de guardar.',
     titulo: 'Datos del bróker',
     datos: 'Datos enviados al custodio',
     corrija:

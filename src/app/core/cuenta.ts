@@ -16,6 +16,7 @@ export interface UsuarioMe {
   estado: string;
   creadoEn: string;
   premium: boolean;
+  sincronizacionBroker?: SincronizacionIdentificacion;
   /** Avatar de ms01 (AUD-232); mientras ms01 no lo envíe, el color se calcula del id. */
   avatar?: AvatarUsuario;
   perfil?: {
@@ -28,6 +29,22 @@ export interface UsuarioMe {
     interesesMercado: string[];
     interesesSector: string[];
   };
+}
+
+/** S6-36: HU-08 CA3 del backlog / HU-05 CA3 de la especificación (CU-34, RF-57). */
+export interface SincronizacionIdentificacion {
+  versionDatos: number;
+  estado: 'PENDIENTE' | 'SINCRONIZADO' | 'RECHAZADO';
+  motivo?: string;
+  fecha?: string;
+}
+
+/** PATCH parcial: solo identificación modificada; nunca se envía el documento enmascarado. */
+export interface CambiosIdentificacion {
+  nombre?: string;
+  apellido?: string;
+  identificacion?: Partial<DatosBrokerEditables['identificacion']>;
+  direccion?: Partial<DatosBrokerEditables['direccion']>;
 }
 
 /** Rechazo de la cuenta en Alpaca (ms05 → ms01). `interno`: lo corrige el equipo, no el usuario. */
@@ -233,7 +250,7 @@ export class Cuenta {
     return this.http.get<UsuarioMe>('/api/usuarios/me');
   }
 
-  /** PATCH /api/usuarios/me: hoy solo cambia el nivel bursátil (409 si es interno). */
+  /** PATCH /api/usuarios/me para el nivel bursátil (409 si es interno). */
   cambiarNivel(nivelExperiencia: NivelExperiencia): Observable<UsuarioMe> {
     return this.http.patch<UsuarioMe>('/api/usuarios/me', { nivelExperiencia });
   }
@@ -241,6 +258,10 @@ export class Cuenta {
   /** Datos enviados al bróker, estado de la cuenta y rechazo (409 si es un usuario interno). */
   datosBroker(): Observable<MisDatosBroker> {
     return this.http.get<MisDatosBroker>('/api/usuarios/me/datos-broker');
+  }
+
+  actualizarIdentificacion(cambios: CambiosIdentificacion): Observable<UsuarioMe> {
+    return this.http.patch<UsuarioMe>('/api/usuarios/me', cambios);
   }
 
   /** PUT: guarda la corrección y ms05 vuelve a pedir la cuenta (`DatosBrokerActualizados`). */
