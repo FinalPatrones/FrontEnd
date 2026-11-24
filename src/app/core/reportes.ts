@@ -171,9 +171,9 @@ export class ReportesApi {
     });
   }
 
-  dashboard(trimestres = 3): Observable<DashboardJunta> {
+  dashboard(trimestres = 3, sembrados?: boolean): Observable<DashboardJunta> {
     return this.http.get<DashboardJunta>('/api/reportes/junta/dashboard', {
-      params: { trimestres },
+      params: { trimestres, ...(sembrados === undefined ? {} : { sembrados }) },
     });
   }
 

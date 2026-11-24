@@ -8,6 +8,7 @@ import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
 import { SECTORES } from '../../core/catalogos-registro';
 import { nombreDe } from '../../core/cuenta';
+import { DescargarPdfJunta } from './descargar-pdf';
 import {
   DashboardJunta,
   GrupoJunta,
@@ -57,7 +58,7 @@ const GRUPOS: readonly GrupoJunta[] = [...NIVELES_JUNTA, 'CON_COMISIONISTA', 'SI
  */
 @Component({
   selector: 'aud-dashboard-junta',
-  imports: [Dinero, Fecha, FocoLuz, Revelar, RouterLink, TranslocoPipe],
+  imports: [Dinero, Fecha, FocoLuz, Revelar, RouterLink, TranslocoPipe, DescargarPdfJunta],
   template: `
     <span class="etiqueta">UI-JUN-01</span>
     <div class="cabecera">
@@ -73,6 +74,7 @@ const GRUPOS: readonly GrupoJunta[] = [...NIVELES_JUNTA, 'CON_COMISIONISTA', 'SI
           >
             {{ (exportando() ? 'junta.exportando' : 'junta.exportarCsv') | transloco }}
           </button>
+          <aud-descargar-pdf-junta [datos]="datos()" />
         </div>
       }
     </div>
