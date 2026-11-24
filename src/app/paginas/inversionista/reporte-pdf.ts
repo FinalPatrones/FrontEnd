@@ -1,4 +1,5 @@
 import { formatoDinero } from '../../compartido/dinero';
+import { numerarInformePdf } from '../../compartido/pie-informe-pdf';
 import { ResumenUsuario, numero } from '../../core/reportes';
 
 /** Un saldo o una posición también es información válida aunque no haya operaciones. */
@@ -246,20 +247,7 @@ export async function generarReportePersonalPdf(
     datos.pygRealizada.map((p) => [fecha(p.ocurridoEn, true), p.ticker, monto(p.resultado)]),
     [0, 1],
   );
-  const paginas = doc.getNumberOfPages();
-  for (let i = 1; i <= paginas; i++) {
-    doc.setPage(i);
-    if (i > 1)
-      doc
-        .setFont('helvetica', 'bold')
-        .setFontSize(9)
-        .setTextColor(verde)
-        .text('ACCIONES UD | Informe de Accionistas', 16, 14);
-    doc.setDrawColor('#D7E5DE').line(16, 279, 194, 279);
-    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor('#456258');
-    doc.text(`Acciones UD | ${fecha(generado.toISOString())}`, 16, 286);
-    doc.text(`${i} / ${paginas}`, 194, 286, { align: 'right' });
-  }
+  numerarInformePdf(doc, fecha(generado.toISOString()));
   return {
     blob: doc.output('blob'),
     nombre: `informe-accionistas-${datos.desde.slice(0, 10)}-${datos.hasta.slice(0, 10)}.pdf`,

@@ -1,4 +1,5 @@
 import { formatoDinero } from '../../compartido/dinero';
+import { numerarInformePdf } from '../../compartido/pie-informe-pdf';
 import { SECTORES } from '../../core/catalogos-registro';
 import { nombreDe } from '../../core/cuenta';
 import { DashboardJunta, numero } from '../../core/reportes';
@@ -238,20 +239,7 @@ export async function generarInformePdf(
       ),
     );
   }
-  const paginas = doc.getNumberOfPages();
-  for (let i = 1; i <= paginas; i++) {
-    doc.setPage(i);
-    if (i > 1)
-      doc
-        .setFont('helvetica', 'bold')
-        .setFontSize(9)
-        .setTextColor(verde)
-        .text('ACCIONES UD | Informe de Accionistas', 16, 14);
-    doc.setDrawColor('#D7E5DE').line(16, 279, 194, 279);
-    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor('#456258');
-    doc.text(`Acciones UD | ${dia(fecha.toISOString())}`, 16, 286);
-    doc.text(`${i} / ${paginas}`, 194, 286, { align: 'right' });
-  }
+  numerarInformePdf(doc, dia(fecha.toISOString()));
   return {
     blob: doc.output('blob'),
     nombre: `informe-accionistas-${fecha.toISOString().slice(0, 10)}.pdf`,
