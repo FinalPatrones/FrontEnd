@@ -6,6 +6,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Interruptor, OpcionSelector, Selector } from '../../compartido/formulario';
 import { ReportesApi, guardarArchivo, nombreArchivo } from '../../core/reportes';
+import { DescargarPdfJunta } from './descargar-pdf';
 
 /**
  * UI-JUN-02 · Exportaciones de la junta (escenario 9): descarga el dashboard ejecutivo en
@@ -15,7 +16,7 @@ import { ReportesApi, guardarArchivo, nombreArchivo } from '../../core/reportes'
  */
 @Component({
   selector: 'aud-exportaciones-junta',
-  imports: [Interruptor, Revelar, RouterLink, Selector, TranslocoPipe],
+  imports: [Interruptor, Revelar, RouterLink, Selector, TranslocoPipe, DescargarPdfJunta],
   template: `
     <span class="etiqueta">UI-JUN-02</span>
     <h1>{{ 'junta.exp.titulo' | transloco }}</h1>
@@ -51,6 +52,7 @@ import { ReportesApi, guardarArchivo, nombreArchivo } from '../../core/reportes'
         >
           {{ (descargando() ? 'junta.exportando' : 'junta.exp.descargar') | transloco }}
         </button>
+        <aud-descargar-pdf-junta [trimestres]="trimestres()" [sembrados]="sembrados()" />
       </div>
       @if (mensaje(); as m) {
         <div
