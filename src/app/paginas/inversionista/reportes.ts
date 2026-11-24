@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
+import { Idioma } from '../../core/idioma';
 import { SelectorFecha } from '../../compartido/formulario';
 import { Dinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
@@ -69,7 +71,26 @@ function dia(fecha: Date): string {
       >
         {{ (descargando() ? 'reportes.descargando' : 'reportes.descargarCsv') | transloco }}
       </button>
+      <button
+        class="boton pdf"
+        type="button"
+        data-prueba="descargar-pdf"
+        [disabled]="generandoPdf() || !periodoValido()"
+        [attr.aria-busy]="generandoPdf()"
+        (click)="descargarPdf()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 2H6v20h12V6zM14 2v5h5M12 10v8m-3-3 3 3 3-3" />
+        </svg>
+        {{ (generandoPdf() ? 'reportes.descargando' : 'reportes.descargarPdf') | transloco }}
+      </button>
     </section>
+
+    @if (avisoPdf(); as aviso) {
+      <div class="aviso" [class.aviso--error]="aviso.error" role="status" aria-live="polite">
+        {{ aviso.clave | transloco }}
+      </div>
+    }
 
     @if (!periodoValido()) {
       <div class="aviso" role="alert">{{ 'reportes.periodoInvalido' | transloco }}</div>
@@ -206,6 +227,15 @@ function dia(fecha: Date): string {
       display: grid;
       gap: 6px;
     }
+    .pdf svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .actualizado {
       margin: 16px 0 8px;
     }
@@ -249,12 +279,16 @@ function dia(fecha: Date): string {
 export class Reportes {
   private readonly api = inject(ReportesApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly idioma = inject(Idioma);
+  private readonly transloco = inject(TranslocoService);
 
   protected readonly hasta = signal(dia(new Date()));
   protected readonly desde = signal(dia(new Date(Date.now() - 90 * DIA_MS)));
   protected readonly datos = signal<ResumenUsuario | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly descargando = signal(false);
+  protected readonly generandoPdf = signal(false);
+  protected readonly avisoPdf = signal<{ clave: string; error: boolean } | null>(null);
   protected readonly n = numero;
 
   constructor() {
@@ -301,6 +335,42 @@ export class Reportes {
           this.error.set(mensaje(e));
         },
       });
+  }
+
+  protected async descargarPdf(): Promise<void> {
+    if (this.generandoPdf() || !this.periodoValido()) return;
+    this.generandoPdf.set(true);
+    this.avisoPdf.set(null);
+    const desde = this.desde();
+    const hasta = this.hasta();
+    const locale = this.idioma.locale();
+    const lengua = this.transloco.getActiveLang();
+    try {
+      const actual = this.datos();
+      // Reutilizar la instantánea solo si pertenece a los filtros seleccionados.
+      const datos =
+        actual?.desde === desde && actual.hasta === hasta
+          ? actual
+          : await firstValueFrom(
+              this.api.resumen(desde, hasta).pipe(takeUntilDestroyed(this.destroyRef)),
+            );
+      if (this.destroyRef.destroyed) return;
+      const { generarReportePersonalPdf, tieneDatosReporte } = await import('./reporte-pdf');
+      if (!tieneDatosReporte(datos)) {
+        this.avisoPdf.set({ clave: 'reportes.pdfVacio', error: false });
+        return;
+      }
+      const archivo = await generarReportePersonalPdf(datos, locale, (clave) =>
+        this.transloco.translate(clave, {}, lengua),
+      );
+      if (this.destroyRef.destroyed) return;
+      guardarArchivo(archivo.blob, archivo.nombre);
+      this.avisoPdf.set({ clave: 'reportes.pdfListo', error: false });
+    } catch (e: unknown) {
+      if (!this.destroyRef.destroyed) this.avisoPdf.set({ clave: mensaje(e), error: true });
+    } finally {
+      this.generandoPdf.set(false);
+    }
   }
 }
 
