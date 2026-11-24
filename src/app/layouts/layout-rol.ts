@@ -105,11 +105,6 @@ function leerPlegado(): boolean {
         <aud-chat-flotante [modo]="rol() === 'inversionista' ? 'inversionista' : 'comisionista'" />
       }
     </div>
-    <nav class="inferior" [attr.aria-label]="'rol.navPrincipal' | transloco">
-      @for (o of movil(); track o.ruta) {
-        <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto | transloco }}</a>
-      }
-    </nav>
   `,
   styleUrl: './layout-rol.scss',
 })
@@ -118,9 +113,6 @@ export class LayoutRol {
 
   private readonly sesion = inject(Sesion);
   protected readonly menu = computed(() => MENUS[this.rol()]);
-  protected readonly movil = computed(() =>
-    this.menu().movil.map((ruta) => this.menu().opciones.find((o) => o.ruta === ruta)!),
-  );
   protected readonly premium = computed(
     () =>
       rolesDe(this.sesion.usuario() ?? { rol: this.rol() }).includes('inversionista') &&

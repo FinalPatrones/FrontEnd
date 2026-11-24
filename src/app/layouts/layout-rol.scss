@@ -165,17 +165,12 @@ main {
   margin: 0 auto;
 }
 
-.inferior {
-  display: none;
-}
-
 .velo {
   display: none;
 }
 
 @media (max-width: 768px) {
-  // El menú lateral pasa a ser fijo: el contenido y la barra inferior van en columna
-  // (en fila, la barra inferior quedaba como una columna al lado del contenido).
+  // El menú lateral se superpone al contenido y se abre desde la barra superior.
   :host {
     flex-direction: column;
   }
@@ -199,30 +194,6 @@ main {
     inset: 0;
     background: rgb(0 0 0 / 50%);
     z-index: 10;
-  }
-
-  .inferior {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    display: flex;
-    background: rgb(16 37 31 / 78%);
-    border-top: 1px solid var(--border-default);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
-
-    a {
-      flex: 1;
-      text-align: center;
-      padding: 10px 6px;
-      color: var(--texto-suave);
-      text-decoration: none;
-
-      &.activo {
-        color: var(--color-mint);
-        font-weight: 600;
-      }
-    }
   }
 
   .logo-img {
