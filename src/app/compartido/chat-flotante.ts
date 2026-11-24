@@ -305,11 +305,12 @@ function nombreDe(a: Asociacion, modo: 'inversionista' | 'comisionista'): string
     @media (max-width: 768px) {
       .pila {
         right: 14px;
-        bottom: 72px;
+        bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       }
       .panel {
         right: 16px;
-        bottom: 140px;
+        bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+        max-height: min(620px, calc(100dvh - 140px - env(safe-area-inset-bottom, 0px)));
       }
     }
   `,
