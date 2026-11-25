@@ -1919,7 +1919,7 @@ export const EN: Traduccion = {
     vacio: 'No events recorded yet.',
     nota: 'Newest first. Open an order to see its full trace.',
     enmascarado:
-      'You are viewing the audit log as administrator: personal data (names, email, phone, ID, address) is shown as ***.',
+      'To protect personal data, only each user’s national ID is shown. Everything else (names, email, phone, address and any other sensitive data) appears as ***.',
     filtros: {
       usuario: 'User',
       orden: 'Order',
