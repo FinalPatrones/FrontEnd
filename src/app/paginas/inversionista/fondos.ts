@@ -218,114 +218,110 @@ export function mensajeErrorFondos(e: unknown): string {
         </div>
         @if (movimientos().length > 0) {
           <span class="pastilla">{{
-            'fondos.nMovimientos' | transloco: { n: movimientos().length }
+            (movimientos().length === 1 ? 'fondos.unMovimiento' : 'fondos.nMovimientos')
+              | transloco: { n: movimientos().length }
           }}</span>
         }
       </header>
-      @if (movimientos().length === 0) {
-        <p class="texto-suave sin-movimientos">{{ 'fondos.sinMovimientos' | transloco }}</p>
-      } @else {
-        <div class="tabla-contenedor">
-          <table class="tabla tabla-movimientos">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'fondos.fecha' | transloco }}</th>
-                <th scope="col">{{ 'fondos.tipo' | transloco }}</th>
-                <th scope="col">{{ 'fondos.detalle' | transloco }}</th>
-                <th scope="col" class="num">{{ 'fondos.montoCol' | transloco }}</th>
-                <th scope="col">
-                  <span class="oculto">{{ 'fondos.verDesglose' | transloco }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (m of movimientos(); track m.id) {
-                <tr
-                  class="fila-mov"
-                  [class.fila-mov--abierta]="detalle()?.movimiento?.id === m.id"
-                  tabindex="0"
-                  (click)="verDetalle(m)"
-                  (keydown.enter)="verDetalle(m)"
-                >
-                  <td class="fecha">{{ m.ocurridoEn | date: 'medium' }}</td>
-                  <td>
-                    <span
-                      class="tipo-mov"
-                      [class.tipo-mov--entrada]="m.monto > 0"
-                      [class.tipo-mov--salida]="m.monto < 0"
-                      >{{ 'fondos.tipos.' + m.tipo | transloco }}</span
-                    >
-                  </td>
-                  <td>
-                    @if (m.ticker) {
-                      <strong>{{ m.ticker }}</strong>
-                      <span class="texto-suave"> · {{ m.cantidad }} × {{ m.precio | dinero }}</span>
-                    } @else {
-                      <span class="texto-suave">—</span>
-                    }
-                  </td>
-                  <td
-                    class="num monto"
-                    [class.positivo]="m.monto > 0"
-                    [class.negativo]="m.monto < 0"
+      <div class="tabla-contenedor">
+        <table class="tabla tabla-movimientos">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'fondos.fecha' | transloco }}</th>
+              <th scope="col">{{ 'fondos.tipo' | transloco }}</th>
+              <th scope="col">{{ 'fondos.detalle' | transloco }}</th>
+              <th scope="col" class="num">{{ 'fondos.montoCol' | transloco }}</th>
+              <th scope="col">
+                <span class="oculto">{{ 'fondos.verDesglose' | transloco }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of movimientos(); track m.id) {
+              <tr
+                class="fila-mov"
+                [class.fila-mov--abierta]="detalle()?.movimiento?.id === m.id"
+                tabindex="0"
+                (click)="verDetalle(m)"
+                (keydown.enter)="verDetalle(m)"
+              >
+                <td class="fecha">{{ m.ocurridoEn | date: 'medium' }}</td>
+                <td>
+                  <span
+                    class="tipo-mov"
+                    [class.tipo-mov--entrada]="m.monto > 0"
+                    [class.tipo-mov--salida]="m.monto < 0"
+                    >{{ 'fondos.tipos.' + m.tipo | transloco }}</span
                   >
-                    {{ m.monto > 0 ? '+' : '' }}{{ m.monto | dinero }}
-                  </td>
-                  <td class="chevron" aria-hidden="true">
-                    {{ detalle()?.movimiento?.id === m.id ? '▾' : '▸' }}
+                </td>
+                <td>
+                  @if (m.ticker) {
+                    <strong>{{ m.ticker }}</strong>
+                    <span class="texto-suave"> · {{ m.cantidad }} × {{ m.precio | dinero }}</span>
+                  } @else {
+                    <span class="texto-suave">—</span>
+                  }
+                </td>
+                <td class="num monto" [class.positivo]="m.monto > 0" [class.negativo]="m.monto < 0">
+                  {{ m.monto > 0 ? '+' : '' }}{{ m.monto | dinero }}
+                </td>
+                <td class="chevron" aria-hidden="true">
+                  {{ detalle()?.movimiento?.id === m.id ? '▾' : '▸' }}
+                </td>
+              </tr>
+              @if (detalle()?.movimiento?.id === m.id && detalle()!.comision; as c) {
+                <tr class="desglose">
+                  <td colspan="5">
+                    <dl class="desglose-datos">
+                      <div>
+                        <dt>{{ 'fondos.valor' | transloco }}</dt>
+                        <dd>{{ detalle()!.valor | dinero }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ 'fondos.comision' | transloco: { pct: c.porcentaje } }}</dt>
+                        <dd>{{ c.total | dinero }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ 'fondos.parteUd' | transloco }}</dt>
+                        <dd>{{ c.parteAccionesUd | dinero }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ 'fondos.parteComisionista' | transloco }}</dt>
+                        <dd>{{ c.parteComisionista | dinero }}</dd>
+                      </div>
+                      @if (detalle()!.pygRealizada; as p) {
+                        <div>
+                          <dt>{{ 'fondos.pygRealizada' | transloco }}</dt>
+                          <dd [class.positivo]="p.resultado > 0" [class.negativo]="p.resultado < 0">
+                            {{ p.resultado | dinero }}
+                          </dd>
+                        </div>
+                      }
+                    </dl>
                   </td>
                 </tr>
-                @if (detalle()?.movimiento?.id === m.id && detalle()!.comision; as c) {
-                  <tr class="desglose">
-                    <td colspan="5">
-                      <dl class="desglose-datos">
-                        <div>
-                          <dt>{{ 'fondos.valor' | transloco }}</dt>
-                          <dd>{{ detalle()!.valor | dinero }}</dd>
-                        </div>
-                        <div>
-                          <dt>{{ 'fondos.comision' | transloco: { pct: c.porcentaje } }}</dt>
-                          <dd>{{ c.total | dinero }}</dd>
-                        </div>
-                        <div>
-                          <dt>{{ 'fondos.parteUd' | transloco }}</dt>
-                          <dd>{{ c.parteAccionesUd | dinero }}</dd>
-                        </div>
-                        <div>
-                          <dt>{{ 'fondos.parteComisionista' | transloco }}</dt>
-                          <dd>{{ c.parteComisionista | dinero }}</dd>
-                        </div>
-                        @if (detalle()!.pygRealizada; as p) {
-                          <div>
-                            <dt>{{ 'fondos.pygRealizada' | transloco }}</dt>
-                            <dd
-                              [class.positivo]="p.resultado > 0"
-                              [class.negativo]="p.resultado < 0"
-                            >
-                              {{ p.resultado | dinero }}
-                            </dd>
-                          </div>
-                        }
-                      </dl>
-                    </td>
-                  </tr>
-                } @else if (detalle()?.movimiento?.id === m.id && detalle()!.transferencia; as t) {
-                  <tr class="desglose" data-prueba="estado-transferencia">
-                    <td colspan="5">
-                      <dl class="desglose-datos">
-                        <div>
-                          <dt>{{ 'fondos.transferencia.titulo' | transloco }}</dt>
-                          <dd>{{ 'fondos.transferencia.' + m.tipo + '.' + t | transloco }}</dd>
-                        </div>
-                      </dl>
-                    </td>
-                  </tr>
-                }
+              } @else if (detalle()?.movimiento?.id === m.id && detalle()!.transferencia; as t) {
+                <tr class="desglose" data-prueba="estado-transferencia">
+                  <td colspan="5">
+                    <dl class="desglose-datos">
+                      <div>
+                        <dt>{{ 'fondos.transferencia.titulo' | transloco }}</dt>
+                        <dd>{{ 'fondos.transferencia.' + m.tipo + '.' + t | transloco }}</dd>
+                      </div>
+                    </dl>
+                  </td>
+                </tr>
               }
-            </tbody>
-          </table>
-        </div>
-      }
+            } @empty {
+              <tr>
+                <td colspan="5" class="texto-suave sin-movimientos">
+                  {{ 'fondos.sinMovimientos' | transloco }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
   `,
   styles: `
@@ -408,6 +404,7 @@ export function mensajeErrorFondos(e: unknown): string {
     }
     .tabla-contenedor {
       overflow-x: auto;
+      min-width: 0;
     }
     .movimientos {
       display: grid;
@@ -427,12 +424,29 @@ export function mensajeErrorFondos(e: unknown): string {
       margin-top: 4px;
       font-size: 0.85rem;
     }
-    .sin-movimientos {
-      padding: 24px 0;
+    .tabla-movimientos .sin-movimientos {
+      padding: 24px 16px;
       text-align: center;
     }
     .tabla-movimientos {
+      display: table;
+      width: 100%;
       min-width: 560px;
+      border-collapse: collapse;
+    }
+    .tabla-movimientos thead {
+      display: table-header-group;
+    }
+    .tabla-movimientos tbody {
+      display: table-row-group;
+    }
+    .tabla-movimientos tr {
+      display: table-row;
+    }
+    .tabla-movimientos th,
+    .tabla-movimientos td {
+      display: table-cell;
+      vertical-align: middle;
     }
     /* No "fila": esa clase global (styles.scss) es una rejilla de formulario y rompe la tabla. */
     .fila-mov {

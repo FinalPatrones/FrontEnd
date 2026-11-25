@@ -48,7 +48,7 @@ import {
         }}</a>
       </section>
     } @else if (suscripcion(); as s) {
-      <section class="tarjeta" audRevelar>
+      <section class="tarjeta resumen-suscripcion" audRevelar>
         <div class="cabecera">
           <h2>{{ 'premium.intervalo.' + s.intervalo | transloco }}</h2>
           <span class="pastilla" [class]="'pastilla pastilla--' + claseEstado()">{{
@@ -82,7 +82,7 @@ import {
         <div class="acciones">
           @if (esVigente() && s.renovacion_automatica) {
             @if (confirmar()) {
-              <span>{{ 'suscripcion.confirmar' | transloco }}</span>
+              <span class="confirmacion">{{ 'suscripcion.confirmar' | transloco }}</span>
               <button
                 class="boton boton--peligro"
                 type="button"
@@ -106,17 +106,21 @@ import {
             }}</a>
           }
           <button
-            class="boton boton--texto"
+            class="boton portal-stripe"
             type="button"
             [disabled]="ocupado()"
             (click)="portal()"
           >
-            {{ 'suscripcion.portal' | transloco }}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <path d="M3 10h18M7 15h4" />
+            </svg>
+            <span>{{ 'suscripcion.portal' | transloco }}</span>
           </button>
         </div>
       </section>
 
-      <section class="tarjeta" audRevelar>
+      <section class="tarjeta historial-pagos" audRevelar>
         <h2>{{ 'suscripcion.pagos' | transloco }}</h2>
         @if (pagos().length === 0) {
           <p class="texto-suave">{{ 'suscripcion.sinPagos' | transloco }}</p>
@@ -159,35 +163,50 @@ import {
   `,
   styles: `
     section {
-      margin-top: 20px;
+      margin-top: 24px;
+    }
+    .tarjeta {
+      padding: 24px;
+    }
+    .resumen-suscripcion {
+      border-top: 3px solid var(--primario);
     }
     .cabecera {
       display: flex;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-default);
+      margin-bottom: 20px;
     }
     .cabecera h2 {
       margin: 0;
     }
     .datos {
       display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 8px 20px;
-      margin: 0 0 12px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: baseline;
+      gap: 16px 24px;
+      max-width: 680px;
+      margin: 0 0 24px;
     }
     dt {
       color: var(--texto-suave);
     }
     dd {
       margin: 0;
+      font-weight: 600;
+      overflow-wrap: anywhere;
     }
     .acciones {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-default);
     }
     .boton--peligro {
       border-color: var(--negativo);
@@ -201,6 +220,94 @@ import {
     }
     .tabla-contenedor {
       overflow-x: auto;
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+    }
+    .historial-pagos h2 {
+      margin: 0 0 20px;
+      line-height: 1.4;
+    }
+    .historial-pagos > .boton {
+      margin-top: 16px;
+    }
+    .historial-pagos > p {
+      margin: 0;
+      padding: 16px;
+      background: var(--superficie-suave);
+      border-radius: 10px;
+    }
+    .acciones .boton {
+      min-height: 42px;
+      padding: 10px 16px;
+      text-align: center;
+      line-height: 1.4;
+      white-space: normal;
+    }
+    .confirmacion {
+      flex-basis: 100%;
+      margin-bottom: 4px;
+    }
+    .portal-stripe {
+      margin-left: auto;
+      border-color: var(--primario);
+      gap: 10px;
+    }
+    .portal-stripe svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+    }
+    .portal-stripe:focus-visible {
+      outline: 2px solid var(--primario);
+      outline-offset: 3px;
+    }
+    .tabla {
+      border: 0;
+      border-radius: 0;
+    }
+    .tabla th,
+    .tabla td {
+      padding: 16px;
+      vertical-align: middle;
+    }
+    .tabla th:nth-child(2),
+    .tabla td:nth-child(2) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .tabla th:last-child,
+    .tabla td:last-child {
+      text-align: right;
+    }
+    @media (max-width: 600px) {
+      .tarjeta {
+        padding: 18px 16px;
+      }
+      .datos {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      .datos dt:not(:first-child) {
+        margin-top: 10px;
+      }
+      .acciones {
+        align-items: stretch;
+      }
+      .acciones .boton {
+        width: 100%;
+      }
+      .portal-stripe {
+        margin-left: 0;
+      }
+      .tabla th,
+      .tabla td {
+        padding: 12px;
+      }
     }
   `,
 })
