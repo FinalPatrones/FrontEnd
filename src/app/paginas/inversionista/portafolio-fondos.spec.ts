@@ -212,6 +212,11 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     });
     const retirable = el.querySelector('[data-prueba="retirable"]') as HTMLElement;
     expect(retirable.textContent).toContain('Disponible para retirar: USD 300,00');
+    expect(el.querySelector('[data-prueba="nota-retiro"]')?.textContent).toContain(
+      'código de verificación',
+    );
+    expect(el.textContent).toContain('hasta USD 50.000 y una transferencia por día hábil');
+    expect(el.querySelector('[data-prueba="nota-deposito"]')).toBeNull();
     expect(el.querySelector('[data-prueba="en-liquidacion"]')!.textContent).toContain(
       'Liberación prevista',
     );
@@ -333,7 +338,10 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
       },
     ]);
     expect(el.textContent).toContain('Depósito revertido');
-    expect(el.textContent).toContain('hasta USD 50.000 y una transferencia por día hábil');
+    // En Depositar solo se ve la nota de Stripe; los límites y la retención son del retiro.
+    expect(el.querySelector('[data-prueba="nota-deposito"]')?.textContent).toContain('Stripe');
+    expect(el.querySelector('[data-prueba="nota-retiro"]')).toBeNull();
+    expect(el.textContent).not.toContain('hasta USD 50.000 y una transferencia por día hábil');
 
     // No "fila": esa clase global de formularios (styles.scss) desarmaba la tabla.
     const filas = el.querySelectorAll('tr.fila-mov');
