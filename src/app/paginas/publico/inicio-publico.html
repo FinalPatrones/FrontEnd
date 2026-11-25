@@ -108,7 +108,12 @@
             <li>{{ 'landing.plan.' + plan.clave + '.' + b | transloco }}</li>
           }
         </ul>
-        <a class="boton" [class.boton--primario]="plan.destacado" [routerLink]="rutas.registro">
+        <a
+          class="boton"
+          [class.boton--primario]="plan.destacado"
+          [routerLink]="rutas.registro"
+          [queryParams]="plan.id ? { plan: plan.id } : null"
+        >
           {{ 'landing.plan.' + plan.clave + '.accion' | transloco }}
         </a>
       </article>

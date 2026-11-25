@@ -14,6 +14,8 @@ interface Cotizacion {
 /** Los textos del plan salen de i18n: landing.plan.<clave>.{nombre,nota,b1..b3,accion}. */
 interface Plan {
   clave: 'estandar' | 'mensual' | 'anual';
+  /** Plan de ms11 que el registro deja elegido (null = estándar, sin costo). */
+  id: 'plan_mensual' | 'plan_anual' | null;
   precio: number;
   destacado: boolean;
 }
@@ -48,10 +50,11 @@ export class InicioPublico {
   protected readonly pasos = ['cuenta', 'fondos', 'opera'];
   protected readonly beneficios = ['b1', 'b2', 'b3'];
 
-  // TODO(ms11): GET /api/suscripciones/planes.
+  // Precios fijos: GET /api/suscripciones/planes pide sesión y aquí no la hay. Son
+  // los mismos del catálogo de ms11 (app/services/planes.rb).
   protected readonly planes: Plan[] = [
-    { clave: 'estandar', precio: 0, destacado: false },
-    { clave: 'mensual', precio: 12, destacado: true },
-    { clave: 'anual', precio: 120, destacado: false },
+    { clave: 'estandar', id: null, precio: 0, destacado: false },
+    { clave: 'mensual', id: 'plan_mensual', precio: 12, destacado: true },
+    { clave: 'anual', id: 'plan_anual', precio: 120, destacado: false },
   ];
 }

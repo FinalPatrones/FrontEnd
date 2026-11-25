@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Autenticacion } from '../../core/autenticacion';
 import { Sesion } from '../../core/sesion';
+import { guardarPlanPendiente, planPendiente } from '../../core/suscripciones';
 import { registroDePrueba } from '../../pruebas/registro';
 import { elegir as elegirCampo } from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
@@ -544,6 +545,41 @@ describe('Páginas de autenticación', () => {
 
       expect(router.navigate).toHaveBeenCalledWith(['/registro/verificar']);
       expect(TestBed.inject(Autenticacion).verificacion()?.correo).toBe('ana@x.co');
+    });
+
+    it('guarda el plan Premium elegido para pagarlo después de iniciar sesión', async () => {
+      guardarPlanPendiente(null);
+      const fixture = await hastaElAcuerdo();
+      expect(texto(fixture)).toContain('Elija su plan');
+      await marcar(fixture, 'plan', 2);
+      expect(texto(fixture)).toContain('No se cobra nada ahora');
+      await marcar(fixture, 'aceptaAcuerdoCliente');
+      await marcar(fixture, 'autorizaTratamientoDatos');
+      await enviar(fixture);
+
+      const peticion = backend.expectOne('/api/auth/registro');
+      // El plan no viaja a ms01: se paga en ms11 con sesión.
+      expect(peticion.request.body).toEqual(registroDePrueba());
+      peticion.flush(
+        { id: 'x', estado: 'PENDIENTE_VERIFICACION' },
+        { status: 201, statusText: 'Created' },
+      );
+      await Promise.resolve();
+      expect(planPendiente()).toBe('plan_anual');
+      guardarPlanPendiente(null);
+    });
+
+    it('con el plan básico no deja nada pendiente', async () => {
+      guardarPlanPendiente('plan_mensual');
+      await completo();
+      backend
+        .expectOne('/api/auth/registro')
+        .flush(
+          { id: 'x', estado: 'PENDIENTE_VERIFICACION' },
+          { status: 201, statusText: 'Created' },
+        );
+      await Promise.resolve();
+      expect(planPendiente()).toBeNull();
     });
 
     it('lleva al paso del primer campo que rechazó ms01', async () => {

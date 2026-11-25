@@ -2,7 +2,7 @@ import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CampoTelefono, telefonoValido } from '../../compartido/campo-telefono';
 import { Revelar } from '../../compartido/efectos';
 import {
@@ -25,7 +25,16 @@ import {
   URL_ACUERDO_CLIENTE,
   URL_POLITICA_DATOS,
 } from '../../core/catalogos-registro';
+import { IdPlan, PLANES_VALIDOS, guardarPlanPendiente } from '../../core/suscripciones';
 import { CODIGO_POSTAL, DOCUMENTO, esCorreo, esMayorDeEdad } from '../../core/validacion';
+
+/** Plan elegido en el registro: básico, o Premium que se paga tras iniciar sesión. */
+type PlanRegistro = 'basico' | IdPlan;
+const PLANES_REGISTRO: { id: PlanRegistro; clave: string }[] = [
+  { id: 'basico', clave: 'basico' },
+  { id: 'plan_mensual', clave: 'mensual' },
+  { id: 'plan_anual', clave: 'anual' },
+];
 
 export { esMayorDeEdad } from '../../core/validacion';
 
@@ -63,7 +72,9 @@ function pasoDe(campo: string): number {
  * datos de la cuenta, los que exige el bróker para abrirla (identificación,
  * dirección, origen de fondos, declaraciones, acuerdo de cliente) y el perfil con
  * intereses. Al crearla se pasa a UI-PUB-03 para verificar el teléfono. Nada se
- * guarda en el almacenamiento del navegador: los datos viven solo en memoria.
+ * guarda en el almacenamiento del navegador: los datos viven solo en memoria. La
+ * excepción es el plan Premium elegido (no es sensible), que se paga después de
+ * iniciar sesión.
  */
 @Component({
   selector: 'aud-registro',
@@ -423,6 +434,32 @@ function pasoDe(campo: string): number {
             </fieldset>
           }
           @case (3) {
+            <fieldset class="plan-registro">
+              <legend class="etiqueta">{{ 'registro.plan.titulo' | transloco }}</legend>
+              <span class="texto-suave">{{ 'registro.plan.ayuda' | transloco }}</span>
+              <div class="opciones-plan">
+                @for (p of planesRegistro; track p.id) {
+                  <label class="opcion-plan" [class.elegida]="plan() === p.id">
+                    <input
+                      type="radio"
+                      name="plan"
+                      [value]="p.id"
+                      [checked]="plan() === p.id"
+                      (change)="plan.set(p.id)"
+                    />
+                    <span class="nombre-plan">{{ 'registro.plan.' + p.clave | transloco }}</span>
+                    <span class="texto-suave">{{
+                      'registro.plan.' + p.clave + 'Precio' | transloco
+                    }}</span>
+                  </label>
+                }
+              </div>
+              @if (plan() !== 'basico') {
+                <span class="texto-suave" data-prueba="aviso-plan">{{
+                  'registro.plan.despues' | transloco
+                }}</span>
+              }
+            </fieldset>
             <p>
               {{ 'registro.acuerdoA' | transloco }}
               <a [href]="urlAcuerdo" target="_blank" rel="noopener">{{
@@ -504,6 +541,44 @@ function pasoDe(campo: string): number {
         padding-top: 16px;
         border-top: 1px solid var(--borde);
       }
+      .plan-registro {
+        display: grid;
+        gap: 8px;
+        margin: 0 0 16px;
+        padding: 0 0 16px;
+        border: 0;
+        border-bottom: 1px solid var(--borde);
+      }
+      .opciones-plan {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+      }
+      .opcion-plan {
+        position: relative;
+        display: grid;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radio);
+        cursor: pointer;
+      }
+      .opcion-plan input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .opcion-plan.elegida {
+        border-color: var(--border-active);
+        box-shadow: 0 0 0 3px var(--glow-green);
+      }
+      .opcion-plan:focus-within {
+        outline: 2px solid var(--primario);
+        outline-offset: 2px;
+      }
+      .nombre-plan {
+        font-weight: 600;
+      }
       .autorizacion-datos a {
         color: var(--secundario);
         font-weight: 600;
@@ -514,8 +589,10 @@ function pasoDe(campo: string): number {
 export class Registro {
   private readonly autenticacion = inject(Autenticacion);
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
 
   protected readonly pasos = PASOS;
+  protected readonly planesRegistro = PLANES_REGISTRO;
   protected readonly ultimo = PASOS.length - 1;
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
   protected readonly paises = PAISES;
@@ -563,6 +640,8 @@ export class Registro {
   // Paso 4 · acuerdos y autorización de tratamiento de datos
   protected readonly aceptaAcuerdo = signal(false);
   protected readonly autorizaTratamientoDatos = signal(false);
+  /** Desde los planes de la landing llega ?plan=plan_mensual|plan_anual. */
+  protected readonly plan = signal<PlanRegistro>(this.planInicial());
 
   protected readonly enviando = signal(false);
   /** Pasos en los que ya se intentó continuar: solo ahí se muestran los errores locales. */
@@ -665,6 +744,11 @@ export class Registro {
     this.enviar();
   }
 
+  private planInicial(): PlanRegistro {
+    const pedido = this.ruta.snapshot.queryParamMap.get('plan') as IdPlan | null;
+    return pedido && PLANES_VALIDOS.includes(pedido) ? pedido : 'basico';
+  }
+
   private datos(): DatosRegistro {
     const r = this.respuestas();
     return {
@@ -715,6 +799,9 @@ export class Registro {
         this.contrasena.set('');
         this.confirmacion.set('');
         this.numeroDocumento.set('');
+        // El pago necesita sesión: se ofrece al iniciar sesión (UI-PUB-04 y /app/premium).
+        const plan = this.plan();
+        guardarPlanPendiente(plan === 'basico' ? null : plan);
         this.router.navigate(['/registro/verificar']);
       },
       error: (e: unknown) => {

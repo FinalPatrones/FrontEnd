@@ -172,9 +172,22 @@ export const routes: Routes = [
       data: { operacion: 'RETIRO' },
       loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
     },
-    pantalla('premium', 'UI-INV-16', 'titulos.planes', 'S6'),
-    pantalla('premium/exito', 'UI-INV-16', 'titulos.premiumExito', 'S6'),
-    pantalla('premium/cancelado', 'UI-INV-16', 'titulos.premiumCancelado', 'S6'),
+    {
+      path: 'premium',
+      title: 'titulos.planes',
+      loadComponent: () => import('./paginas/inversionista/premium').then((m) => m.Premium),
+    },
+    {
+      path: 'premium/exito',
+      title: 'titulos.premiumExito',
+      loadComponent: () => import('./paginas/inversionista/premium').then((m) => m.PremiumExito),
+    },
+    {
+      path: 'premium/cancelado',
+      title: 'titulos.premiumCancelado',
+      loadComponent: () =>
+        import('./paginas/inversionista/premium').then((m) => m.PremiumCancelado),
+    },
     {
       path: 'watchlist',
       title: 'titulos.watchlist',
@@ -220,7 +233,12 @@ export const routes: Routes = [
       title: 'titulos.seguridad',
       loadComponent: seguridad,
     },
-    pantalla('perfil/suscripcion', 'UI-INV-17', 'titulos.suscripcion'),
+    {
+      path: 'perfil/suscripcion',
+      title: 'titulos.suscripcion',
+      loadComponent: () =>
+        import('./paginas/inversionista/suscripcion').then((m) => m.GestionSuscripcion),
+    },
     {
       path: 'comisionista',
       title: 'titulos.miComisionista',

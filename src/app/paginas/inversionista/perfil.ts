@@ -5,7 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Fecha } from '../../compartido/formato';
 import { Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Revelar } from '../../compartido/efectos';
 import { PestanasPerfil } from '../../compartido/pestanas-perfil';
 import { NivelExperiencia, errorDeAutenticacion } from '../../core/autenticacion';
@@ -75,6 +75,8 @@ const MAX_MERCADOS = 10;
                 @if (u.perfil?.premiumHasta) {
                   {{ 'perfil.hasta' | transloco }} {{ u.perfil?.premiumHasta | fecha: 'longDate' }}
                 }
+                ·
+                <a routerLink="/app/perfil/suscripcion">{{ 'premium.gestionar' | transloco }}</a>
               } @else {
                 {{ 'perfil.basico' | transloco }} ·
                 <a routerLink="/app/premium">{{ 'perfil.conocerPremium' | transloco }}</a>
@@ -255,6 +257,8 @@ const MAX_MERCADOS = 10;
 })
 export class Perfil implements OnInit {
   private readonly cuenta = inject(Cuenta);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly niveles = NIVELES_EXPERIENCIA;
   protected readonly mercados = MERCADOS;
@@ -287,6 +291,15 @@ export class Perfil implements OnInit {
   );
 
   ngOnInit(): void {
+    // Regreso de Stripe con las URL por defecto de ms11 (?suscripcion=exito|cancelada).
+    const regreso = this.ruta.snapshot.queryParamMap.get('suscripcion');
+    if (regreso === 'exito' || regreso === 'cancelada') {
+      void this.router.navigateByUrl(
+        regreso === 'exito' ? '/app/premium/exito' : '/app/premium/cancelado',
+        { replaceUrl: true },
+      );
+      return;
+    }
     this.cuenta.yo().subscribe({
       next: (u) => this.aplicar(u),
       error: (e: unknown) => this.errorCarga.set(errorDeAutenticacion(e).mensaje),

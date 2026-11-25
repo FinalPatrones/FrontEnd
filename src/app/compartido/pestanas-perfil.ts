@@ -2,7 +2,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-/** Navegación entre las pantallas del perfil del inversionista (UI-INV-22, 23 y 25). */
+/** Navegación entre las pantallas del perfil del inversionista (UI-INV-22, 23, 25 y 17). */
 @Component({
   selector: 'aud-pestanas-perfil',
   imports: [TranslocoPipe, RouterLink, RouterLinkActive],
@@ -19,6 +19,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       }}</a>
       <a routerLink="/app/perfil/seguridad" routerLinkActive="activa">{{
         'pestanasPerfil.seguridad' | transloco
+      }}</a>
+      <a routerLink="/app/perfil/suscripcion" routerLinkActive="activa">{{
+        'pestanasPerfil.suscripcion' | transloco
       }}</a>
     </nav>
   `,
