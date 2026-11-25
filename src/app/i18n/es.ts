@@ -1120,8 +1120,8 @@ export const ES = {
     errorGenerico: 'No fue posible completar la operación. Inténtelo nuevamente.',
     errorCarga: 'No se pudo cargar el saldo.',
     limites:
-      'El custodio (Alpaca) acepta hasta USD 50.000 y una operación por día hábil en cada sentido. Si rechaza una transferencia, esta se revierte y se le notifica.',
-    nota: 'Por seguridad cada retiro pide un código de un solo uso. Los retiros llegan a su cuenta bancaria por transferencia (sandbox de Alpaca: banco simulado).',
+      'Los depósitos se reflejan de inmediato en su poder de compra; sin embargo, el custodio (Alpaca) los mantiene en retención hasta completar la compensación bancaria de la transferencia ACH, y solo entonces pueden retirarse. En el entorno de pruebas este periodo puede extenderse varios días hábiles. El custodio admite hasta USD 50.000 y una transferencia por día hábil en cada sentido; si rechaza una operación, esta se revierte y se le notifica.',
+    nota: 'Por su seguridad, cada retiro requiere un código de verificación de un solo uso. Los fondos se abonan mediante transferencia ACH a la cuenta bancaria registrada (en el entorno de pruebas de Alpaca, la entidad bancaria es simulada).',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aún no hay movimientos.',
     fecha: 'Fecha',
@@ -1147,7 +1147,8 @@ export const ES = {
       'Le llevaremos a Stripe para pagar con tarjeta; el saldo se acredita cuando Stripe confirma el pago. Modo de prueba: tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.',
     retirable: 'Disponible para retirar: {{ monto }}',
     enLiquidacion:
-      '{{ monto }} de sus depósitos recientes aún se están confirmando con el bróker. Ese dinero ya sirve para comprar; podrá retirarlo cuando se confirme (de minutos a 1 o 2 días hábiles).',
+      '{{ monto }} permanecen en retención por el custodio mientras se compensan sus depósitos recientes. Puede utilizarlos para invertir, pero aún no retirarlos.',
+    liberaEn: 'Liberación prevista: {{ fecha }}.',
     retiroHechoBanco:
       'Retiro registrado: {{ monto }} llegarán a su cuenta bancaria por transferencia. Puede seguirlo en Movimientos.',
     transferencia: {
@@ -1172,9 +1173,9 @@ export const ES = {
       pagosNoDisponibles:
         'Los pagos no están disponibles en este momento. No se movió dinero; inténtelo más tarde.',
       fondosEnLiquidacion:
-        'Parte de su saldo viene de depósitos que el bróker aún está confirmando. Retire un monto menor o inténtelo más tarde.',
+        'Parte de su saldo permanece en retención por el custodio mientras se compensan sus depósitos recientes. Indique un monto menor o inténtelo una vez liberados los fondos.',
       custodioNoDisponible:
-        'No pudimos confirmar sus fondos con el bróker en este momento. No se movió dinero; inténtelo más tarde.',
+        'En este momento no es posible confirmar sus fondos con el custodio. No se realizó ningún movimiento; inténtelo más tarde.',
       fondosInsuficientes: 'Su saldo disponible no alcanza para ese retiro.',
       cuentaNoActiva: 'Su cuenta debe estar activa para mover fondos.',
       montoInvalido: 'Revise el monto: el mínimo para pagar con tarjeta es USD 0,50.',

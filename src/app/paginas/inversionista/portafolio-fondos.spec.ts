@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Navegador } from '../../core/suscripciones';
+import { RetiroDisponible } from '../../core/trading';
 import { Fondos } from './fondos';
 import { Portafolio } from './portafolio';
 
@@ -138,11 +139,7 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
   /** Crea la pantalla de Fondos y atiende sus tres consultas iniciales (null: ms06 no sabe). */
   async function fondos(
     operacion?: 'DEPOSITO' | 'RETIRO',
-    retirable: {
-      disponible: number;
-      retirable: number;
-      enLiquidacion: number;
-    } | null = TODO_RETIRABLE,
+    retirable: RetiroDisponible | null = TODO_RETIRABLE,
     movimientos: unknown[] = [],
   ) {
     const fixture = TestBed.createComponent(Fondos);
@@ -211,11 +208,15 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
       disponible: 500,
       retirable: 300,
       enLiquidacion: 200,
+      liberaEn: '2026-11-25T14:30:00Z',
     });
     const retirable = el.querySelector('[data-prueba="retirable"]') as HTMLElement;
     expect(retirable.textContent).toContain('Disponible para retirar: USD 300,00');
     expect(el.querySelector('[data-prueba="en-liquidacion"]')!.textContent).toContain(
-      'USD 200,00 de sus depósitos recientes',
+      'Liberación prevista',
+    );
+    expect(el.querySelector('[data-prueba="en-liquidacion"]')!.textContent).toContain(
+      'USD 200,00 permanecen en retención por el custodio',
     );
 
     (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
@@ -275,8 +276,12 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
         409,
         'Puede retirar hasta USD 50.00 por ahora',
       ],
-      [{ codigo: 'FONDOS_EN_LIQUIDACION' }, 409, 'que el bróker aún está confirmando'],
-      [{ codigo: 'CUSTODIO_NO_DISPONIBLE' }, 503, 'No pudimos confirmar sus fondos con el bróker'],
+      [{ codigo: 'FONDOS_EN_LIQUIDACION' }, 409, 'permanece en retención por el custodio'],
+      [
+        { codigo: 'CUSTODIO_NO_DISPONIBLE' },
+        503,
+        'no es posible confirmar sus fondos con el custodio',
+      ],
       [{ codigo: 'FONDOS_INSUFICIENTES' }, 409, 'Su saldo disponible no alcanza'],
     ];
     for (const [cuerpo, estado, texto] of casos) {
@@ -328,7 +333,7 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
       },
     ]);
     expect(el.textContent).toContain('Depósito revertido');
-    expect(el.textContent).toContain('hasta USD 50.000 y una operación por día hábil');
+    expect(el.textContent).toContain('hasta USD 50.000 y una transferencia por día hábil');
 
     // No "fila": esa clase global de formularios (styles.scss) desarmaba la tabla.
     const filas = el.querySelectorAll('tr.fila-mov');

@@ -1112,8 +1112,8 @@ export const EN: Traduccion = {
     errorGenerico: 'The operation could not be completed. Try again.',
     errorCarga: 'The balance could not be loaded.',
     limites:
-      'The custodian (Alpaca) accepts up to USD 50,000 and one operation per business day in each direction. If it rejects a transfer, we reverse it and let you know.',
-    nota: 'For security, every withdrawal asks for a one-time code. Withdrawals reach your bank account by transfer (Alpaca sandbox: simulated bank).',
+      'Deposits are reflected in your buying power immediately; however, the custodian (Alpaca) holds them until the ACH transfer completes bank clearing, and only then can they be withdrawn. In the test environment this period may extend over several business days. The custodian accepts up to USD 50,000 and one transfer per business day in each direction; if it rejects an operation, it is reversed and you are notified.',
+    nota: 'For your security, every withdrawal requires a one-time verification code. Funds are credited by ACH transfer to your registered bank account (in the Alpaca test environment, the bank is simulated).',
     movimientos: 'Transactions',
     sinMovimientos: 'No transactions yet.',
     fecha: 'Date',
@@ -1139,7 +1139,8 @@ export const EN: Traduccion = {
       'We will take you to Stripe to pay by card; your balance is credited once Stripe confirms the payment. Test mode: card 4242 4242 4242 4242, any future date and any CVC.',
     retirable: 'Available to withdraw: {{ monto }}',
     enLiquidacion:
-      '{{ monto }} from your recent deposits is still being confirmed with the broker. You can already use it to buy; you can withdraw it once it is confirmed (minutes to 1 or 2 business days).',
+      '{{ monto }} remain on hold by the custodian while your recent deposits clear. You can invest them, but not withdraw them yet.',
+    liberaEn: 'Expected release: {{ fecha }}.',
     retiroHechoBanco:
       'Withdrawal recorded: {{ monto }} will reach your bank account by transfer. You can follow it in Transactions.',
     transferencia: {
@@ -1164,9 +1165,9 @@ export const EN: Traduccion = {
       pagosNoDisponibles:
         'Payments are not available right now. No money was moved; try again later.',
       fondosEnLiquidacion:
-        'Part of your balance comes from deposits the broker is still confirming. Withdraw a smaller amount or try again later.',
+        'Part of your balance remains on hold by the custodian while your recent deposits clear. Enter a smaller amount or try again once the funds are released.',
       custodioNoDisponible:
-        'We could not confirm your funds with the broker right now. No money was moved; try again later.',
+        'Your funds cannot be confirmed with the custodian at this time. No transaction was made; please try again later.',
       fondosInsuficientes: 'Your available balance is not enough for that withdrawal.',
       cuentaNoActiva: 'Your account must be active to move funds.',
       montoInvalido: 'Check the amount: the minimum to pay by card is USD 0.50.',

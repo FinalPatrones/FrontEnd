@@ -152,12 +152,14 @@ export interface EstadoDeposito {
 
 /**
  * Cuánto se puede retirar ya. Los retiros salen por transferencia del custodio (Alpaca), que
- * solo acepta lo ya liquidado: lo recién depositado queda enLiquidacion hasta que lo confirma.
+ * retiene los depósitos unos días: lo retenido queda enLiquidacion hasta liberaEn.
  */
 export interface RetiroDisponible {
   disponible: number;
   retirable: number;
   enLiquidacion: number;
+  /** Cuándo termina la retención más próxima (ISO); null si no se sabe. */
+  liberaEn?: string | null;
 }
 
 /** Transferencia de un depósito o retiro en el custodio (ms05 → Alpaca). */
