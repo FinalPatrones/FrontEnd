@@ -150,15 +150,18 @@ export interface EstadoDeposito {
   acreditado: boolean;
 }
 
-/** Retiro registrado: aTarjeta vuelve por Stripe y porTransferencia por el custodio. */
-export interface RetiroHecho {
-  id: string;
-  tipo: 'RETIRO';
-  monto: number;
-  ocurridoEn: string;
-  aTarjeta: number | null;
-  porTransferencia: number | null;
+/**
+ * Cuánto se puede retirar ya. Los retiros salen por transferencia del custodio (Alpaca), que
+ * solo acepta lo ya liquidado: lo recién depositado queda enLiquidacion hasta que lo confirma.
+ */
+export interface RetiroDisponible {
+  disponible: number;
+  retirable: number;
+  enLiquidacion: number;
 }
+
+/** Transferencia de un depósito o retiro en el custodio (ms05 → Alpaca). */
+export type EstadoTransferencia = 'PENDIENTE' | 'ENVIADA' | 'COMPLETADA' | 'RECHAZADA';
 
 /** Motivos de pago con texto propio en fondos.motivos.<motivo>. */
 const MOTIVOS_CONOCIDOS = [
@@ -213,6 +216,8 @@ export interface DetalleMovimiento {
     parteComisionista: number;
   } | null;
   pygRealizada: { costoBase: number; ingreso: number; resultado: number } | null;
+  /** Depósitos y retiros: en qué va la transferencia (null si no aplica o no se sabe). */
+  transferencia?: EstadoTransferencia | null;
 }
 
 export interface Posicion {
@@ -414,16 +419,14 @@ export class FondosApi {
     return this.http.get<EstadoDeposito>(`/api/fondos/depositos/${encodeURIComponent(id)}`);
   }
 
-  /** Cuánto de un retiro puede volver a la tarjeta (null si la pasarela no responde). */
-  reembolsable(): Observable<{ reembolsableTarjeta: number | null }> {
-    return this.http.get<{ reembolsableTarjeta: number | null }>(
-      '/api/fondos/retiros/reembolsable',
-    );
+  /** Cuánto se puede retirar ya y cuánto espera a que el bróker confirme los depósitos. */
+  retiroDisponible(): Observable<RetiroDisponible> {
+    return this.http.get<RetiroDisponible>('/api/fondos/retiros/disponible');
   }
 
-  /** Retiro con código: lo depositado por Stripe vuelve a la tarjeta y el resto por transferencia. */
-  retirar(monto: number, codigo: string, clave: string): Observable<RetiroHecho> {
-    return this.http.post<RetiroHecho>(
+  /** Retiro con código: sale completo por transferencia bancaria (custodio). */
+  retirar(monto: number, codigo: string, clave: string): Observable<Movimiento> {
+    return this.http.post<Movimiento>(
       '/api/fondos/retiros',
       { monto, codigo },
       { headers: new HttpHeaders({ 'Idempotency-Key': clave }) },

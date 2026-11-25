@@ -1113,7 +1113,7 @@ export const EN: Traduccion = {
     errorCarga: 'The balance could not be loaded.',
     limites:
       'The custodian (Alpaca) accepts up to USD 50,000 and one operation per business day in each direction. If it rejects a transfer, we reverse it and let you know.',
-    nota: 'For security, every withdrawal asks for a one-time code. What you deposited by card goes back to the card; the rest, by bank transfer (Alpaca sandbox: simulated bank).',
+    nota: 'For security, every withdrawal asks for a one-time code. Withdrawals reach your bank account by transfer (Alpaca sandbox: simulated bank).',
     movimientos: 'Transactions',
     sinMovimientos: 'No transactions yet.',
     fecha: 'Date',
@@ -1137,18 +1137,36 @@ export const EN: Traduccion = {
     abriendoStripe: 'Opening Stripe…',
     notaStripe:
       'We will take you to Stripe to pay by card; your balance is credited once Stripe confirms the payment. Test mode: card 4242 4242 4242 4242, any future date and any CVC.',
-    desgloseRetiro:
-      '{{ tarjeta }} will go back to your card and {{ transferencia }} by bank transfer.',
-    retiroHechoDesglose:
-      'Withdrawal recorded: {{ tarjeta }} go back to your card (Stripe, 5 to 10 business days) and {{ transferencia }} arrive by bank transfer.',
+    retirable: 'Available to withdraw: {{ monto }}',
+    enLiquidacion:
+      '{{ monto }} from your recent deposits is still being confirmed with the broker. You can already use it to buy; you can withdraw it once it is confirmed (minutes to 1 or 2 business days).',
+    retiroHechoBanco:
+      'Withdrawal recorded: {{ monto }} will reach your bank account by transfer. You can follow it in Transactions.',
+    transferencia: {
+      titulo: 'Transfer',
+      DEPOSITO: {
+        PENDIENTE: 'Being confirmed with the broker',
+        ENVIADA: 'Being confirmed with the broker',
+        COMPLETADA: 'Confirmed: it can now be withdrawn',
+        RECHAZADA: 'Rejected by the broker (reversed)',
+      },
+      RETIRO: {
+        PENDIENTE: 'In progress',
+        ENVIADA: 'On its way to your bank',
+        COMPLETADA: 'Completed: sent to your bank',
+        RECHAZADA: 'Rejected by the broker (returned to your balance)',
+      },
+    },
     err: {
       limiteOperaciones:
         'You already made an operation of this kind today. The custodian accepts one per business day: try again next business day.',
       limiteDiario: 'It exceeds the custodian daily maximum (USD 50,000).',
       pagosNoDisponibles:
         'Payments are not available right now. No money was moved; try again later.',
-      reembolsoRechazado:
-        'We could not return the money to your card. Your balance was not debited.',
+      fondosEnLiquidacion:
+        'Part of your balance comes from deposits the broker is still confirming. Withdraw a smaller amount or try again later.',
+      custodioNoDisponible:
+        'We could not confirm your funds with the broker right now. No money was moved; try again later.',
       fondosInsuficientes: 'Your available balance is not enough for that withdrawal.',
       cuentaNoActiva: 'Your account must be active to move funds.',
       montoInvalido: 'Check the amount: the minimum to pay by card is USD 0.50.',

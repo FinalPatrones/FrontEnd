@@ -92,7 +92,7 @@ describe('trading (ms04 y ms06)', () => {
     api.pedirCodigo('RETIRO', 150).subscribe((d) => vistos.push(d));
     api.checkoutDeposito(500).subscribe((c) => vistos.push(c));
     api.estadoDeposito('d 1').subscribe((e) => vistos.push(e));
-    api.reembolsable().subscribe((r) => vistos.push(r));
+    api.retiroDisponible().subscribe((r) => vistos.push(r));
     api.retirar(20, '123456', 'k2').subscribe((m) => vistos.push(m));
     backend.expectOne('/api/fondos/saldo').flush({ disponible: 1 });
     backend
@@ -106,11 +106,13 @@ describe('trading (ms04 y ms06)', () => {
     expect(checkout.request.body).toEqual({ monto: 500 });
     checkout.flush({ depositoId: 'd', url: 'https://checkout.stripe.com/x' });
     backend.expectOne('/api/fondos/depositos/d%201').flush({ estado: 'pagado' });
-    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 10 });
+    backend
+      .expectOne('/api/fondos/retiros/disponible')
+      .flush({ disponible: 30, retirable: 20, enLiquidacion: 10 });
     const retiro = backend.expectOne('/api/fondos/retiros');
     expect(retiro.request.headers.get('Idempotency-Key')).toBe('k2');
     expect(retiro.request.body).toEqual({ monto: 20, codigo: '123456' });
-    retiro.flush({ id: 'r', aTarjeta: 10, porTransferencia: 10 });
+    retiro.flush({ id: 'r', tipo: 'RETIRO', monto: -20 });
     expect(vistos).toHaveLength(8);
   });
 

@@ -52,7 +52,9 @@ describe('Entrada directa sin parámetros en la URL', () => {
     fixture.componentRef.setInput('operacion', undefined);
     backend.expectOne('/api/fondos/saldo').flush({ disponible: 0, reservado: 0, total: 0 });
     backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
-    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 0 });
+    backend
+      .expectOne('/api/fondos/retiros/disponible')
+      .flush({ disponible: 0, retirable: 0, enLiquidacion: 0 });
     await fixture.whenStable();
     (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('.formulario .boton--primario')!
