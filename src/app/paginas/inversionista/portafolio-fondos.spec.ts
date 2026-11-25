@@ -133,21 +133,36 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     expect(fixture.nativeElement.textContent).toContain('No fue posible cargar el portafolio');
   });
 
-  /** Crea la pantalla de Fondos y atiende sus tres consultas iniciales. */
+  const TODO_RETIRABLE = { disponible: 500, retirable: 500, enLiquidacion: 0 };
+
+  /** Crea la pantalla de Fondos y atiende sus tres consultas iniciales (null: ms06 no sabe). */
   async function fondos(
     operacion?: 'DEPOSITO' | 'RETIRO',
-    reembolsable: number | null = 0,
+    retirable: {
+      disponible: number;
+      retirable: number;
+      enLiquidacion: number;
+    } | null = TODO_RETIRABLE,
     movimientos: unknown[] = [],
   ) {
     const fixture = TestBed.createComponent(Fondos);
     if (operacion) fixture.componentRef.setInput('operacion', operacion);
     backend.expectOne('/api/fondos/saldo').flush({ disponible: 500, reservado: 0, total: 500 });
     backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush(movimientos);
-    const r = backend.expectOne('/api/fondos/retiros/reembolsable');
-    if (reembolsable === null) r.flush(null, { status: 503, statusText: 'x' });
-    else r.flush({ reembolsableTarjeta: reembolsable });
+    const r = backend.expectOne('/api/fondos/retiros/disponible');
+    if (retirable === null) r.flush(null, { status: 503, statusText: 'x' });
+    else r.flush(retirable);
     await fixture.whenStable();
     return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  /** Lo que la pantalla vuelve a consultar después de un retiro. */
+  function recargaTrasRetiro(disponible: number) {
+    backend.expectOne('/api/fondos/saldo').flush({ disponible, reservado: 0, total: disponible });
+    backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
+    backend
+      .expectOne('/api/fondos/retiros/disponible')
+      .flush({ disponible, retirable: disponible, enLiquidacion: 0 });
   }
 
   it('deposita con tarjeta: abre Stripe Checkout sin pedir código', async () => {
@@ -191,21 +206,17 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     expect(navegador.irA).not.toHaveBeenCalled();
   });
 
-  it('retira con el código y muestra cuánto vuelve a la tarjeta', async () => {
-    const { fixture, el } = await fondos('RETIRO', 60, [
-      {
-        id: 'm-2',
-        tipo: 'COMPRA',
-        monto: -204,
-        ticker: 'AAPL',
-        cantidad: 1,
-        precio: 200,
-        ocurridoEn: '2026-11-05T15:00:00Z',
-      },
-    ]);
-    const desglose = el.querySelector('[data-prueba="desglose-retiro"]') as HTMLElement;
-    expect(desglose.textContent).toContain('USD 60,00');
-    expect(desglose.textContent).toContain('USD 40,00');
+  it('retira con el código por transferencia y dice cuánto aún se confirma con el bróker', async () => {
+    const { fixture, el } = await fondos('RETIRO', {
+      disponible: 500,
+      retirable: 300,
+      enLiquidacion: 200,
+    });
+    const retirable = el.querySelector('[data-prueba="retirable"]') as HTMLElement;
+    expect(retirable.textContent).toContain('Disponible para retirar: USD 300,00');
+    expect(el.querySelector('[data-prueba="en-liquidacion"]')!.textContent).toContain(
+      'USD 200,00 de sus depósitos recientes',
+    );
 
     (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
     const otp = backend.expectOne('/api/fondos/otp');
@@ -221,18 +232,23 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     (el.querySelector('.acciones .boton--primario') as HTMLButtonElement).click();
     const retiro = backend.expectOne('/api/fondos/retiros');
     expect(retiro.request.body).toEqual({ monto: 100, codigo: '123456' });
-    retiro.flush({ id: 'r-1', tipo: 'RETIRO', monto: -100, aTarjeta: 60, porTransferencia: 40 });
-    backend.expectOne('/api/fondos/saldo').flush({ disponible: 400, reservado: 0, total: 400 });
-    backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
-    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 0 });
+    retiro.flush({ id: 'r-1', tipo: 'RETIRO', monto: -100 });
+    recargaTrasRetiro(400);
     await fixture.whenStable();
-    expect(el.textContent).toContain('USD 60,00 vuelven a su tarjeta');
-    expect(el.textContent).toContain('USD 40,00 llegan por transferencia');
+    expect(el.textContent).toContain('USD 100,00 llegarán a su cuenta bancaria');
+    expect(el.querySelector('[data-prueba="en-liquidacion"]')).toBeNull();
   });
 
-  it('a una cuenta de prueba sin 2FA no le pide el código y un reintento sin desglose se acepta', async () => {
+  it('no deja pedir el código por más de lo que el bróker ya confirmó', async () => {
+    const { el } = await fondos('RETIRO', { disponible: 500, retirable: 50, enLiquidacion: 450 });
+    const pedir = el.querySelector('.formulario .boton--primario') as HTMLButtonElement;
+    expect(pedir.disabled).toBe(true);
+    expect(el.textContent).toContain('Disponible para retirar: USD 50,00');
+  });
+
+  it('a una cuenta de prueba sin 2FA no le pide el código; sin saber lo retirable deja intentar', async () => {
     const { fixture, el } = await fondos('RETIRO', null);
-    expect(el.querySelector('[data-prueba="desglose-retiro"]')).toBeNull();
+    expect(el.querySelector('[data-prueba="retirable"]')).toBeNull();
 
     (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
     backend.expectOne('/api/fondos/otp').flush({ canal: 'exento', destino: '', expiraEn: 300 });
@@ -245,31 +261,30 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     confirmar.click();
     const retiro = backend.expectOne('/api/fondos/retiros');
     expect(retiro.request.body.codigo).toBe('000000');
-    retiro.flush({
-      id: 'r-1',
-      tipo: 'RETIRO',
-      monto: -100,
-      aTarjeta: null,
-      porTransferencia: null,
-    });
-    backend.expectOne('/api/fondos/saldo').flush({ disponible: 100, reservado: 0, total: 100 });
-    backend.expectOne((r) => r.url === '/api/fondos/movimientos').flush([]);
-    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 0 });
+    retiro.flush({ id: 'r-1', tipo: 'RETIRO', monto: -100 });
+    recargaTrasRetiro(100);
     await fixture.whenStable();
-    expect(el.textContent).toContain('Retiro registrado.');
+    expect(el.textContent).toContain('Retiro registrado: USD 100,00 llegarán');
   });
 
-  it('si Stripe no devuelve el retiro a la tarjeta lo dice y no descuenta', async () => {
-    const { fixture, el } = await fondos('RETIRO', 100);
-    (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
-    backend.expectOne('/api/fondos/otp').flush({ canal: 'exento', destino: '', expiraEn: 300 });
-    await fixture.whenStable();
-    (el.querySelector('.acciones .boton--primario') as HTMLButtonElement).click();
-    backend
-      .expectOne('/api/fondos/retiros')
-      .flush({ codigo: 'REEMBOLSO_RECHAZADO' }, { status: 409, statusText: 'x' });
-    await fixture.whenStable();
-    expect(el.textContent).toContain('No pudimos devolver el dinero a su tarjeta');
+  it('explica por qué no se pudo retirar', async () => {
+    const { fixture, el } = await fondos('RETIRO');
+    const casos: [object, number, string][] = [
+      [
+        { codigo: 'FONDOS_EN_LIQUIDACION', detail: 'Puede retirar hasta USD 50.00 por ahora' },
+        409,
+        'Puede retirar hasta USD 50.00 por ahora',
+      ],
+      [{ codigo: 'FONDOS_EN_LIQUIDACION' }, 409, 'que el bróker aún está confirmando'],
+      [{ codigo: 'CUSTODIO_NO_DISPONIBLE' }, 503, 'No pudimos confirmar sus fondos con el bróker'],
+      [{ codigo: 'FONDOS_INSUFICIENTES' }, 409, 'Su saldo disponible no alcanza'],
+    ];
+    for (const [cuerpo, estado, texto] of casos) {
+      (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
+      backend.expectOne('/api/fondos/otp').flush(cuerpo, { status: estado, statusText: 'x' });
+      await fixture.whenStable();
+      expect(el.textContent).toContain(texto);
+    }
   });
 
   it('muestra el error del código y cambia entre depositar y retirar', async () => {
@@ -279,7 +294,7 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     backend
       .expectOne((r) => r.url === '/api/fondos/movimientos')
       .flush(null, { status: 500, statusText: 'x' });
-    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 0 });
+    backend.expectOne('/api/fondos/retiros/disponible').flush(TODO_RETIRABLE);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     (el.querySelector('.formulario .boton--primario') as HTMLButtonElement).click();
@@ -293,13 +308,13 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     await fixture.whenStable();
     expect(el.querySelector('[data-prueba="pagar-stripe"]')).not.toBeNull();
     (el.querySelectorAll('.sentido')[1] as HTMLButtonElement).click();
-    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 5 });
+    backend.expectOne('/api/fondos/retiros/disponible').flush(TODO_RETIRABLE);
     await fixture.whenStable();
     expect(el.querySelector('[data-prueba="pagar-stripe"]')).toBeNull();
   });
 
-  it('muestra los reversos y abre el desglose de una compra', async () => {
-    const { fixture, el } = await fondos(undefined, 0, [
+  it('muestra los reversos y abre el desglose de una compra y de un depósito', async () => {
+    const { fixture, el } = await fondos(undefined, TODO_RETIRABLE, [
       { id: 'm-3', tipo: 'REVERSO_DEPOSITO', monto: -10000, ocurridoEn: '2026-11-09T19:00:00Z' },
       { id: 'm-1', tipo: 'DEPOSITO', monto: 10000, ocurridoEn: '2026-11-09T03:35:00Z' },
       {
@@ -315,9 +330,26 @@ describe('Portafolio y Fondos (UI-INV-12, 13 y 14)', () => {
     expect(el.textContent).toContain('Depósito revertido');
     expect(el.textContent).toContain('hasta USD 50.000 y una operación por día hábil');
 
-    (el.querySelectorAll('tr.fila')[0] as HTMLElement).click();
+    // No "fila": esa clase global de formularios (styles.scss) desarmaba la tabla.
+    const filas = el.querySelectorAll('tr.fila-mov');
+    expect(el.querySelector('tr.fila')).toBeNull();
+    (filas[0] as HTMLElement).click();
     backend.expectNone('/api/fondos/movimientos/m-3');
-    (el.querySelectorAll('tr.fila')[2] as HTMLElement).click();
+
+    (filas[1] as HTMLElement).click();
+    backend.expectOne('/api/fondos/movimientos/m-1').flush({
+      movimiento: { id: 'm-1' },
+      valor: 10000,
+      comision: null,
+      pygRealizada: null,
+      transferencia: 'COMPLETADA',
+    });
+    await fixture.whenStable();
+    expect(el.querySelector('[data-prueba="estado-transferencia"]')!.textContent).toContain(
+      'Confirmado: ya se puede retirar',
+    );
+
+    (filas[2] as HTMLElement).click();
     backend.expectOne('/api/fondos/movimientos/m-2').flush({
       movimiento: { id: 'm-2' },
       valor: 200,

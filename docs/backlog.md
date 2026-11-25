@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 25-nov · **Retiros por transferencia (ms06 + ms05):** el retiro muestra "Disponible para retirar" y cuánto de los depósitos recientes aún confirma el bróker (`GET /fondos/retiros/disponible`), no deja pedir el código por más y sale completo por transferencia bancaria (se quita el desglose tarjeta/transferencia). Errores `FONDOS_EN_LIQUIDACION` y `CUSTODIO_NO_DISPONIBLE`. El detalle de depósitos y retiros en Movimientos muestra el estado de la transferencia. La fila de la tabla de movimientos deja la clase global `fila` (rejilla de formularios) que la desarmaba. Rama `feat/frontend/fondos/retiros-por-transferencia`. Apunte `2026-11-25-retiros-por-transferencia.md`.
 - [x] 25-nov · **Depósitos y retiros con Stripe (ms06 + ms11):**
   - UI-INV-13: depositar abre Stripe Checkout (`POST /api/fondos/depositos/checkout`), sin código.
   - Pantallas de regreso `fondos/deposito/exito` (consulta `GET /api/fondos/depositos/{id}` hasta que el saldo esté acreditado, o muestra si el pago falló, venció o se devolvió) y `fondos/deposito/cancelado` (con el motivo de la tarjeta rechazada si Stripe lo registró).

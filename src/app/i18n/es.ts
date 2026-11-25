@@ -1121,7 +1121,7 @@ export const ES = {
     errorCarga: 'No se pudo cargar el saldo.',
     limites:
       'El custodio (Alpaca) acepta hasta USD 50.000 y una operación por día hábil en cada sentido. Si rechaza una transferencia, esta se revierte y se le notifica.',
-    nota: 'Por seguridad cada retiro pide un código de un solo uso. Lo depositado con tarjeta vuelve a la tarjeta; el resto, por transferencia (sandbox de Alpaca: banco simulado).',
+    nota: 'Por seguridad cada retiro pide un código de un solo uso. Los retiros llegan a su cuenta bancaria por transferencia (sandbox de Alpaca: banco simulado).',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aún no hay movimientos.',
     fecha: 'Fecha',
@@ -1145,17 +1145,36 @@ export const ES = {
     abriendoStripe: 'Abriendo Stripe…',
     notaStripe:
       'Le llevaremos a Stripe para pagar con tarjeta; el saldo se acredita cuando Stripe confirma el pago. Modo de prueba: tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.',
-    desgloseRetiro:
-      'Se devolverán {{ tarjeta }} a su tarjeta y {{ transferencia }} por transferencia bancaria.',
-    retiroHechoDesglose:
-      'Retiro registrado: {{ tarjeta }} vuelven a su tarjeta (Stripe, de 5 a 10 días hábiles) y {{ transferencia }} llegan por transferencia bancaria.',
+    retirable: 'Disponible para retirar: {{ monto }}',
+    enLiquidacion:
+      '{{ monto }} de sus depósitos recientes aún se están confirmando con el bróker. Ese dinero ya sirve para comprar; podrá retirarlo cuando se confirme (de minutos a 1 o 2 días hábiles).',
+    retiroHechoBanco:
+      'Retiro registrado: {{ monto }} llegarán a su cuenta bancaria por transferencia. Puede seguirlo en Movimientos.',
+    transferencia: {
+      titulo: 'Transferencia',
+      DEPOSITO: {
+        PENDIENTE: 'Confirmándose con el bróker',
+        ENVIADA: 'Confirmándose con el bróker',
+        COMPLETADA: 'Confirmado: ya se puede retirar',
+        RECHAZADA: 'Rechazado por el bróker (revertido)',
+      },
+      RETIRO: {
+        PENDIENTE: 'En proceso',
+        ENVIADA: 'En camino a su banco',
+        COMPLETADA: 'Completado: enviado a su banco',
+        RECHAZADA: 'Rechazado por el bróker (devuelto a su saldo)',
+      },
+    },
     err: {
       limiteOperaciones:
         'Ya hizo una operación de este tipo hoy. El custodio acepta una por día hábil: podrá hacer otra el siguiente día hábil.',
       limiteDiario: 'Supera el máximo diario del custodio (USD 50.000).',
       pagosNoDisponibles:
         'Los pagos no están disponibles en este momento. No se movió dinero; inténtelo más tarde.',
-      reembolsoRechazado: 'No pudimos devolver el dinero a su tarjeta. No se descontó su saldo.',
+      fondosEnLiquidacion:
+        'Parte de su saldo viene de depósitos que el bróker aún está confirmando. Retire un monto menor o inténtelo más tarde.',
+      custodioNoDisponible:
+        'No pudimos confirmar sus fondos con el bróker en este momento. No se movió dinero; inténtelo más tarde.',
       fondosInsuficientes: 'Su saldo disponible no alcanza para ese retiro.',
       cuentaNoActiva: 'Su cuenta debe estar activa para mover fondos.',
       montoInvalido: 'Revise el monto: el mínimo para pagar con tarjeta es USD 0,50.',
