@@ -558,6 +558,8 @@ export const EN: Traduccion = {
     cuentaRestringida: 'Restricted account',
     noEncontrada: 'Page not found',
     marca: 'Acciones UD',
+    depositoExito: 'Deposit result',
+    depositoCancelado: 'Deposit not completed',
   },
   sistema: {
     noAcceso: {
@@ -1111,7 +1113,7 @@ export const EN: Traduccion = {
     errorCarga: 'The balance could not be loaded.',
     limites:
       'The custodian (Alpaca) accepts up to USD 50,000 and one operation per business day in each direction. If it rejects a transfer, we reverse it and let you know.',
-    nota: 'For security, every deposit or withdrawal asks for a one-time code (Alpaca sandbox: simulated bank).',
+    nota: 'For security, every withdrawal asks for a one-time code. What you deposited by card goes back to the card; the rest, by bank transfer (Alpaca sandbox: simulated bank).',
     movimientos: 'Transactions',
     sinMovimientos: 'No transactions yet.',
     fecha: 'Date',
@@ -1128,8 +1130,70 @@ export const EN: Traduccion = {
       RETIRO: 'Withdrawal',
       COMPRA: 'Buy',
       VENTA: 'Sell',
-      REVERSO_DEPOSITO: 'Deposit rejected by the custodian',
-      REVERSO_RETIRO: 'Withdrawal rejected by the custodian',
+      REVERSO_DEPOSITO: 'Deposit reversed',
+      REVERSO_RETIRO: 'Withdrawal reversed (returned to balance)',
+    },
+    pagarStripe: 'Pay by card (Stripe)',
+    abriendoStripe: 'Opening Stripe…',
+    notaStripe:
+      'We will take you to Stripe to pay by card; your balance is credited once Stripe confirms the payment. Test mode: card 4242 4242 4242 4242, any future date and any CVC.',
+    desgloseRetiro:
+      '{{ tarjeta }} will go back to your card and {{ transferencia }} by bank transfer.',
+    retiroHechoDesglose:
+      'Withdrawal recorded: {{ tarjeta }} go back to your card (Stripe, 5 to 10 business days) and {{ transferencia }} arrive by bank transfer.',
+    err: {
+      limiteOperaciones:
+        'You already made an operation of this kind today. The custodian accepts one per business day: try again next business day.',
+      limiteDiario: 'It exceeds the custodian daily maximum (USD 50,000).',
+      pagosNoDisponibles:
+        'Payments are not available right now. No money was moved; try again later.',
+      reembolsoRechazado:
+        'We could not return the money to your card. Your balance was not debited.',
+      fondosInsuficientes: 'Your available balance is not enough for that withdrawal.',
+      cuentaNoActiva: 'Your account must be active to move funds.',
+      montoInvalido: 'Check the amount: the minimum to pay by card is USD 0.50.',
+    },
+    motivos: {
+      card_declined: 'Your bank declined the card.',
+      generic_decline: 'Your bank declined the card.',
+      insufficient_funds: 'The card has insufficient funds.',
+      expired_card: 'The card has expired.',
+      incorrect_cvc: 'The security code (CVC) is incorrect.',
+      incorrect_number: 'The card number is incorrect.',
+      lost_card: 'The card is reported lost.',
+      stolen_card: 'The card is reported stolen.',
+      processing_error: 'There was an error processing the card.',
+      authentication_required: 'Your bank verification (3D Secure) was not completed.',
+      expired: 'The payment session expired before it was completed.',
+      pago_fallido: 'The payment could not be processed.',
+      LIMITE_OPERACIONES:
+        'There was already a deposit today and the custodian accepts one per business day.',
+      LIMITE_DIARIO: 'The deposit exceeded the custodian daily maximum.',
+      RETURNED: 'The custodian returned the transfer.',
+      RECHAZO_CUSTODIO: 'The custodian rejected the transfer.',
+      otro: 'The payment could not be processed.',
+    },
+    regreso: {
+      esperando: 'Confirming your payment',
+      esperandoTexto: 'Stripe is confirming the payment. This takes a few seconds.',
+      acreditadoEtiqueta: 'Deposit credited',
+      acreditado: 'Done! Your deposit is available',
+      acreditadoTexto: '{{ monto }} were credited to your available balance.',
+      fallido: 'The payment could not be processed',
+      sinCobro: 'Nothing was charged.',
+      devuelto: 'Your payment was returned',
+      devueltoTexto:
+        'We returned the money to your card; it may take 5 to 10 business days to show.',
+      demora: 'Your payment is being confirmed',
+      demoraTexto:
+        'If Stripe accepted the payment, it will be credited in a few minutes and we will let you know. Do not pay again.',
+      consultar: 'Check again',
+      noEncontrado: 'We could not find that deposit',
+      noEncontradoTexto: 'Check your movements in Funds.',
+      cancelado: 'The payment could not be processed',
+      canceladoTexto: 'You left Stripe without completing the payment. Nothing was charged.',
+      intentar: 'Try again',
+      irFondos: 'Go to Funds',
     },
   },
   pyg: {

@@ -173,6 +173,18 @@ export const routes: Routes = [
       loadComponent: () => import('./paginas/inversionista/fondos').then((m) => m.Fondos),
     },
     {
+      path: 'fondos/deposito/exito',
+      title: 'titulos.depositoExito',
+      loadComponent: () =>
+        import('./paginas/inversionista/deposito-resultado').then((m) => m.DepositoExito),
+    },
+    {
+      path: 'fondos/deposito/cancelado',
+      title: 'titulos.depositoCancelado',
+      loadComponent: () =>
+        import('./paginas/inversionista/deposito-resultado').then((m) => m.DepositoCancelado),
+    },
+    {
       path: 'premium',
       title: 'titulos.planes',
       loadComponent: () => import('./paginas/inversionista/premium').then((m) => m.Premium),

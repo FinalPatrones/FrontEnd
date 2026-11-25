@@ -564,6 +564,8 @@ export const ES = {
     cuentaRestringida: 'Cuenta restringida',
     noEncontrada: 'Página no encontrada',
     marca: 'Acciones UD',
+    depositoExito: 'Resultado del depósito',
+    depositoCancelado: 'Depósito sin completar',
   },
   sistema: {
     noAcceso: {
@@ -1119,7 +1121,7 @@ export const ES = {
     errorCarga: 'No se pudo cargar el saldo.',
     limites:
       'El custodio (Alpaca) acepta hasta USD 50.000 y una operación por día hábil en cada sentido. Si rechaza una transferencia, esta se revierte y se le notifica.',
-    nota: 'Por seguridad cada depósito o retiro pide un código de un solo uso (sandbox de Alpaca: banco simulado).',
+    nota: 'Por seguridad cada retiro pide un código de un solo uso. Lo depositado con tarjeta vuelve a la tarjeta; el resto, por transferencia (sandbox de Alpaca: banco simulado).',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aún no hay movimientos.',
     fecha: 'Fecha',
@@ -1136,8 +1138,68 @@ export const ES = {
       RETIRO: 'Retiro',
       COMPRA: 'Compra',
       VENTA: 'Venta',
-      REVERSO_DEPOSITO: 'Depósito rechazado por el custodio',
-      REVERSO_RETIRO: 'Retiro rechazado por el custodio',
+      REVERSO_DEPOSITO: 'Depósito revertido',
+      REVERSO_RETIRO: 'Retiro revertido (devuelto al saldo)',
+    },
+    pagarStripe: 'Pagar con tarjeta (Stripe)',
+    abriendoStripe: 'Abriendo Stripe…',
+    notaStripe:
+      'Le llevaremos a Stripe para pagar con tarjeta; el saldo se acredita cuando Stripe confirma el pago. Modo de prueba: tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.',
+    desgloseRetiro:
+      'Se devolverán {{ tarjeta }} a su tarjeta y {{ transferencia }} por transferencia bancaria.',
+    retiroHechoDesglose:
+      'Retiro registrado: {{ tarjeta }} vuelven a su tarjeta (Stripe, de 5 a 10 días hábiles) y {{ transferencia }} llegan por transferencia bancaria.',
+    err: {
+      limiteOperaciones:
+        'Ya hizo una operación de este tipo hoy. El custodio acepta una por día hábil: podrá hacer otra el siguiente día hábil.',
+      limiteDiario: 'Supera el máximo diario del custodio (USD 50.000).',
+      pagosNoDisponibles:
+        'Los pagos no están disponibles en este momento. No se movió dinero; inténtelo más tarde.',
+      reembolsoRechazado: 'No pudimos devolver el dinero a su tarjeta. No se descontó su saldo.',
+      fondosInsuficientes: 'Su saldo disponible no alcanza para ese retiro.',
+      cuentaNoActiva: 'Su cuenta debe estar activa para mover fondos.',
+      montoInvalido: 'Revise el monto: el mínimo para pagar con tarjeta es USD 0,50.',
+    },
+    motivos: {
+      card_declined: 'Su banco rechazó la tarjeta.',
+      generic_decline: 'Su banco rechazó la tarjeta.',
+      insufficient_funds: 'La tarjeta no tiene fondos suficientes.',
+      expired_card: 'La tarjeta está vencida.',
+      incorrect_cvc: 'El código de seguridad (CVC) es incorrecto.',
+      incorrect_number: 'El número de la tarjeta es incorrecto.',
+      lost_card: 'La tarjeta está reportada como perdida.',
+      stolen_card: 'La tarjeta está reportada como robada.',
+      processing_error: 'Hubo un error al procesar la tarjeta.',
+      authentication_required: 'No se completó la verificación de su banco (3D Secure).',
+      expired: 'La sesión de pago venció antes de completarse.',
+      pago_fallido: 'No se pudo procesar el pago.',
+      LIMITE_OPERACIONES: 'Ya había un depósito hoy y el custodio acepta uno por día hábil.',
+      LIMITE_DIARIO: 'El depósito superaba el máximo diario del custodio.',
+      RETURNED: 'El custodio devolvió la transferencia.',
+      RECHAZO_CUSTODIO: 'El custodio rechazó la transferencia.',
+      otro: 'No se pudo procesar el pago.',
+    },
+    regreso: {
+      esperando: 'Confirmando su pago',
+      esperandoTexto: 'Stripe está confirmando el pago. Esto tarda unos segundos.',
+      acreditadoEtiqueta: 'Depósito acreditado',
+      acreditado: '¡Listo! Su depósito está disponible',
+      acreditadoTexto: 'Se acreditaron {{ monto }} a su saldo disponible.',
+      fallido: 'No se pudo procesar el pago',
+      sinCobro: 'No se hizo ningún cobro.',
+      devuelto: 'Su pago fue devuelto',
+      devueltoTexto:
+        'Le devolvimos el dinero a su tarjeta; puede tardar de 5 a 10 días hábiles en verse.',
+      demora: 'Su pago se está confirmando',
+      demoraTexto:
+        'Si Stripe aceptó el pago, se acreditará en unos minutos y le avisaremos. No vuelva a pagar.',
+      consultar: 'Consultar de nuevo',
+      noEncontrado: 'No encontramos ese depósito',
+      noEncontradoTexto: 'Revise sus movimientos en Fondos.',
+      cancelado: 'No se pudo procesar el pago',
+      canceladoTexto: 'Salió de Stripe sin completar el pago. No se hizo ningún cobro.',
+      intentar: 'Intentar de nuevo',
+      irFondos: 'Ir a Fondos',
     },
   },
   pyg: {

@@ -83,15 +83,17 @@ describe('trading (ms04 y ms06)', () => {
     expect(vistos).toHaveLength(4);
   });
 
-  it('pide el código y mueve fondos con el monto atado', () => {
+  it('deposita por Stripe, consulta el depósito y retira con el código', () => {
     const api = TestBed.inject(FondosApi);
     const vistos: unknown[] = [];
     api.saldo().subscribe((s) => vistos.push(s));
     api.movimientos('COMPRA').subscribe((m) => vistos.push(m));
     api.detalle('m-1').subscribe((d) => vistos.push(d));
     api.pedirCodigo('RETIRO', 150).subscribe((d) => vistos.push(d));
-    api.mover('DEPOSITO', 500, '123456', 'k').subscribe((m) => vistos.push(m));
-    api.mover('RETIRO', 20, '123456', 'k2').subscribe((m) => vistos.push(m));
+    api.checkoutDeposito(500).subscribe((c) => vistos.push(c));
+    api.estadoDeposito('d 1').subscribe((e) => vistos.push(e));
+    api.reembolsable().subscribe((r) => vistos.push(r));
+    api.retirar(20, '123456', 'k2').subscribe((m) => vistos.push(m));
     backend.expectOne('/api/fondos/saldo').flush({ disponible: 1 });
     backend
       .expectOne((r) => r.url === '/api/fondos/movimientos' && r.params.get('tipo') === 'COMPRA')
@@ -100,11 +102,16 @@ describe('trading (ms04 y ms06)', () => {
     const otp = backend.expectOne('/api/fondos/otp');
     expect(otp.request.body).toEqual({ operacion: 'RETIRO', monto: 150 });
     otp.flush({ destino: 'a***@x.com' });
-    const deposito = backend.expectOne('/api/fondos/depositos');
-    expect(deposito.request.headers.get('Idempotency-Key')).toBe('k');
-    deposito.flush({ id: 'm' });
-    backend.expectOne('/api/fondos/retiros').flush({ id: 'r' });
-    expect(vistos).toHaveLength(6);
+    const checkout = backend.expectOne('/api/fondos/depositos/checkout');
+    expect(checkout.request.body).toEqual({ monto: 500 });
+    checkout.flush({ depositoId: 'd', url: 'https://checkout.stripe.com/x' });
+    backend.expectOne('/api/fondos/depositos/d%201').flush({ estado: 'pagado' });
+    backend.expectOne('/api/fondos/retiros/reembolsable').flush({ reembolsableTarjeta: 10 });
+    const retiro = backend.expectOne('/api/fondos/retiros');
+    expect(retiro.request.headers.get('Idempotency-Key')).toBe('k2');
+    expect(retiro.request.body).toEqual({ monto: 20, codigo: '123456' });
+    retiro.flush({ id: 'r', aTarjeta: 10, porTransferencia: 10 });
+    expect(vistos).toHaveLength(8);
   });
 
   it('lee el portafolio', () => {

@@ -132,7 +132,62 @@ export interface Saldo {
   actualizadoEn: string;
 }
 
-/** REVERSO_*: el custodio rechazó la transferencia y ms06 compensó el depósito o el retiro. */
+/** Sesión de Stripe Checkout de un depósito. */
+export interface CheckoutDeposito {
+  depositoId: string;
+  url: string;
+}
+
+/** pendiente → pagado (y acreditado); o fallido, vencido o rechazado (devuelto a la tarjeta). */
+export type EstadoPagoDeposito = 'pendiente' | 'pagado' | 'fallido' | 'vencido' | 'rechazado';
+
+export interface EstadoDeposito {
+  depositoId: string;
+  estado: EstadoPagoDeposito;
+  monto: number;
+  /** Motivo de Stripe (card_declined, insufficient_funds…) o de ms06 (LIMITE_OPERACIONES…). */
+  motivoFallo: string | null;
+  acreditado: boolean;
+}
+
+/** Retiro registrado: aTarjeta vuelve por Stripe y porTransferencia por el custodio. */
+export interface RetiroHecho {
+  id: string;
+  tipo: 'RETIRO';
+  monto: number;
+  ocurridoEn: string;
+  aTarjeta: number | null;
+  porTransferencia: number | null;
+}
+
+/** Motivos de pago con texto propio en fondos.motivos.<motivo>. */
+const MOTIVOS_CONOCIDOS = [
+  'card_declined',
+  'generic_decline',
+  'insufficient_funds',
+  'expired_card',
+  'incorrect_cvc',
+  'incorrect_number',
+  'lost_card',
+  'stolen_card',
+  'processing_error',
+  'authentication_required',
+  'expired',
+  'pago_fallido',
+  'LIMITE_OPERACIONES',
+  'LIMITE_DIARIO',
+  'RETURNED',
+  'RECHAZO_CUSTODIO',
+];
+
+/** Clave de traducción del motivo de un pago fallido o devuelto. */
+export function motivoPago(motivo: string | null | undefined): string {
+  return motivo && MOTIVOS_CONOCIDOS.includes(motivo)
+    ? `fondos.motivos.${motivo}`
+    : 'fondos.motivos.otro';
+}
+
+/** REVERSO_*: el custodio rechazó la transferencia o Stripe revirtió el pago o el reembolso. */
 export type TipoMovimiento =
   'DEPOSITO' | 'RETIRO' | 'COMPRA' | 'VENTA' | 'REVERSO_DEPOSITO' | 'REVERSO_RETIRO';
 
@@ -341,19 +396,35 @@ export class FondosApi {
     return this.http.get<DetalleMovimiento>(`/api/fondos/movimientos/${encodeURIComponent(id)}`);
   }
 
+  /** Solo para retiros: los depósitos se pagan con Stripe y no llevan código. */
   pedirCodigo(operacion: OperacionFondos, monto: number): Observable<DesafioOtp> {
     return this.http.post<DesafioOtp>('/api/fondos/otp', { operacion, monto });
   }
 
-  mover(
-    operacion: OperacionFondos,
-    monto: number,
-    codigo: string,
-    clave: string,
-  ): Observable<Movimiento> {
-    const ruta = operacion === 'DEPOSITO' ? '/api/fondos/depositos' : '/api/fondos/retiros';
-    return this.http.post<Movimiento>(
-      ruta,
+  /**
+   * POST /api/fondos/depositos/checkout: ms06 valida la cuenta y los límites del custodio y
+   * ms11 abre Stripe Checkout. El saldo se acredita cuando Stripe confirma el pago.
+   */
+  checkoutDeposito(monto: number): Observable<CheckoutDeposito> {
+    return this.http.post<CheckoutDeposito>('/api/fondos/depositos/checkout', { monto });
+  }
+
+  /** Estado del depósito en Stripe y si ya se acreditó (pantalla de regreso). */
+  estadoDeposito(id: string): Observable<EstadoDeposito> {
+    return this.http.get<EstadoDeposito>(`/api/fondos/depositos/${encodeURIComponent(id)}`);
+  }
+
+  /** Cuánto de un retiro puede volver a la tarjeta (null si la pasarela no responde). */
+  reembolsable(): Observable<{ reembolsableTarjeta: number | null }> {
+    return this.http.get<{ reembolsableTarjeta: number | null }>(
+      '/api/fondos/retiros/reembolsable',
+    );
+  }
+
+  /** Retiro con código: lo depositado por Stripe vuelve a la tarjeta y el resto por transferencia. */
+  retirar(monto: number, codigo: string, clave: string): Observable<RetiroHecho> {
+    return this.http.post<RetiroHecho>(
+      '/api/fondos/retiros',
       { monto, codigo },
       { headers: new HttpHeaders({ 'Idempotency-Key': clave }) },
     );

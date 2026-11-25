@@ -6,6 +6,12 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 25-nov · **Depósitos y retiros con Stripe (ms06 + ms11):**
+  - UI-INV-13: depositar abre Stripe Checkout (`POST /api/fondos/depositos/checkout`), sin código.
+  - Pantallas de regreso `fondos/deposito/exito` (consulta `GET /api/fondos/depositos/{id}` hasta que el saldo esté acreditado, o muestra si el pago falló, venció o se devolvió) y `fondos/deposito/cancelado` (con el motivo de la tarjeta rechazada si Stripe lo registró).
+  - UI-INV-14: el retiro sigue con código y muestra cuánto vuelve a la tarjeta y cuánto por transferencia (`GET /api/fondos/retiros/reembolsable` y la respuesta del retiro).
+  - Mensajes propios para límites del custodio, pagos no disponibles, reembolso rechazado, cuenta no activa y monto mínimo de Stripe; motivos de Stripe traducidos.
+  - Rama `feat/frontend/fondos/depositos-stripe`. Apunte `2026-11-25-depositos-stripe.md`.
 - [x] 24-nov · **Premium completo (AUD-203, ms11):**
   - UI-INV-16: planes de `/api/suscripciones/planes` y pago con Stripe Checkout; regreso con éxito (consulta `/me` hasta `activa` y renueva el token hasta que traiga `premium`) y regreso cancelado.
   - UI-INV-17: estado, cancelar la renovación con confirmación (conserva Premium hasta `periodo_fin`), portal de Stripe e historial de pagos paginado; pestaña "Suscripción" en el perfil.

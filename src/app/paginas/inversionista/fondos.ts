@@ -4,8 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Dinero } from '../../compartido/dinero';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Dinero, formatoDinero } from '../../compartido/dinero';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
+import { Idioma } from '../../core/idioma';
+import { Navegador } from '../../core/suscripciones';
 import { TiempoReal } from '../../core/tiempo-real';
 import {
   CANAL_EXENTO,
@@ -17,13 +20,44 @@ import {
   OperacionFondos,
   Saldo,
   claveIdempotencia,
+  codigoError,
   detalleError,
 } from '../../core/trading';
 
+/** Códigos de ms06 con un mensaje propio en fondos.err. */
+const ERRORES_FONDOS: Record<string, string> = {
+  LIMITE_OPERACIONES: 'fondos.err.limiteOperaciones',
+  LIMITE_DIARIO: 'fondos.err.limiteDiario',
+  PAGOS_NO_DISPONIBLES: 'fondos.err.pagosNoDisponibles',
+  REEMBOLSO_RECHAZADO: 'fondos.err.reembolsoRechazado',
+  FONDOS_INSUFICIENTES: 'fondos.err.fondosInsuficientes',
+};
+
+/**
+ * Clave de traducción (o el detalle de ms06) de un error de depósito o retiro. El límite
+ * diario lleva el detalle de ms06, que dice cuánto le queda hoy.
+ */
+export function mensajeErrorFondos(e: unknown): string {
+  const codigo = codigoError(e);
+  if (codigo === 'LIMITE_DIARIO') {
+    return detalleError(e) ?? ERRORES_FONDOS[codigo];
+  }
+  if (codigo && ERRORES_FONDOS[codigo]) {
+    return ERRORES_FONDOS[codigo];
+  }
+  if (e instanceof HttpErrorResponse) {
+    if (e.status === 403) return 'fondos.err.cuentaNoActiva';
+    if (e.status === 400) return 'fondos.err.montoInvalido';
+    if (e.status === 502 || e.status === 503) return 'fondos.err.pagosNoDisponibles';
+  }
+  return detalleError(e) ?? 'fondos.errorGenerico';
+}
+
 /**
  * UI-INV-13 y UI-INV-14 · Fondos (CU-22 · HU-33 · HU-35): saldo disponible, reservado y
- * total, depósito o retiro con el código de un solo uso de ms01 y el libro de
- * movimientos con su desglose de comisión.
+ * total; depósito con tarjeta en Stripe Checkout (sin código: Stripe verifica al titular);
+ * retiro con el código de un solo uso de ms01, que vuelve a la tarjeta hasta lo depositado
+ * por Stripe y el resto por transferencia; y el libro de movimientos con su desglose.
  */
 @Component({
   selector: 'aud-fondos',
@@ -90,7 +124,30 @@ import {
         />
       </div>
 
-      @if (!desafio()) {
+      @if (operacionActual() === 'DEPOSITO') {
+        <button
+          class="boton boton--primario"
+          type="button"
+          data-prueba="pagar-stripe"
+          [disabled]="ocupado() || !montoValido()"
+          (click)="pagarDeposito()"
+        >
+          {{ (ocupado() ? 'fondos.abriendoStripe' : 'fondos.pagarStripe') | transloco }}
+        </button>
+        <p class="nota texto-suave">{{ 'fondos.notaStripe' | transloco }}</p>
+      } @else if (!desafio()) {
+        @if (reembolsable() !== null) {
+          <p class="desglose-retiro" data-prueba="desglose-retiro">
+            {{
+              'fondos.desgloseRetiro'
+                | transloco
+                  : {
+                      tarjeta: (aTarjeta() | dinero),
+                      transferencia: (porTransferencia() | dinero),
+                    }
+            }}
+          </p>
+        }
         <button
           class="boton boton--primario"
           type="button"
@@ -129,17 +186,14 @@ import {
             [disabled]="ocupado() || (!sinCodigo() && codigo().length !== 6)"
             (click)="confirmar()"
           >
-            {{
-              (operacionActual() === 'DEPOSITO'
-                ? 'fondos.confirmarDeposito'
-                : 'fondos.confirmarRetiro'
-              ) | transloco
-            }}
+            {{ 'fondos.confirmarRetiro' | transloco }}
           </button>
         </div>
       }
       @if (mensaje()) {
-        <div class="aviso aviso--exito" role="status">{{ mensaje() | transloco }}</div>
+        <div class="aviso aviso--exito" role="status">
+          {{ mensaje() | transloco: mensajeDatos() }}
+        </div>
       }
       @if (error()) {
         <div class="aviso aviso--error" role="alert">{{ error() | transloco }}</div>
@@ -320,6 +374,14 @@ import {
       display: flex;
       gap: 8px;
     }
+    .desglose-retiro {
+      margin: 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--info);
+      background: var(--info-fondo);
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
     .tabla-contenedor {
       overflow-x: auto;
     }
@@ -450,12 +512,27 @@ export class Fondos {
   protected readonly sinCodigo = computed(() => this.desafio()?.canal === CANAL_EXENTO);
   protected readonly ocupado = signal(false);
   protected readonly mensaje = signal('');
+  protected readonly mensajeDatos = signal<Record<string, string>>({});
   protected readonly error = signal('');
-  protected readonly montoValido = computed(() => this.monto() >= 0.01);
+  /** Stripe cobra desde USD 0,50; el retiro, desde un centavo. */
+  protected readonly montoValido = computed(() =>
+    this.operacionActual() === 'DEPOSITO' ? this.monto() >= 0.5 : this.monto() >= 0.01,
+  );
+  /** Lo depositado por Stripe que puede volver a la tarjeta (null = no se sabe). */
+  protected readonly reembolsable = signal<number | null>(null);
+  protected readonly aTarjeta = computed(() =>
+    Math.min(Math.max(this.monto(), 0), this.reembolsable() ?? 0),
+  );
+  protected readonly porTransferencia = computed(() =>
+    Math.max(Math.round((this.monto() - this.aTarjeta()) * 100) / 100, 0),
+  );
+  private readonly navegador = inject(Navegador);
+  private readonly idioma = inject(Idioma);
   private clave = claveIdempotencia();
 
   constructor() {
     this.recargar();
+    this.cargarReembolsable();
     // SaldoActualizado en vivo (ms13): reservas, liquidaciones, depósitos y retiros.
     inject(TiempoReal)
       .cambios('saldo')
@@ -477,9 +554,49 @@ export class Fondos {
       .subscribe({ next: (m) => this.movimientos.set(m), error: () => this.movimientos.set([]) });
   }
 
+  /** Lo reembolsable a la tarjeta para el desglose del retiro (informativo). */
+  private cargarReembolsable(): void {
+    this.api
+      .reembolsable()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => this.reembolsable.set(r.reembolsableTarjeta),
+        error: () => this.reembolsable.set(null),
+      });
+  }
+
   protected cambiar(operacion: OperacionFondos): void {
     this.elegida.set(operacion);
+    this.mensaje.set('');
     this.reiniciar();
+    if (operacion === 'RETIRO') {
+      this.cargarReembolsable();
+    }
+  }
+
+  /**
+   * Depósito: ms06 valida la cuenta y los límites del custodio y devuelve la URL de Stripe
+   * Checkout. El saldo se acredita cuando Stripe confirma el pago (pantalla de regreso).
+   */
+  protected pagarDeposito(): void {
+    this.ocupado.set(true);
+    this.mensaje.set('');
+    this.error.set('');
+    const monto = Math.round(this.monto() * 100) / 100;
+    this.api
+      .checkoutDeposito(monto)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ url }) => this.navegador.irA(url),
+        error: (e: unknown) => {
+          this.ocupado.set(false);
+          this.error.set(mensajeErrorFondos(e));
+        },
+      });
+  }
+
+  private usd(valor: number | null | undefined): string {
+    return valor == null ? '—' : `USD ${formatoDinero(this.idioma.locale()).format(valor)}`;
   }
 
   protected reiniciar(): void {
@@ -506,34 +623,38 @@ export class Fondos {
         },
         error: (e: unknown) => {
           this.ocupado.set(false);
-          this.error.set(detalleError(e) ?? 'fondos.errorGenerico');
+          this.error.set(mensajeErrorFondos(e));
         },
       });
   }
 
+  /** Retiro con el código: lo depositado por Stripe vuelve a la tarjeta y el resto por transferencia. */
   protected confirmar(): void {
     this.ocupado.set(true);
     this.error.set('');
     this.api
-      .mover(
-        this.operacionActual(),
-        this.monto(),
-        this.sinCodigo() ? CODIGO_EXENTO : this.codigo(),
-        this.clave,
-      )
+      .retirar(this.monto(), this.sinCodigo() ? CODIGO_EXENTO : this.codigo(), this.clave)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (r) => {
           this.ocupado.set(false);
-          this.mensaje.set(
-            this.operacionActual() === 'DEPOSITO' ? 'fondos.depositoHecho' : 'fondos.retiroHecho',
-          );
+          if (r.aTarjeta == null) {
+            this.mensaje.set('fondos.retiroHecho');
+            this.mensajeDatos.set({});
+          } else {
+            this.mensaje.set('fondos.retiroHechoDesglose');
+            this.mensajeDatos.set({
+              tarjeta: this.usd(r.aTarjeta),
+              transferencia: this.usd(r.porTransferencia),
+            });
+          }
           this.reiniciar();
           this.recargar();
+          this.cargarReembolsable();
         },
         error: (e: unknown) => {
           this.ocupado.set(false);
-          this.error.set(detalleError(e) ?? 'fondos.errorGenerico');
+          this.error.set(mensajeErrorFondos(e));
         },
       });
   }
