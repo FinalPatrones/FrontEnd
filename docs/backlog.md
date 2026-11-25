@@ -6,6 +6,12 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 24-nov · **Premium completo (AUD-203, ms11):**
+  - UI-INV-16: planes de `/api/suscripciones/planes` y pago con Stripe Checkout; regreso con éxito (consulta `/me` hasta `activa` y renueva el token hasta que traiga `premium`) y regreso cancelado.
+  - UI-INV-17: estado, cancelar la renovación con confirmación (conserva Premium hasta `periodo_fin`), portal de Stripe e historial de pagos paginado; pestaña "Suscripción" en el perfil.
+  - Registro: elección del plan (básico, mensual o anual), que se paga tras iniciar sesión desde UI-PUB-04 o `/app/premium?plan=`. La landing lleva el plan elegido al registro.
+  - Si ms11 rechaza las URL de regreso (entrada por otra dirección que `APP_URL`), se usan sus URL por defecto y el perfil redirige `?suscripcion=exito|cancelada`.
+  - Rama `feat/frontend/premium/planes-checkout-suscripcion`. Apunte `2026-11-24-premium-checkout.md`.
 - [x] 18-nov · **Dashboard de la junta completo (escenario 9) y UI-JUN-02:** registrados frente a activos, ingresos por fuente (con/sin comisionista, suscripciones), comisiones por mercado, tendencias por mercado y sector, niveles de experiencia, usuarios con comisionista, transacciones por mercado de cada grupo, intereses con los nuevos del trimestre, exportación CSV. Rama `feat/frontend/junta/dashboard-completo`. Apunte `2026-11-18-dashboard-junta-completo.md`.
 - [x] 19-nov · **Reparto real de la comisión** (ms12 `comision`) en las órdenes firmadas y **selectores propios en todas las pantallas**: `aud-selector` con búsqueda, pipe `opciones`, los 20 `<select>` restantes y `aud-selector-accion` en el formulario de alertas. Rama `feat/frontend/asesoria/reparto-real-y-selectores`. Apunte `2026-11-19-reparto-real-y-selectores.md`.
 - [x] 18-nov · **Revisión de la interfaz** (inversionista y comisionista): menú lateral contraíble y por roles, listas emergentes en la capa superior, lenguaje formal, inicio con portafolio y watchlist, botón flotante de chat (por `/ws` con respaldo cada 15 s), Operar con histórico real y tooltips de tipos de orden, fechas propias en Órdenes/Reportes/PyG, portafolio con precio de compra y desglose, tabla de Fondos, watchlist con selector de acción, comisionista con selector, panel lateral del gráfico y reparto de la comisión. Rama `feat/frontend/interfaz/revision-usuario-accionista-comisionista`. Apunte `2026-11-18-revision-interfaz.md`.
@@ -74,7 +80,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Revisión de los textos de las declaraciones y del acuerdo por requerimientos.
 - [ ] Sectores y mercados del registro desde los catálogos de ms02.
 - [ ] Vigilar en CI la caída intermitente de Vitest con cobertura (SIGTERM al cerrar un worker); ver el apunte del 27-oct.
-- [ ] Registro: notificaciones, comisionista (ms12) y Premium (ms11). Los intereses ya se envían en el registro.
+- [ ] Registro: notificaciones y comisionista (ms12). Los intereses ya se envían en el registro; el plan Premium se elige desde el 24-nov.
 - [ ] Cambio de canal del MFA en UI-PUB-06 y UI-INV-25 cuando ms01 lo tenga por usuario (HU-12 CA3; hoy es global).
 - [ ] UI-INV-22: editar correo y teléfono con código (CMP-03) y corregir los datos del bróker cuando ms01 tenga HU-13 CA3 y `DatosIdentificacionActualizados`.
 - [ ] UI-PUB-04: avisar en el inicio del inversionista si la cuenta en el custodio no está lista (hoy solo en el perfil y en `/registro/estado`); confirmar con ms05 los estados de Alpaca que llegan en `CuentaBrokerCreada`.

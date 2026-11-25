@@ -6,6 +6,7 @@ import { Revelar } from '../../compartido/efectos';
 import { errorDeAutenticacion } from '../../core/autenticacion';
 import { Cuenta, FaseCustodio, TEXTO_FASE, UsuarioMe, faseCustodio } from '../../core/cuenta';
 import { Sesion } from '../../core/sesion';
+import { IdPlan, planPendiente } from '../../core/suscripciones';
 import { SincronizacionIdentificacionPanel } from '../../compartido/sincronizacion-identificacion';
 
 /** Cada cuánto se vuelve a consultar mientras ms05 crea la cuenta, y hasta cuándo. */
@@ -68,7 +69,19 @@ export const CONSULTAS_MAXIMAS = 24;
             {{ 'estadoCuenta.estadoBroker' | transloco: { estado: estadoBroker() } }}
           </p>
         }
-        <a class="boton boton--primario" routerLink="/app/inicio">{{
+        @if (planPendiente(); as p) {
+          <div class="aviso aviso--info plan-pendiente" data-prueba="plan-pendiente">
+            <strong>{{ 'estadoCuenta.planPendiente' | transloco }}</strong>
+            <span>{{ 'estadoCuenta.planPendienteTexto' | transloco }}</span>
+            <a
+              class="boton boton--primario"
+              routerLink="/app/premium"
+              [queryParams]="{ plan: p }"
+              >{{ 'estadoCuenta.pagarPremium' | transloco }}</a
+            >
+          </div>
+        }
+        <a class="boton" [class.boton--primario]="!planPendiente()" routerLink="/app/inicio">{{
           'estadoCuenta.irInicio' | transloco
         }}</a>
       } @else {
@@ -77,6 +90,12 @@ export const CONSULTAS_MAXIMAS = 24;
     </section>
   `,
   styles: `
+    .plan-pendiente {
+      display: grid;
+      gap: 8px;
+      justify-items: start;
+      margin: 12px 0;
+    }
     .punto {
       display: inline-block;
       width: 8px;
@@ -99,6 +118,10 @@ export class EstadoCuenta implements OnInit, OnDestroy {
   protected readonly usuario = signal<UsuarioMe | null>(null);
   private consultando = false;
   protected readonly ruta = '/registro/estado';
+  /** Plan Premium elegido en el registro y aún sin pagar (el usuario no es premium). */
+  protected readonly planPendiente = computed<IdPlan | null>(() =>
+    this.sesion.usuario()?.premium ? null : planPendiente(),
+  );
 
   protected readonly fase = signal<FaseCustodio | null>(null);
   protected readonly estadoBroker = signal<string | null>(null);
