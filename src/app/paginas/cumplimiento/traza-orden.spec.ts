@@ -104,7 +104,7 @@ describe('UI-OFC-04 · trazabilidad de una orden (S6-06, AUD-172)', () => {
     const raiz = await crear(
       traza({ datosCompletos: false, estadoActual: 'RARO', condicionesMercado: [] }),
     );
-    expect(raiz.textContent).toContain('aparecen como ***');
+    expect(raiz.textContent).toContain('solo se muestra la cédula');
     expect(raiz.textContent).toContain('RARO');
     expect(raiz.textContent).toContain('No hubo aperturas');
   });

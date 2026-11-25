@@ -68,8 +68,9 @@ const VACIOS: FiltrosAuditoria = {
  * db06, del más reciente al más antiguo, con el hash que los encadena. "Verificar
  * cadena" recorre todo el registro en ms09 y muestra si está íntegro o en qué registro
  * se rompió. Filtros por usuario, orden, activo, tipo, estado y periodo, y enlace a la
- * trazabilidad completa de cada orden (S6-06, AUD-172). El administrador entra con los
- * datos personales enmascarados.
+ * trazabilidad completa de cada orden (S6-06, AUD-172). Desde S7-06 el único dato personal
+ * del usuario es la cédula; el resto de PII llega oculto ("***") desde ms09, para todos los
+ * roles (oficial de cumplimiento y administrador).
  */
 @Component({
   selector: 'aud-busqueda-auditoria',

@@ -106,7 +106,7 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     expect(raiz(f).querySelectorAll('tbody tr').length).toBe(2);
   });
 
-  it('enlaza cada orden a su traza y avisa al administrador que ve datos enmascarados', async () => {
+  it('enlaza cada orden a su traza y avisa que solo se muestra la cédula (S7-06)', async () => {
     configurar();
     const f = TestBed.createComponent(BusquedaAuditoria);
     f.detectChanges();
@@ -114,13 +114,15 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
       eventos: [registro(2), registro(1, { ordenId: undefined, tipo: 'UsuarioRegistrado' })],
       siguiente: null,
       datosCompletos: false,
+      datoPersonalVisible: 'cedula',
     });
     const enlace = raiz(f).querySelector('tbody a') as HTMLAnchorElement;
     expect(enlace.getAttribute('href')).toBe(
       '/cumplimiento/ordenes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     );
     expect(raiz(f).querySelectorAll('tbody a').length).toBe(1);
-    expect(raiz(f).textContent).toContain('aparecen como ***');
+    expect(raiz(f).textContent).toContain('solo se muestra la cédula');
+    expect(raiz(f).textContent).toContain('***');
   });
 
   it('toma usuario y orden de la URL y limpia los filtros', async () => {

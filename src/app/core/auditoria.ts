@@ -4,8 +4,10 @@ import { Observable } from 'rxjs';
 
 /**
  * Registro de auditoría de ms09 (S5-03): cada evento de negocio queda guardado en db06
- * encadenado por hash con el anterior. Solo para OFICIAL_CUMPLIMIENTO; ms09 responde 403
- * a cualquier otro rol.
+ * encadenado por hash con el anterior. Lo consultan OFICIAL_CUMPLIMIENTO y ADMINISTRADOR
+ * (ms09 responde 403 a cualquier otro rol). Desde S7-06 el contrato solo expone la cédula
+ * como dato personal del usuario; el resto de PII y los secretos llegan ya ocultos ("***")
+ * desde el backend, también dentro de `evento`.
  */
 export interface RegistroAuditoria {
   secuencia: number;
@@ -28,8 +30,13 @@ export interface PaginaAuditoria {
   eventos: RegistroAuditoria[];
   /** Valor de `antes` para pedir la página siguiente (más antigua); null si no hay más. */
   siguiente: number | null;
-  /** false para el administrador: los datos personales llegan como "***" (S6-06). */
+  /**
+   * Desde S7-06 es `false` para todos los roles: los datos personales llegan restringidos
+   * (solo la cédula) y el resto como "***". Se conserva por compatibilidad del contrato.
+   */
   datosCompletos?: boolean;
+  /** Único dato personal del usuario que la API expone (S7-06): `"cedula"`. */
+  datoPersonalVisible?: string;
 }
 
 /** Filtros de GET /auditoria/eventos (S6-06, AUD-172). Todos opcionales y combinables. */
@@ -87,7 +94,10 @@ export interface TrazaOrden {
     detalle: Record<string, unknown>;
   }[];
   eventos: RegistroAuditoria[];
+  /** Desde S7-06 es `false`: la traza también viene restringida a la cédula. */
   datosCompletos: boolean;
+  /** Único dato personal del usuario que la API expone (S7-06): `"cedula"`. */
+  datoPersonalVisible?: string;
 }
 
 export type MotivoRuptura =

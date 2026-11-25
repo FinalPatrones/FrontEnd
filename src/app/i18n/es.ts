@@ -1928,7 +1928,7 @@ export const ES = {
     vacio: 'Aún no hay eventos registrados.',
     nota: 'Del más reciente al más antiguo. Abra una orden para consultar su trazabilidad completa.',
     enmascarado:
-      'Ves la auditoría como administrador: los datos personales (nombres, correo, teléfono, documento, dirección) aparecen como ***.',
+      'Por protección de datos personales, de cada usuario solo se muestra la cédula. El resto (nombres, correo, teléfono, dirección y cualquier otro dato sensible) aparece como ***.',
     filtros: {
       usuario: 'Usuario',
       orden: 'Orden',
