@@ -144,6 +144,9 @@ export function mensajeErrorFondos(e: unknown): string {
             @if (r.enLiquidacion > 0) {
               <p data-prueba="en-liquidacion">
                 {{ 'fondos.enLiquidacion' | transloco: { monto: usd(r.enLiquidacion) } }}
+                @if (r.liberaEn) {
+                  {{ 'fondos.liberaEn' | transloco: { fecha: (r.liberaEn | date: 'medium') } }}
+                }
               </p>
             }
           </div>
