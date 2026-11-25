@@ -1098,6 +1098,7 @@ export const ES = {
     movimientosAyuda:
       'Depósitos, retiros, compras y ventas, del más reciente al más antiguo. Seleccione una fila para ver el desglose de la comisión.',
     nMovimientos: '{{ n }} movimientos',
+    unMovimiento: '1 movimiento',
     verDesglose: 'Desglose',
     titulo: 'Fondos',
     subtitulo: 'Saldo, depósitos, retiros y movimientos',

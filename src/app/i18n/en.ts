@@ -1090,6 +1090,7 @@ export const EN: Traduccion = {
     movimientosAyuda:
       'Deposits, withdrawals, purchases and sales, newest first. Select a row to view the commission breakdown.',
     nMovimientos: '{{ n }} transactions',
+    unMovimiento: '1 transaction',
     verDesglose: 'Breakdown',
     titulo: 'Funds',
     subtitulo: 'Balance, deposits, withdrawals and transactions',
