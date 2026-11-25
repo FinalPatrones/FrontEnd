@@ -136,7 +136,6 @@ export function mensajeErrorFondos(e: unknown): string {
         >
           {{ (ocupado() ? 'fondos.abriendoStripe' : 'fondos.pagarStripe') | transloco }}
         </button>
-        <p class="nota texto-suave">{{ 'fondos.notaStripe' | transloco }}</p>
       } @else if (!desafio()) {
         @if (retiroDisponible(); as r) {
           <div class="retirable" data-prueba="retirable">
@@ -201,8 +200,14 @@ export function mensajeErrorFondos(e: unknown): string {
       @if (error()) {
         <div class="aviso aviso--error" role="alert">{{ error() | transloco }}</div>
       }
-      <p class="nota texto-suave">{{ 'fondos.nota' | transloco }}</p>
-      <p class="nota texto-suave">{{ 'fondos.limites' | transloco }}</p>
+      @if (operacionActual() === 'DEPOSITO') {
+        <p class="nota texto-suave" data-prueba="nota-deposito">
+          {{ 'fondos.notaStripe' | transloco }}
+        </p>
+      } @else {
+        <p class="nota texto-suave" data-prueba="nota-retiro">{{ 'fondos.nota' | transloco }}</p>
+        <p class="nota texto-suave">{{ 'fondos.limites' | transloco }}</p>
+      }
     </section>
 
     <section class="tarjeta movimientos" audRevelar>

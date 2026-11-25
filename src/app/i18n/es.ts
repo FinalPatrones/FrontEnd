@@ -1120,8 +1120,8 @@ export const ES = {
     errorGenerico: 'No fue posible completar la operación. Inténtelo nuevamente.',
     errorCarga: 'No se pudo cargar el saldo.',
     limites:
-      'Los depósitos se reflejan de inmediato en su poder de compra; sin embargo, el custodio (Alpaca) los mantiene en retención hasta completar la compensación bancaria de la transferencia ACH, y solo entonces pueden retirarse. En el entorno de pruebas este periodo puede extenderse varios días hábiles. El custodio admite hasta USD 50.000 y una transferencia por día hábil en cada sentido; si rechaza una operación, esta se revierte y se le notifica.',
-    nota: 'Por su seguridad, cada retiro requiere un código de verificación de un solo uso. Los fondos se abonan mediante transferencia ACH a la cuenta bancaria registrada (en el entorno de pruebas de Alpaca, la entidad bancaria es simulada).',
+      'Los depósitos se reflejan de forma inmediata en su poder de compra. No obstante, el custodio (Alpaca) los mantiene en retención hasta la conclusión de la compensación bancaria de la transferencia ACH; únicamente a partir de ese momento pueden ser retirados. En el entorno de pruebas, dicho periodo puede extenderse durante varios días hábiles. El custodio admite operaciones de hasta USD 50.000 y una transferencia por día hábil en cada sentido. En caso de que una operación sea rechazada, esta será revertida y usted recibirá la notificación correspondiente.',
+    nota: 'Por razones de seguridad, toda solicitud de retiro debe autorizarse mediante un código de verificación de un solo uso. Los fondos serán abonados mediante transferencia ACH a la cuenta bancaria registrada a su nombre. En el entorno de pruebas de Alpaca, la entidad bancaria receptora es simulada.',
     movimientos: 'Movimientos',
     sinMovimientos: 'Aún no hay movimientos.',
     fecha: 'Fecha',
@@ -1144,7 +1144,7 @@ export const ES = {
     pagarStripe: 'Pagar con tarjeta (Stripe)',
     abriendoStripe: 'Abriendo Stripe…',
     notaStripe:
-      'Le llevaremos a Stripe para pagar con tarjeta; el saldo se acredita cuando Stripe confirma el pago. Modo de prueba: tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.',
+      'Será redirigido a la plataforma segura de Stripe para efectuar el pago con tarjeta. El saldo se acreditará en su cuenta una vez que Stripe confirme la operación. Entorno de pruebas: utilice la tarjeta 4242 4242 4242 4242, con cualquier fecha de vencimiento futura y cualquier código CVC.',
     retirable: 'Disponible para retirar: {{ monto }}',
     enLiquidacion:
       '{{ monto }} permanecen en retención por el custodio mientras se compensan sus depósitos recientes. Puede utilizarlos para invertir, pero aún no retirarlos.',

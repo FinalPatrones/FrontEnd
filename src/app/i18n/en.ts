@@ -1112,8 +1112,8 @@ export const EN: Traduccion = {
     errorGenerico: 'The operation could not be completed. Try again.',
     errorCarga: 'The balance could not be loaded.',
     limites:
-      'Deposits are reflected in your buying power immediately; however, the custodian (Alpaca) holds them until the ACH transfer completes bank clearing, and only then can they be withdrawn. In the test environment this period may extend over several business days. The custodian accepts up to USD 50,000 and one transfer per business day in each direction; if it rejects an operation, it is reversed and you are notified.',
-    nota: 'For your security, every withdrawal requires a one-time verification code. Funds are credited by ACH transfer to your registered bank account (in the Alpaca test environment, the bank is simulated).',
+      'Deposits are reflected in your buying power immediately. However, the custodian (Alpaca) holds them until bank clearing of the ACH transfer is complete; only from that moment may they be withdrawn. In the test environment, this period may extend over several business days. The custodian accepts operations of up to USD 50,000 and one transfer per business day in each direction. Should an operation be rejected, it will be reversed and you will receive the corresponding notification.',
+    nota: 'For security reasons, every withdrawal request must be authorized with a one-time verification code. Funds will be credited by ACH transfer to the bank account registered in your name. In the Alpaca test environment, the receiving bank is simulated.',
     movimientos: 'Transactions',
     sinMovimientos: 'No transactions yet.',
     fecha: 'Date',
@@ -1136,7 +1136,7 @@ export const EN: Traduccion = {
     pagarStripe: 'Pay by card (Stripe)',
     abriendoStripe: 'Opening Stripe…',
     notaStripe:
-      'We will take you to Stripe to pay by card; your balance is credited once Stripe confirms the payment. Test mode: card 4242 4242 4242 4242, any future date and any CVC.',
+      'You will be redirected to the secure Stripe platform to complete your card payment. The balance will be credited to your account once Stripe confirms the transaction. Test environment: use card 4242 4242 4242 4242, any future expiration date and any CVC code.',
     retirable: 'Available to withdraw: {{ monto }}',
     enLiquidacion:
       '{{ monto }} remain on hold by the custodian while your recent deposits clear. You can invest them, but not withdraw them yet.',
