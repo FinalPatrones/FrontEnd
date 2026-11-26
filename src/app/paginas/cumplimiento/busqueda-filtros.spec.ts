@@ -125,6 +125,32 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     expect(raiz(f).textContent).toContain('***');
   });
 
+  it('filtra por cédula en el cliente sobre los eventos cargados (S7-06)', async () => {
+    configurar();
+    const f = TestBed.createComponent(BusquedaAuditoria);
+    f.detectChanges();
+    await responder(f, {
+      eventos: [
+        registro(3, { cedula: { numeroDocumento: '1012345678', tipoDocumento: 'CC' } }),
+        registro(2, { cedula: { numeroDocumento: '2029384756', tipoDocumento: 'CC' } }),
+        registro(1), // sin cédula
+      ],
+      siguiente: null,
+      datosCompletos: false,
+      datoPersonalVisible: 'cedula',
+    });
+    // Sin filtro: se ven las 3 filas de datos.
+    expect(raiz(f).querySelectorAll('tbody tr').length).toBe(3);
+    // Al escribir una cédula, el filtro es client-side (no dispara otra petición).
+    escribir(f, 'input[name=cedula]', '1012');
+    expect(raiz(f).querySelectorAll('tbody tr').length).toBe(1);
+    expect(raiz(f).querySelector('tbody tr')!.textContent).toContain('1012345678');
+    // Una cédula que no está: estado vacío con el número buscado.
+    escribir(f, 'input[name=cedula]', '9999');
+    expect(raiz(f).querySelector('tbody tr')).toBeNull();
+    expect(raiz(f).textContent).toContain('9999');
+  });
+
   it('toma usuario y orden de la URL y limpia los filtros', async () => {
     configurar({ usuario: 'u-9', orden: 'o-9' });
     const f = TestBed.createComponent(BusquedaAuditoria);
