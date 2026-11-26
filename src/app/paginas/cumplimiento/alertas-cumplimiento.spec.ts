@@ -12,6 +12,7 @@ function anomalia(extra: Partial<Anomalia> = {}): Anomalia {
   return {
     id: 'an-1',
     usuarioId: USUARIO,
+    numeroDocumento: '1012345678',
     regla: 'RAFAGA_ORDENES',
     nombreRegla: 'Ráfaga de órdenes',
     detectadaEn: '2026-11-14T01:00:00Z',
@@ -87,7 +88,7 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
     return f;
   }
 
-  it('lista las anomalías con su explicación y la restricción automática', async () => {
+  it('lista las anomalías con su explicación, la cédula y la restricción automática', async () => {
     const f = await crear();
     const t = raiz(f).textContent!;
     expect(t).toContain('Ráfaga de órdenes');
@@ -95,18 +96,24 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
     expect(t).toContain('restringieron sus operaciones por 4 h');
     expect(t).toContain('1 sin revisar');
     expect(t).toContain('Nueva');
+    // S7-06: se muestra la cédula del usuario.
+    expect(t).toContain('1012345678');
   });
 
-  it('filtra y pagina', async () => {
+  it('filtra (incluida la cédula) y pagina', async () => {
     const f = await crear(pagina([anomalia()], { paginas: 3, total: 50 }));
     elegirPorNombre(f, 'estado', 'CONFIRMADA');
     const usuario = raiz(f).querySelector('input[name=usuario]') as HTMLInputElement;
     usuario.value = USUARIO;
     usuario.dispatchEvent(new Event('input'));
+    const cedula = raiz(f).querySelector('input[name=cedula]') as HTMLInputElement;
+    cedula.value = '1012345678';
+    cedula.dispatchEvent(new Event('input'));
     (raiz(f).querySelector('form.filtros') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await listar(f, pagina([anomalia()], { paginas: 3, total: 50 }), (p) => {
       expect(p.get('estado')).toBe('CONFIRMADA');
       expect(p.get('usuario')).toBe(USUARIO);
+      expect(p.get('cedula')).toBe('1012345678');
       expect(p.has('regla')).toBe(false);
     });
     expect(raiz(f).textContent).toContain('Página 1 de 3');

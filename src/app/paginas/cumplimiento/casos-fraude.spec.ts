@@ -143,12 +143,16 @@ describe('casos de fraude (S7-08, AUD-312)', () => {
       const usuario = raiz(f).querySelector('input[name=usuario]') as HTMLInputElement;
       usuario.value = USUARIO;
       usuario.dispatchEvent(new Event('input'));
+      const cedula = raiz(f).querySelector('input[name=cedula]') as HTMLInputElement;
+      cedula.value = '1012345678';
+      cedula.dispatchEvent(new Event('input'));
       const casilla = raiz(f).querySelector('input[name=fraudulentos]') as HTMLInputElement;
       casilla.click();
       (raiz(f).querySelector('form.filtros') as HTMLFormElement).dispatchEvent(new Event('submit'));
       const p = backend.expectOne((r) => r.url === '/api/cumplimiento/casos-fraude');
       expect(p.request.params.get('estado')).toBe('CONFIRMADO');
       expect(p.request.params.get('usuario')).toBe(USUARIO);
+      expect(p.request.params.get('cedula')).toBe('1012345678');
       expect(p.request.params.get('fraudulentos')).toBe('true');
       p.flush(pagina([], { paginas: 2 }));
       await f.whenStable();

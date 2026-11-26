@@ -67,6 +67,8 @@ export interface PaginaCasos {
 export interface FiltrosCasos {
   estado?: EstadoCaso | '';
   usuario?: string;
+  /** Cédula del usuario (único dato personal visible, S7-06). */
+  cedula?: string;
   fraudulentos?: boolean;
 }
 
@@ -89,6 +91,8 @@ export class CasosFraudeApi {
     if (filtros.estado) params = params.set('estado', filtros.estado);
     const usuario = filtros.usuario?.trim();
     if (usuario) params = params.set('usuario', usuario);
+    const cedula = filtros.cedula?.trim();
+    if (cedula) params = params.set('cedula', cedula);
     if (filtros.fraudulentos) params = params.set('fraudulentos', 'true');
     return this.http.get<PaginaCasos>(this.base, { params });
   }

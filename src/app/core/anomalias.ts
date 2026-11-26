@@ -21,6 +21,8 @@ export const ESTADOS_REVISION: readonly EstadoAnomalia[] = [
 export interface Anomalia {
   id: string;
   usuarioId: string;
+  /** Cédula del usuario (único dato personal visible, S7-06); null si no se resolvió. */
+  numeroDocumento: string | null;
   regla: string;
   nombreRegla: string;
   detectadaEn: string;
@@ -51,6 +53,8 @@ export interface PaginaAnomalias {
 export interface FiltrosAnomalias {
   estado?: EstadoAnomalia | '';
   usuario?: string;
+  /** Cédula del usuario; ms09 la traduce a los usuarios que la tienen (S7-06). */
+  cedula?: string;
   regla?: string;
 }
 

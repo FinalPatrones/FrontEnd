@@ -82,6 +82,16 @@ function tipoDeError(e: unknown): ErrorCarga {
         />
       </label>
       <label>
+        <span>{{ 'casosFraude.filtros.cedula' | transloco }}</span>
+        <input
+          type="text"
+          name="cedula"
+          inputmode="numeric"
+          [(ngModel)]="filtros.cedula"
+          [attr.placeholder]="'casosFraude.filtros.cedulaPlaceholder' | transloco"
+        />
+      </label>
+      <label>
         <span>{{ 'casosFraude.filtros.usuario' | transloco }}</span>
         <input type="text" name="usuario" [(ngModel)]="filtros.usuario" placeholder="UUID" />
       </label>
@@ -249,7 +259,7 @@ export class CasosFraudePagina {
   protected readonly pagina = signal(1);
   protected readonly paginas = signal(0);
 
-  protected filtros: FiltrosCasos = { estado: '', usuario: '', fraudulentos: false };
+  protected filtros: FiltrosCasos = { estado: '', usuario: '', cedula: '', fraudulentos: false };
   private aplicados: FiltrosCasos = {};
 
   constructor() {
