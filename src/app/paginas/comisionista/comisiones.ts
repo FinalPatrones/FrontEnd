@@ -1,10 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { Dinero } from '../../compartido/dinero';
 import { Fecha } from '../../compartido/formato';
 import { Revelar } from '../../compartido/efectos';
 import { FORMULARIO } from '../../compartido/formulario';
+import { Idioma } from '../../core/idioma';
 import { AsesoriaApi, ComisionesComisionista, errorAsesoria } from '../../core/asesoria';
 
 /** Campo CSV con comillas si hace falta (RFC 4180). */
@@ -91,7 +94,29 @@ export function inicioDeMes(hoy = new Date()): string {
       >
         {{ 'comisionesAsesor.csv' | transloco }}
       </button>
+      <button
+        class="boton pdf"
+        type="button"
+        data-prueba="descargar-pdf"
+        [disabled]="generandoPdf() || !datos()?.ordenes?.length"
+        [attr.aria-busy]="generandoPdf()"
+        (click)="descargarPdf()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 2H6v20h12V6zM14 2v5h5M12 10v8m-3-3 3 3 3-3" />
+        </svg>
+        {{
+          (generandoPdf() ? 'comisionesAsesor.descargando' : 'comisionesAsesor.descargarPdf')
+            | transloco
+        }}
+      </button>
     </form>
+
+    @if (avisoPdf(); as aviso) {
+      <div class="aviso" [class.aviso--error]="aviso.error" role="status" aria-live="polite">
+        {{ aviso.clave | transloco }}
+      </div>
+    }
 
     @if (error(); as e) {
       <div class="aviso aviso--error" role="alert">{{ e }}</div>
@@ -272,16 +297,29 @@ export function inicioDeMes(hoy = new Date()): string {
     .tabla-contenedor {
       overflow-x: auto;
     }
+    .pdf svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   `,
 })
 export class ComisionesComisionistaPagina {
   private readonly api = inject(AsesoriaApi);
   private readonly transloco = inject(TranslocoService);
+  private readonly idioma = inject(Idioma);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly desde = signal(inicioDeMes());
   protected readonly hasta = signal('');
   protected readonly datos = signal<ComisionesComisionista | null>(null);
   protected readonly error = signal<string | null>(null);
+  protected readonly generandoPdf = signal(false);
+  protected readonly avisoPdf = signal<{ clave: string; error: boolean } | null>(null);
 
   constructor() {
     this.cargar();
@@ -313,5 +351,59 @@ export class ComisionesComisionistaPagina {
     a.download = `comisiones-${d.desde ?? 'inicio'}-${d.hasta ?? 'hoy'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Reporte del comisionista en PDF (HU-56, UI-COM-06), con el mismo enfoque del informe
+   * del inversionista: reutiliza el dato ya cargado si corresponde al periodo actual y
+   * carga jsPDF bajo demanda.
+   */
+  protected async descargarPdf(): Promise<void> {
+    if (this.generandoPdf()) {
+      return;
+    }
+    this.generandoPdf.set(true);
+    this.avisoPdf.set(null);
+    const desde = this.desde();
+    const hasta = this.hasta();
+    const locale = this.idioma.locale();
+    const lengua = this.transloco.getActiveLang();
+    try {
+      const actual = this.datos();
+      // Reutilizar la instantánea solo si pertenece a los filtros seleccionados.
+      const datos =
+        actual && actual.desde === (desde || null) && actual.hasta === (hasta || null)
+          ? actual
+          : await firstValueFrom(
+              this.api.comisiones({ desde, hasta }).pipe(takeUntilDestroyed(this.destroyRef)),
+            );
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      const { generarComisionesPdf, tieneDatosComisiones } = await import('./comisiones-pdf');
+      if (!tieneDatosComisiones(datos)) {
+        this.avisoPdf.set({ clave: 'comisionesAsesor.pdfVacio', error: false });
+        return;
+      }
+      const archivo = await generarComisionesPdf(datos, locale, (clave) =>
+        this.transloco.translate(clave, {}, lengua),
+      );
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      const url = URL.createObjectURL(archivo.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = archivo.nombre;
+      a.click();
+      URL.revokeObjectURL(url);
+      this.avisoPdf.set({ clave: 'comisionesAsesor.pdfListo', error: false });
+    } catch {
+      if (!this.destroyRef.destroyed) {
+        this.avisoPdf.set({ clave: 'comisionesAsesor.pdfError', error: true });
+      }
+    } finally {
+      this.generandoPdf.set(false);
+    }
   }
 }
