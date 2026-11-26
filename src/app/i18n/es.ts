@@ -581,7 +581,8 @@ export const ES = {
     },
     error: {
       titulo: 'No fue posible completar la operación',
-      mensaje: 'El servicio no está disponible en este momento. Inténtelo nuevamente en unos minutos.',
+      mensaje:
+        'El servicio no está disponible en este momento. Inténtelo nuevamente en unos minutos.',
     },
     restringida: {
       titulo: 'Su cuenta tiene operaciones restringidas',
