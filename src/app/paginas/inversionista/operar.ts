@@ -31,6 +31,7 @@ import {
 } from '../../core/trading';
 import { ConfirmarOrden } from './confirmar-orden';
 import { TiempoReal } from '../../core/tiempo-real';
+import { Tooltip } from '../../compartido/tooltip';
 
 type Sentido = 'compra' | 'venta';
 type TipoOrden = 'market' | 'limit' | 'stopLoss' | 'takeProfit';
@@ -65,6 +66,7 @@ const ACTIVOS: ActivoOperable[] = [
     Revelar,
     RouterLink,
     SelectorAccion,
+    Tooltip,
   ],
   template: `
     <div class="encabezado" audRevelar>
@@ -132,8 +134,13 @@ const ACTIVOS: ActivoOperable[] = [
         <div class="campo">
           <span class="etiqueta">{{ 'operar.tipoOrden' | transloco }}</span>
           <div class="tipos" role="group" [attr.aria-label]="'operar.tipoOrdenAria' | transloco">
-            @for (t of tiposOrden; track t.valor) {
-              <span class="tipo-con-ayuda">
+            @for (t of tiposOrdenDisponibles(); track t.valor) {
+              <aud-tooltip
+                class="tipo-con-ayuda"
+                [id]="'ayuda-' + t.valor"
+                [titulo]="t.etiqueta"
+                [texto]="'operar.ayudaTipo.' + t.valor | transloco"
+              >
                 <button
                   class="tipo"
                   type="button"
@@ -146,11 +153,7 @@ const ACTIVOS: ActivoOperable[] = [
                   {{ t.etiqueta }}
                   <span class="icono-ayuda" aria-hidden="true">?</span>
                 </button>
-                <span class="tooltip" role="tooltip" [id]="'ayuda-' + t.valor">
-                  <strong>{{ t.etiqueta }}</strong>
-                  {{ 'operar.ayudaTipo.' + t.valor | transloco }}
-                </span>
-              </span>
+              </aud-tooltip>
             }
           </div>
           <p class="explicacion-tipo texto-suave">
@@ -571,39 +574,6 @@ const ACTIVOS: ActivoOperable[] = [
       font-weight: 700;
       opacity: 0.7;
     }
-    .tooltip {
-      position: absolute;
-      bottom: calc(100% + 8px);
-      left: 50%;
-      z-index: 20;
-      width: 260px;
-      padding: 10px 12px;
-      border: 1px solid var(--border-active);
-      border-radius: 10px;
-      background: var(--emergente-fondo, #0f221c);
-      box-shadow: 0 14px 30px rgb(0 0 0 / 40%);
-      color: var(--texto);
-      font-size: 0.8rem;
-      line-height: 1.4;
-      text-align: left;
-      opacity: 0;
-      visibility: hidden;
-      transform: translate(-50%, 4px);
-      transition:
-        opacity 140ms ease,
-        transform 140ms ease;
-      pointer-events: none;
-    }
-    .tooltip strong {
-      display: block;
-      margin-bottom: 2px;
-    }
-    .tipo-con-ayuda:hover .tooltip,
-    .tipo-con-ayuda:focus-within .tooltip {
-      opacity: 1;
-      visibility: visible;
-      transform: translate(-50%, 0);
-    }
     .explicacion-tipo {
       margin: 6px 0 0;
       font-size: 0.8rem;
@@ -723,6 +693,9 @@ export class Operar {
   protected readonly activo = linkedSignal(() => (this.ticker() || 'AAPL').toUpperCase());
   protected readonly sentido = linkedSignal<Sentido>(() =>
     this.lado() === 'venta' ? 'venta' : 'compra',
+  );
+  protected readonly tiposOrdenDisponibles = computed(() =>
+    this.tiposOrden.filter((tipo) => this.sentido() === 'venta' || !tipo.soloVenta),
   );
   protected readonly tipoOrden = linkedSignal<TipoOrden>(() => {
     switch (this.tipoInicial()) {
