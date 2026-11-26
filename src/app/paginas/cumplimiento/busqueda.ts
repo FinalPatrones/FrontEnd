@@ -136,51 +136,41 @@ const VACIOS: FiltrosAuditoria = {
     <form class="tarjeta filtros" (ngSubmit)="aplicar()" audRevelar>
       <label>
         <span>{{ 'auditoria.filtros.usuario' | transloco }}</span>
-        <span class="control">
-          <input type="text" name="usuario" [(ngModel)]="filtros.usuario" placeholder="UUID" />
-        </span>
+        <input type="text" name="usuario" [(ngModel)]="filtros.usuario" placeholder="UUID" />
       </label>
       <label>
         <span>{{ 'auditoria.filtros.cedula' | transloco }}</span>
-        <span class="control">
-          <input
-            type="text"
-            name="cedula"
-            inputmode="numeric"
-            [ngModel]="cedula()"
-            (ngModelChange)="cedula.set($event)"
-            [attr.placeholder]="'auditoria.filtros.cedulaPlaceholder' | transloco"
-          />
-        </span>
+        <input
+          type="text"
+          name="cedula"
+          inputmode="numeric"
+          [ngModel]="cedula()"
+          (ngModelChange)="cedula.set($event)"
+          [attr.placeholder]="'auditoria.filtros.cedulaPlaceholder' | transloco"
+        />
       </label>
       <label>
         <span>{{ 'auditoria.filtros.orden' | transloco }}</span>
-        <span class="control">
-          <input type="text" name="orden" [(ngModel)]="filtros.orden" placeholder="UUID" />
-        </span>
+        <input type="text" name="orden" [(ngModel)]="filtros.orden" placeholder="UUID" />
       </label>
       <label>
         <span>{{ 'auditoria.filtros.ticker' | transloco }}</span>
-        <span class="control">
-          <input
-            type="text"
-            name="ticker"
-            maxlength="15"
-            [(ngModel)]="filtros.ticker"
-            placeholder="AAPL"
-          />
-        </span>
+        <input
+          type="text"
+          name="ticker"
+          maxlength="15"
+          [(ngModel)]="filtros.ticker"
+          placeholder="AAPL"
+        />
       </label>
       <label>
         <span>{{ 'auditoria.filtros.tipo' | transloco }}</span>
-        <span class="control">
-          <input type="text" name="tipo" list="tipos-evento" [(ngModel)]="filtros.tipo" />
-        </span>
-        <datalist id="tipos-evento">
-          @for (t of tipos; track t) {
-            <option [value]="t"></option>
-          }
-        </datalist>
+        <aud-selector
+          name="tipo"
+          [opciones]="tipos | opciones: null : 'auditoria.filtros.todos'"
+          [valor]="filtros.tipo ?? ''"
+          (valorChange)="filtros.tipo = $event ?? ''"
+        />
       </label>
       <label>
         <span>{{ 'auditoria.filtros.estado' | transloco }}</span>
@@ -445,43 +435,6 @@ const VACIOS: FiltrosAuditoria = {
       flex-direction: column;
       gap: 4px;
       font-size: 0.85rem;
-    }
-    /* Mismos tokens que aud-selector (formulario/estilos.ts) para que los campos de
-       texto luzcan igual que "Estado de la orden": fondo oscuro del tema, borde y foco. */
-    .filtros .control {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      min-height: 40px;
-      padding: 0 12px;
-      border: 1px solid var(--border-default);
-      border-radius: 10px;
-      background: var(--control-fondo, rgb(8 21 18 / 55%));
-      color: var(--texto);
-      transition:
-        border-color 160ms ease,
-        box-shadow 160ms ease;
-    }
-    .filtros .control:hover {
-      border-color: var(--border-active);
-    }
-    .filtros .control:focus-within {
-      outline: none;
-      border-color: var(--border-active);
-      box-shadow: 0 0 0 3px var(--glow-green);
-    }
-    .filtros .control input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      padding: 8px 0;
-    }
-    .filtros .control input::placeholder {
-      color: rgb(169 201 190 / 65%);
     }
     .acciones-filtro {
       display: flex;

@@ -79,7 +79,7 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     await responder(f, { eventos: [registro(9)], siguiente: null, datosCompletos: true });
     await f.whenStable();
     escribir(f, 'input[name=ticker]', 'aapl');
-    escribir(f, 'input[name=tipo]', 'OrdenEjecutada');
+    elegirPorNombre(f, 'tipo', 'OrdenEjecutada');
     elegirPorNombre(f, 'estado', 'EJECUTADA');
     // CMP-26: "Desde" es el primer selector de fecha.
     f.debugElement
