@@ -1,6 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -139,6 +139,21 @@ const VACIOS: FiltrosAuditoria = {
         <input type="text" name="usuario" [(ngModel)]="filtros.usuario" placeholder="UUID" />
       </label>
       <label>
+        <span>{{ 'auditoria.filtros.cedula' | transloco }}</span>
+        <input
+          type="text"
+          name="cedula"
+          inputmode="numeric"
+          [ngModel]="cedula()"
+          (ngModelChange)="cedula.set($event)"
+          [attr.placeholder]="'auditoria.filtros.cedulaPlaceholder' | transloco"
+          [attr.aria-describedby]="'aud-cedula-ayuda'"
+        />
+        <small id="aud-cedula-ayuda" class="texto-suave ayuda-cedula">{{
+          'auditoria.filtros.cedulaAyuda' | transloco
+        }}</small>
+      </label>
+      <label>
         <span>{{ 'auditoria.filtros.orden' | transloco }}</span>
         <input type="text" name="orden" [(ngModel)]="filtros.orden" placeholder="UUID" />
       </label>
@@ -213,6 +228,10 @@ const VACIOS: FiltrosAuditoria = {
       <section class="tarjeta vacio" audRevelar>
         <p>{{ 'auditoria.vacio' | transloco }}</p>
       </section>
+    } @else if (registrosFiltrados().length === 0) {
+      <section class="tarjeta vacio" audRevelar>
+        <p>{{ 'auditoria.sinCoincidenciasCedula' | transloco: { cedula: cedula() } }}</p>
+      </section>
     } @else {
       <p class="texto-suave nota">{{ 'auditoria.nota' | transloco }}</p>
       <div class="tabla-contenedor tarjeta">
@@ -223,6 +242,7 @@ const VACIOS: FiltrosAuditoria = {
               <th>{{ 'auditoria.columnas.fecha' | transloco }}</th>
               <th>{{ 'auditoria.columnas.tipo' | transloco }}</th>
               <th>{{ 'auditoria.columnas.productor' | transloco }}</th>
+              <th>{{ 'auditoria.columnas.cedula' | transloco }}</th>
               <th>{{ 'auditoria.columnas.usuario' | transloco }}</th>
               <th>{{ 'auditoria.columnas.orden' | transloco }}</th>
               <th>{{ 'auditoria.columnas.hash' | transloco }}</th>
@@ -232,7 +252,7 @@ const VACIOS: FiltrosAuditoria = {
             </tr>
           </thead>
           <tbody>
-            @for (r of registros(); track r.secuencia) {
+            @for (r of registrosFiltrados(); track r.secuencia) {
               <tr [class.rota]="esRuptura(r)">
                 <td class="numero">{{ r.secuencia }}</td>
                 <td>
@@ -242,6 +262,16 @@ const VACIOS: FiltrosAuditoria = {
                   <span class="pastilla">{{ r.tipo }}</span>
                 </td>
                 <td>{{ r.productor ?? '—' }}</td>
+                <td>
+                  @if (r.cedula?.numeroDocumento) {
+                    <span class="cedula">{{ r.cedula?.numeroDocumento }}</span>
+                    @if (r.cedula?.tipoDocumento) {
+                      <span class="texto-suave tipo-doc">{{ r.cedula?.tipoDocumento }}</span>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
                 <td class="hash" [attr.title]="r.usuarioId ?? null">{{ corto(r.usuarioId) }}</td>
                 <td class="hash" [attr.title]="r.ordenId ?? null">
                   @if (r.ordenId) {
@@ -269,8 +299,17 @@ const VACIOS: FiltrosAuditoria = {
               </tr>
               @if (abierto() === r.secuencia) {
                 <tr class="detalle">
-                  <td colspan="8">
+                  <td colspan="9">
                     <dl>
+                      @if (r.cedula?.numeroDocumento) {
+                        <dt>{{ 'auditoria.detalle.cedula' | transloco }}</dt>
+                        <dd>
+                          {{ r.cedula?.numeroDocumento }}
+                          @if (r.cedula?.tipoDocumento) {
+                            <span class="texto-suave"> ({{ r.cedula?.tipoDocumento }})</span>
+                          }
+                        </dd>
+                      }
                       <dt>{{ 'auditoria.detalle.eventId' | transloco }}</dt>
                       <dd class="hash">{{ r.eventId }}</dd>
                       <dt>{{ 'auditoria.detalle.registradoEn' | transloco }}</dt>
@@ -342,6 +381,17 @@ const VACIOS: FiltrosAuditoria = {
     }
     tr.rota .numero {
       color: var(--negativo);
+    }
+    .cedula {
+      font-variant-numeric: tabular-nums;
+    }
+    .tipo-doc {
+      margin-left: 6px;
+      font-size: 0.75rem;
+    }
+    .ayuda-cedula {
+      font-size: 0.72rem;
+      line-height: 1.2;
     }
     .detalle dl {
       display: grid;
@@ -420,6 +470,18 @@ export class BusquedaAuditoria {
   protected readonly datosCompletos = signal<boolean | null>(null);
   protected readonly camposInvalidos = signal<string[]>([]);
 
+  /**
+   * Filtro por cédula del lado del cliente sobre los registros ya cargados. ms09 no filtra
+   * por cédula (no hay índice cédula→usuarioId; la cédula se resuelve a ms01 por usuarioId),
+   * así que aquí solo se refina lo que ya se ve. Coincide por subcadena del número.
+   */
+  protected readonly cedula = signal('');
+  protected readonly registrosFiltrados = computed(() => {
+    const filtro = this.cedula().trim();
+    if (!filtro) return this.registros();
+    return this.registros().filter((r) => r.cedula?.numeroDocumento?.includes(filtro));
+  });
+
   protected readonly tipos = TIPOS_FRECUENTES;
   protected readonly estados = ESTADOS_ORDEN;
   protected filtros: FiltrosAuditoria = { ...VACIOS };
@@ -446,6 +508,7 @@ export class BusquedaAuditoria {
 
   protected limpiar(): void {
     this.filtros = { ...VACIOS };
+    this.cedula.set('');
     this.aplicar();
   }
 

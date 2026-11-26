@@ -16,6 +16,26 @@ const fichaCliente = () =>
   import('./paginas/comisionista/ficha-cliente').then((m) => m.FichaCliente);
 const fondo = () => import('./paginas/administrador/fondo').then((m) => m.FondoAccionesUd);
 
+/** Casos de fraude (S7-08, AUD-312): cumplimiento y administrador gestionan, la junta consulta. */
+function casosFraude(zona: string): Route[] {
+  return [
+    {
+      path: 'casos-fraude',
+      title: 'titulos.casosFraude',
+      data: { zona },
+      loadComponent: () =>
+        import('./paginas/cumplimiento/casos-fraude').then((m) => m.CasosFraudePagina),
+    },
+    {
+      path: 'casos-fraude/:id',
+      title: 'titulos.casoFraude',
+      data: { zona },
+      loadComponent: () =>
+        import('./paginas/cumplimiento/caso-fraude').then((m) => m.CasoFraudePagina),
+    },
+  ];
+}
+
 /** "Mi cuenta" de los roles internos: datos, contraseña y sesión (UI-INV-25 con datos). */
 const miCuenta: Route = {
   path: 'perfil',
@@ -382,6 +402,7 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/administrador/reglas-anomalia').then((m) => m.ReglasAnomalia),
     },
+    ...casosFraude('admin'),
     miCuenta,
   ]),
 
@@ -393,6 +414,7 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/cumplimiento/alertas-cumplimiento').then((m) => m.AlertasCumplimiento),
     },
+    ...casosFraude('cumplimiento'),
     {
       path: 'busqueda',
       title: 'titulos.busqueda',
@@ -431,6 +453,7 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/junta/exportaciones').then((m) => m.ExportacionesJunta),
     },
+    ...casosFraude('junta'),
     miCuenta,
   ]),
 

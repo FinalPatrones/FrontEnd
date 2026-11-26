@@ -88,6 +88,21 @@ describe('UI-OFC-02 · registro de auditoría (S5-03)', () => {
     expect(t).toContain('0'.repeat(64));
   });
 
+  it('muestra la cédula del usuario cuando ms09 la resolvió (S7-06)', async () => {
+    const fixture = await crear([
+      registro(2, { cedula: { numeroDocumento: '1012345678', tipoDocumento: 'CC' } }),
+      registro(1),
+    ]);
+    const filas = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+    // La primera fila trae la cédula; la segunda, sin cédula, muestra una raya.
+    expect(filas[0].textContent).toContain('1012345678');
+    expect(filas[0].textContent).toContain('CC');
+    // El detalle también la muestra.
+    boton(fixture, 'Ver').click();
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('1012345678');
+  });
+
   it('verifica la cadena íntegra', async () => {
     const fixture = await crear([registro(1)]);
     boton(fixture, 'Verificar cadena').click();

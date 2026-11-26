@@ -84,6 +84,14 @@ describe('UI-OFC-04 · trazabilidad de una orden (S6-06, AUD-172)', () => {
     return f.nativeElement as HTMLElement;
   }
 
+  it('muestra la cédula del usuario de la orden cuando ms09 la resolvió (S7-06)', async () => {
+    const t = traza();
+    t.orden.cedula = { numeroDocumento: '1012345678', tipoDocumento: 'CC' };
+    const raiz = await crear(t);
+    expect(raiz.textContent).toContain('1012345678');
+    expect(raiz.textContent).toContain('CC');
+  });
+
   it('muestra la orden, sus hitos, las etapas y las condiciones de mercado', async () => {
     const raiz = await crear(traza());
     const t = raiz.textContent!;

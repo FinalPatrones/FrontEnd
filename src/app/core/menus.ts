@@ -58,6 +58,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'menus.alarmas', ruta: '/admin/alarmas' },
       { texto: 'menus.integraciones', ruta: '/admin/integraciones' },
       { texto: 'menus.reglasAnomalia', ruta: '/admin/reglas-anomalia' },
+      { texto: 'menus.casosFraude', ruta: '/admin/casos-fraude' },
       { texto: 'menus.miCuenta', ruta: '/admin/perfil' },
     ],
     movil: ['/admin/inicio', '/admin/usuarios', '/admin/mercados', '/admin/alarmas'],
@@ -65,18 +66,20 @@ export const MENUS: Record<Rol, MenuRol> = {
   oficial: {
     opciones: [
       { texto: 'menus.alertas', ruta: '/cumplimiento/alertas' },
+      { texto: 'menus.casosFraude', ruta: '/cumplimiento/casos-fraude' },
       { texto: 'menus.busqueda', ruta: '/cumplimiento/busqueda' },
       { texto: 'menus.reportes', ruta: '/cumplimiento/reportes' },
       { texto: 'menus.notificaciones', ruta: '/cumplimiento/notificaciones' },
       { texto: 'menus.miCuenta', ruta: '/cumplimiento/perfil' },
     ],
-    movil: ['/cumplimiento/alertas', '/cumplimiento/busqueda', '/cumplimiento/reportes'],
+    movil: ['/cumplimiento/alertas', '/cumplimiento/casos-fraude', '/cumplimiento/busqueda'],
   },
   junta: {
     opciones: [
       { texto: 'menus.dashboard', ruta: '/junta/dashboard' },
       { texto: 'menus.fondo', ruta: '/junta/fondo' },
       { texto: 'menus.reportes', ruta: '/junta/reportes' },
+      { texto: 'menus.casosFraude', ruta: '/junta/casos-fraude' },
       { texto: 'menus.miCuenta', ruta: '/junta/perfil' },
     ],
     movil: ['/junta/dashboard', '/junta/fondo', '/junta/reportes'],
