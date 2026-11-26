@@ -157,7 +157,7 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
         sincronizacionBroker: { versionDatos: 2, estado: 'SINCRONIZADO' },
       });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('Tus datos están sincronizados');
+      expect(texto(fixture)).toContain('Sus datos están sincronizados');
       vi.advanceTimersByTime(INTERVALO_CONSULTA_MS * 3);
       backend.expectNone('/api/usuarios/me');
       fixture.destroy();
