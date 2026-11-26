@@ -31,6 +31,7 @@ import {
 } from '../../core/trading';
 import { ConfirmarOrden } from './confirmar-orden';
 import { TiempoReal } from '../../core/tiempo-real';
+import { AsesoriaApi, errorAsesoria } from '../../core/asesoria';
 import { Tooltip } from '../../compartido/tooltip';
 
 type Sentido = 'compra' | 'venta';
@@ -267,6 +268,41 @@ const ACTIVOS: ActivoOperable[] = [
           {{ 'operar.revisar' | transloco }}
         </button>
 
+        @if (conComisionista()) {
+          <div class="revision-comisionista">
+            @if (revisionAbierta()) {
+              <label for="nota-revision">{{
+                'operar.revisionComisionista.nota' | transloco
+              }}</label>
+              <textarea
+                id="nota-revision"
+                name="notaRevision"
+                rows="2"
+                maxlength="500"
+                [(ngModel)]="notaRevision"
+              ></textarea>
+              <div class="acciones-revision">
+                <button class="boton" type="button" (click)="revisionAbierta.set(false)">
+                  {{ 'operar.revisionComisionista.volver' | transloco }}
+                </button>
+                <button
+                  class="boton boton--primario"
+                  type="button"
+                  [disabled]="enviandoRevision()"
+                  (click)="enviarARevision()"
+                >
+                  {{ 'operar.revisionComisionista.enviar' | transloco }}
+                </button>
+              </div>
+            } @else {
+              <button class="boton boton--ancho" type="button" (click)="revisionAbierta.set(true)">
+                {{ 'operar.revisionComisionista.abrir' | transloco }}
+              </button>
+            }
+            <p class="texto-suave">{{ 'operar.revisionComisionista.ayuda' | transloco }}</p>
+          </div>
+        }
+
         @if (error()) {
           <div class="aviso aviso--error" role="alert">{{ error() | transloco }}</div>
         }
@@ -341,6 +377,23 @@ const ACTIVOS: ActivoOperable[] = [
     }
   `,
   styles: `
+    .revision-comisionista {
+      display: grid;
+      gap: 8px;
+    }
+    .revision-comisionista textarea {
+      width: 100%;
+      resize: vertical;
+    }
+    .revision-comisionista p {
+      margin: 0;
+      font-size: 0.8125rem;
+    }
+    .acciones-revision {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
     .enlace-alerta {
       justify-self: start;
       font-size: 0.8rem;
@@ -667,6 +720,12 @@ export class Operar {
   private readonly portafolio = inject(PortafolioApi);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly asesoria = inject(AsesoriaApi);
+  /** Tiene comisionista vigente: muestra "Enviar a mi comisionista" (UI-COM-03 del otro lado). */
+  protected readonly conComisionista = signal(false);
+  protected readonly revisionAbierta = signal(false);
+  protected readonly enviandoRevision = signal(false);
+  protected readonly notaRevision = signal('');
 
   /** Acciones habilitadas de ms02; la lista fija queda de respaldo si ms02 no responde. */
   protected readonly activos = signal<ActivoOperable[]>(ACTIVOS);
@@ -777,6 +836,14 @@ export class Operar {
       });
     this.recargarCuenta();
     this.seguirCapacidad();
+    // Con comisionista vigente (ms12) puede enviarle la orden a revisión (HU-62).
+    this.asesoria
+      .miAsociacion()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (a) => this.conComisionista.set(a.estado === 'VIGENTE'),
+        error: () => this.conComisionista.set(false),
+      });
     // Saldo y acciones libres en vivo (ms13): reservas y liquidaciones de otras órdenes.
     inject(TiempoReal)
       .cambios('saldo')
@@ -956,6 +1023,42 @@ export class Operar {
           this.enviando.set(false);
           this.confirmacionVisible.set(false);
           this.error.set(detalleError(e) ?? 'operar.errorGenerico');
+        },
+      });
+  }
+
+  /**
+   * POST /api/asesoria/solicitudes (ms12): la orden queda pendiente de la revisión del
+   * comisionista; no se crea en ms04 ni aparta saldo hasta que él la firme.
+   */
+  protected enviarARevision(): void {
+    const s = this.solicitud();
+    this.enviandoRevision.set(true);
+    this.error.set('');
+    this.mensajeConfirmacion.set('');
+    this.asesoria
+      .enviarARevision({
+        ticker: s.ticker,
+        lado: s.lado,
+        tipo: s.tipo,
+        cantidad: s.cantidad,
+        ...(typeof s.precioLimite === 'number' ? { precioLimite: String(s.precioLimite) } : {}),
+        ...(typeof s.precioStop === 'number' ? { precioStop: String(s.precioStop) } : {}),
+        ...(this.notaRevision().trim() ? { nota: this.notaRevision().trim() } : {}),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.enviandoRevision.set(false);
+          this.revisionAbierta.set(false);
+          this.notaRevision.set('');
+          void this.router.navigate(['/app/comisionista'], {
+            queryParams: { inicio: 'revisiones' },
+          });
+        },
+        error: (e: unknown) => {
+          this.enviandoRevision.set(false);
+          this.error.set(errorAsesoria(e).mensaje || 'operar.errorGenerico');
         },
       });
   }

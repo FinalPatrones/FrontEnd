@@ -48,6 +48,23 @@ export interface DatosTiempoReal {
     inversionistaId: string;
     comisionistaId: string;
   };
+  /** Orden enviada a revisión: nueva, firmada, rechazada o cancelada (ms12, HU-62). */
+  'asesoria.revision': {
+    solicitudId: string;
+    asociacionId: string;
+    inversionistaId: string;
+    comisionistaId: string;
+    ticker: string;
+    lado: 'COMPRA' | 'VENTA';
+    estado: string;
+  };
+  /** El cliente actualizó su perfil de inversión (ms12, HU-65). */
+  'asesoria.perfilInversion': {
+    inversionistaId: string;
+    versionPerfil: number;
+    nivelRiesgo: string;
+    horizonte: string;
+  };
   /** AlertaDisparada (ms07). */
   alerta: {
     reglaId: string;

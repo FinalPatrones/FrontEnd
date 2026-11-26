@@ -259,7 +259,12 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/inversionista/preferencias').then((m) => m.Preferencias),
     },
-    pantalla('perfil/inversion', 'UI-INV-24', 'titulos.perfilInversion'),
+    {
+      path: 'perfil/inversion',
+      title: 'titulos.perfilInversion',
+      loadComponent: () =>
+        import('./paginas/inversionista/perfil-inversion').then((m) => m.PerfilInversionPagina),
+    },
     {
       path: 'perfil/seguridad',
       title: 'titulos.seguridad',
@@ -302,7 +307,12 @@ export const routes: Routes = [
       title: 'titulos.mandato',
       loadComponent: fichaCliente,
     },
-    pantalla('revision', 'UI-COM-03', 'titulos.porRevisar', 'S7'),
+    {
+      path: 'revision',
+      title: 'titulos.porRevisar',
+      loadComponent: () =>
+        import('./paginas/comisionista/revision').then((m) => m.RevisionComisionista),
+    },
     {
       path: 'propuestas',
       title: 'titulos.propuestas',
@@ -316,7 +326,12 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/comisionista/perfil-publico').then((m) => m.PerfilPublico),
     },
-    pantalla('comisiones', 'UI-COM-06', 'titulos.misComisiones'),
+    {
+      path: 'comisiones',
+      title: 'titulos.misComisiones',
+      loadComponent: () =>
+        import('./paginas/comisionista/comisiones').then((m) => m.ComisionesComisionistaPagina),
+    },
     miCuenta,
   ]),
 
@@ -414,7 +429,13 @@ export const routes: Routes = [
         import('./paginas/cumplimiento/traza-orden').then((m) => m.TrazaOrdenPagina),
     },
     pantalla('reportes', 'UI-OFC-05', 'titulos.reportesAuditoria'),
-    pantalla('notificaciones', 'UI-OFC-06', 'titulos.panelNotificaciones'),
+    {
+      path: 'notificaciones',
+      title: 'titulos.panelNotificaciones',
+      data: { soloLectura: true },
+      loadComponent: () =>
+        import('./paginas/administrador/notificaciones-admin').then((m) => m.NotificacionesAdmin),
+    },
     miCuenta,
   ]),
 
