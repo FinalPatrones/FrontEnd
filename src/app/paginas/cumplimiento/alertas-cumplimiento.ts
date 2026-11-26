@@ -113,6 +113,16 @@ const METRICAS_MONTO = new Set([
         />
       </label>
       <label>
+        <span>{{ 'anomalias.filtros.cedula' | transloco }}</span>
+        <input
+          type="text"
+          name="cedula"
+          inputmode="numeric"
+          [(ngModel)]="filtros.cedula"
+          [attr.placeholder]="'anomalias.filtros.cedulaPlaceholder' | transloco"
+        />
+      </label>
+      <label>
         <span>{{ 'anomalias.filtros.usuario' | transloco }}</span>
         <input type="text" name="usuario" [(ngModel)]="filtros.usuario" placeholder="UUID" />
       </label>
@@ -139,6 +149,11 @@ const METRICAS_MONTO = new Set([
               </span>
               <strong>{{ a.nombreRegla }}</strong>
               <time [attr.datetime]="a.detectadaEn">{{ a.detectadaEn | fecha: 'medium' }}</time>
+              @if (a.numeroDocumento) {
+                <span class="texto-suave">
+                  {{ 'anomalias.cedula' | transloco }} {{ a.numeroDocumento }}
+                </span>
+              }
               <span class="texto-suave hash" [title]="a.usuarioId">
                 {{ 'anomalias.usuario' | transloco }} {{ corto(a.usuarioId) }}
               </span>
@@ -432,7 +447,7 @@ export class AlertasCumplimiento {
   protected readonly guardando = signal(false);
   protected readonly errorRevision = signal<string | null>(null);
 
-  protected filtros: FiltrosAnomalias = { estado: '', regla: '', usuario: '' };
+  protected filtros: FiltrosAnomalias = { estado: '', regla: '', usuario: '', cedula: '' };
   private aplicados: FiltrosAnomalias = {};
   protected estadoRevision: EstadoAnomalia = 'EN_INVESTIGACION';
   protected notas = '';
