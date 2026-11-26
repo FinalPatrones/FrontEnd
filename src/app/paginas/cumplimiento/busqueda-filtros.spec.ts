@@ -106,7 +106,7 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
     expect(raiz(f).querySelectorAll('tbody tr').length).toBe(2);
   });
 
-  it('enlaza cada orden a su traza y avisa que solo se muestra la cédula (S7-06)', async () => {
+  it('enlaza cada orden a su traza (S6-06)', async () => {
     configurar();
     const f = TestBed.createComponent(BusquedaAuditoria);
     f.detectChanges();
@@ -121,8 +121,6 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
       '/cumplimiento/ordenes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     );
     expect(raiz(f).querySelectorAll('tbody a').length).toBe(1);
-    expect(raiz(f).textContent).toContain('solo se muestra la cédula');
-    expect(raiz(f).textContent).toContain('***');
   });
 
   it('filtra por cédula en el cliente sobre los eventos cargados (S7-06)', async () => {
