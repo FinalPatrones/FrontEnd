@@ -1,4 +1,13 @@
 import { formatoDinero } from '../../compartido/dinero';
+import {
+  OSCURO,
+  VERDE,
+  bloqueIndicadores,
+  cargarJsPdf,
+  crearLienzo,
+  formateadorFecha,
+  portadaInforme,
+} from '../../compartido/informe-pdf';
 import { numerarInformePdf } from '../../compartido/pie-informe-pdf';
 import { ResumenUsuario, numero } from '../../core/reportes';
 
@@ -20,97 +29,30 @@ export async function generarReportePersonalPdf(
   traducir: (clave: string) => string,
 ): Promise<{ blob: Blob; nombre: string }> {
   if (!tieneDatosReporte(datos)) throw new Error('Sin datos financieros');
-  const [{ jsPDF }, { autoTable }] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-  ]);
+  const { jsPDF, autoTable } = await cargarJsPdf();
   const doc = new jsPDF();
-  const verde = '#087F5B';
-  const oscuro = '#10251F';
   const generado = new Date();
   const t = (clave: string) => traducir(`reportes.${clave}`);
   const en = locale.startsWith('en');
   const texto = (es: string, ingles: string) => (en ? ingles : es);
-  const fecha = (valor: string, hora = false) => {
-    const civil = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T00:00:00` : valor;
-    const f = new Date(civil);
-    return Number.isNaN(f.getTime())
-      ? '-'
-      : new Intl.DateTimeFormat(
-          locale,
-          hora ? { dateStyle: 'short', timeStyle: 'short' } : { dateStyle: 'medium' },
-        ).format(f);
-  };
+  const fecha = formateadorFecha(locale);
   const monto = (v: string, moneda = 'USD') =>
     `${moneda} ${formatoDinero(locale).format(numero(v))}`;
   const cantidad = (v: string | number) =>
     new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(numero(v));
-  let y = 99;
-  const espacio = (alto: number) => {
-    if (y + alto > 271) {
-      doc.addPage();
-      y = 25;
-    }
-  };
-  const titulo = (valor: string) => {
-    espacio(38);
-    doc.setFont('helvetica', 'bold').setTextColor(oscuro).setFontSize(13).text(valor, 16, y);
-    y += 9;
-  };
-  const parrafo = (valor: string) => {
-    doc.setFont('helvetica', 'normal').setFontSize(9);
-    const lineas = doc.splitTextToSize(valor, 178) as string[];
-    espacio(lineas.length * 5 + 5);
-    doc.setTextColor('#456258').text(lineas, 16, y);
-    y += lineas.length * 5 + 5;
-  };
-  const tabla = (cabecera: string[], filas: string[][], izquierda: number[] = [0]) => {
-    if (!filas.length) {
-      parrafo(texto('Sin registros para este periodo.', 'No records for this period.'));
-      return;
-    }
-    autoTable(doc, {
-      startY: y,
-      head: [cabecera],
-      body: filas,
-      theme: 'plain',
-      margin: { top: 25, bottom: 25, left: 16, right: 16 },
-      rowPageBreak: 'avoid',
-      showHead: 'everyPage',
-      styles: {
-        font: 'helvetica',
-        fontSize: 8,
-        cellPadding: 3,
-        overflow: 'linebreak',
-        halign: 'right',
-        textColor: oscuro,
-      },
-      headStyles: { fillColor: verde, textColor: '#FFFFFF', fontStyle: 'bold' },
-      alternateRowStyles: { fillColor: '#EFF7F3' },
-      columnStyles: Object.fromEntries(izquierda.map((i) => [i, { halign: 'left' as const }])),
-      didDrawPage: (hook) => {
-        y = hook.cursor?.y ?? 25;
-      },
-    });
-    y += 13;
-  };
-  doc.setProperties({ title: 'Informe de Accionistas', author: 'Acciones UD' });
-  doc.setFillColor(oscuro).rect(0, 0, 210, 83, 'F');
-  doc.setFillColor(verde).rect(0, 83, 210, 3, 'F');
-  doc
-    .setTextColor('#64F5C0')
-    .setFont('helvetica', 'bold')
-    .setFontSize(12)
-    .text('ACCIONES UD', 16, 21);
-  doc.setTextColor('#FFFFFF').setFontSize(25).text('Informe de Accionistas', 16, 39);
-  doc
-    .setFont('helvetica', 'normal')
-    .setFontSize(11)
-    .text(texto('Reporte financiero personal', 'Personal financial report'), 16, 50);
-  doc
-    .setFontSize(9)
-    .text(`${texto('Generado', 'Generated')}: ${fecha(generado.toISOString(), true)}`, 16, 62);
-  doc.text(`${texto('Periodo', 'Period')}: ${fecha(datos.desde)} - ${fecha(datos.hasta)}`, 16, 71);
+  const sinFilas = texto('Sin registros para este periodo.', 'No records for this period.');
+
+  portadaInforme(doc, {
+    titulo: 'Informe de Accionistas',
+    subtitulo: texto('Reporte financiero personal', 'Personal financial report'),
+    generado: `${texto('Generado', 'Generated')}: ${fecha(generado.toISOString(), true)}`,
+    periodo: `${texto('Periodo', 'Period')}: ${fecha(datos.desde)} - ${fecha(datos.hasta)}`,
+  });
+
+  const lienzo = crearLienzo(doc, autoTable);
+  const { titulo, parrafo } = lienzo;
+  const tabla = (cabecera: string[], filas: string[][], izquierda: number[] = [0]) =>
+    lienzo.tabla(cabecera, filas, izquierda, sinFilas);
   titulo(texto('Resumen ejecutivo', 'Executive summary'));
   parrafo(
     texto(
@@ -123,30 +65,14 @@ export async function generarReportePersonalPdf(
       ? `${t('datosHasta')}: ${fecha(datos.datosHasta, true)}.`
       : texto('Fecha de actualización no disponible.', 'Data update time unavailable.'),
   );
-  const indicadores = [
+  bloqueIndicadores(lienzo, [
     [t('pygRealizada'), monto(datos.totales.pygRealizada)],
     [t('transacciones'), cantidad(datos.totales.numeroTransacciones)],
     [t('compras'), monto(datos.totales.compras)],
     [t('ventas'), monto(datos.totales.ventas)],
     [t('comisiones'), monto(datos.totales.comisiones)],
     [t('depositos'), monto(datos.totales.depositos)],
-  ];
-  espacio(80);
-  indicadores.forEach(([etiqueta, valor], i) => {
-    const x = 16 + (i % 2) * 91;
-    const arriba = y + Math.floor(i / 2) * 25;
-    doc.setFillColor('#EFF7F3').roundedRect(x, arriba, 86, 22, 2, 2, 'F');
-    doc
-      .setTextColor('#456258')
-      .setFont('helvetica', 'normal')
-      .setFontSize(8)
-      .text(etiqueta, x + 4, arriba + 7);
-    doc.setTextColor(verde).setFont('helvetica', 'bold').setFontSize(12);
-    const ancho = doc.getTextWidth(valor);
-    if (ancho > 78) doc.setFontSize((12 * 78) / ancho);
-    doc.text(valor, x + 4, arriba + 16);
-  });
-  y += 83;
+  ]);
   parrafo(`${t('retiros')}: ${monto(datos.totales.retiros)}`);
   if (datos.saldo) {
     titulo(texto('Saldo de la cuenta', 'Account balance'));
@@ -164,20 +90,21 @@ export async function generarReportePersonalPdf(
   ];
   const max = Math.max(...barras.map((b) => b.valor));
   if (max > 0 && barras.every((b) => b.valor >= 0)) {
-    espacio(48);
+    lienzo.espacio(48);
     titulo(texto('Compras y ventas (USD)', 'Purchases and sales (USD)'));
     for (const b of barras) {
+      const y = lienzo.y();
       doc
         .setFont('helvetica', 'normal')
         .setFontSize(9)
-        .setTextColor(oscuro)
+        .setTextColor(OSCURO)
         .text(b.etiqueta, 16, y + 4);
       doc.setFillColor('#EFF7F3').rect(43, y, 83, 6, 'F');
-      if (b.valor > 0) doc.setFillColor(verde).rect(43, y, (b.valor / max) * 83, 6, 'F');
+      if (b.valor > 0) doc.setFillColor(VERDE).rect(43, y, (b.valor / max) * 83, 6, 'F');
       doc.text(monto(String(b.valor)), 194, y + 4, { align: 'right' });
-      y += 13;
+      lienzo.avanzar(13);
     }
-    y += 8;
+    lienzo.avanzar(8);
   }
   titulo(t('activos'));
   tabla(
