@@ -12,12 +12,13 @@ export const HORAS_RESTRICCION = { minimo: 2, maximo: 24 } as const;
 export interface Restriccion {
   id: string;
   usuarioId: string;
-  origen: 'MANUAL' | 'AUTOMATICA';
+  /** FRAUDE (S7-08): caso de fraude confirmado; no vence (horas y venceEn en null). */
+  origen: 'MANUAL' | 'AUTOMATICA' | 'FRAUDE';
   motivo: string;
-  horas: number;
+  horas: number | null;
   restringidaPor: string | null;
   restringidaEn: string;
-  venceEn: string;
+  venceEn: string | null;
   vencida: boolean;
   vigente: boolean;
   eventoRestriccion: string;

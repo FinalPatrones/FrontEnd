@@ -2,7 +2,7 @@ import { KeyValuePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
@@ -16,6 +16,7 @@ import {
   FiltrosAnomalias,
   camposConError,
 } from '../../core/anomalias';
+import { CasosFraudeApi } from '../../core/casos-fraude';
 
 const POR_PAGINA = 20;
 
@@ -121,10 +122,14 @@ function tipoDeError(e: unknown): ErrorCarga {
             <p class="explicacion">{{ a.explicacion }}</p>
             @if (a.restriccion; as r) {
               <p class="aviso" [class.aviso--info]="!r.vigente">
-                {{
-                  (r.vigente ? 'anomalias.restringido' : 'anomalias.restriccionLevantada')
-                    | transloco: { horas: r.horas }
-                }}
+                @if (r.vigente && r.origen === 'FRAUDE') {
+                  {{ 'anomalias.restringidoFraude' | transloco }}
+                } @else {
+                  {{
+                    (r.vigente ? 'anomalias.restringido' : 'anomalias.restriccionLevantada')
+                      | transloco: { horas: r.horas }
+                  }}
+                }
               </p>
             }
             <button
@@ -157,6 +162,14 @@ function tipoDeError(e: unknown): ErrorCarga {
                   [queryParams]="{ usuario: a.usuarioId }"
                   >{{ 'anomalias.verEventos' | transloco }}</a
                 >
+                <button
+                  class="boton"
+                  type="button"
+                  [disabled]="abriendoCaso()"
+                  (click)="abrirCaso(a)"
+                >
+                  {{ 'anomalias.abrirCaso' | transloco }}
+                </button>
                 <form class="investigacion" (ngSubmit)="guardar(a)">
                   <label>
                     <span>{{ 'anomalias.nuevoEstado' | transloco }}</span>
@@ -285,7 +298,16 @@ export class AlertasCumplimiento {
 
   protected readonly estados = ESTADOS_ANOMALIA;
   protected readonly estadosRevision = ESTADOS_REVISION;
-  protected readonly reglas: readonly string[] = ['RAFAGA_ORDENES', 'VOLUMEN_ATIPICO'];
+  private readonly casos = inject(CasosFraudeApi);
+  private readonly router = inject(Router);
+  protected readonly abriendoCaso = signal(false);
+  protected readonly reglas: readonly string[] = [
+    'RAFAGA_ORDENES',
+    'VOLUMEN_ATIPICO',
+    'ORDEN_MONTO_ELEVADO',
+    'CANCELACIONES_MASIVAS',
+    'RETIRO_TRAS_DEPOSITO',
+  ];
   protected readonly alertas = signal<Anomalia[]>([]);
   protected readonly cargado = signal(false);
   protected readonly error = signal<ErrorCarga | null>(null);
@@ -363,6 +385,34 @@ export class AlertasCumplimiento {
               ? 'anomalias.error.datos'
               : 'anomalias.error.general',
         );
+      },
+    });
+  }
+
+  /**
+   * Abre un caso de fraude con la anomalía (S7-08) y lleva a su detalle. Si el usuario ya
+   * tiene un caso activo (409), lleva a ese caso.
+   */
+  protected abrirCaso(a: Anomalia): void {
+    this.abriendoCaso.set(true);
+    this.errorRevision.set(null);
+    const resumen = `${a.nombreRegla}: ${a.explicacion}`.slice(0, 500);
+    this.casos.abrir(a.usuarioId, resumen, [a.id]).subscribe({
+      next: (caso) => {
+        this.abriendoCaso.set(false);
+        void this.router.navigate(['/cumplimiento/casos-fraude', caso.id]);
+      },
+      error: (e: unknown) => {
+        this.abriendoCaso.set(false);
+        const existente =
+          e instanceof HttpErrorResponse && e.status === 409
+            ? (e.error as { casoId?: string } | null)?.casoId
+            : undefined;
+        if (existente) {
+          void this.router.navigate(['/cumplimiento/casos-fraude', existente]);
+          return;
+        }
+        this.errorRevision.set('anomalias.error.abrirCaso');
       },
     });
   }
