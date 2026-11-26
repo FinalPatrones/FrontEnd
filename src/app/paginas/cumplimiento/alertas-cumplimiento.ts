@@ -1,4 +1,4 @@
-import { KeyValuePipe } from '@angular/common';
+import { KeyValuePipe, formatNumber } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +7,7 @@ import { OpcionesPipe, Selector } from '../../compartido/formulario';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
+import { Idioma } from '../../core/idioma';
 import {
   Anomalia,
   AnomaliasApi,
@@ -43,6 +44,29 @@ function tipoDeError(e: unknown): ErrorCarga {
  * por qué se marcó al usuario y la restricción automática si la hubo. El oficial las
  * investiga: las pasa a En investigación, Descartada o Confirmada y deja notas.
  */
+/** Métricas que publican las reglas de ms09 (con nombre traducido). */
+const METRICAS = new Set([
+  'ordenes',
+  'umbral',
+  'monto',
+  'montoVentana',
+  'promedioPorVentana',
+  'veces',
+  'canceladas',
+  'creadas',
+  'depositado',
+  'retirado',
+  'operado',
+]);
+const METRICAS_MONTO = new Set([
+  'monto',
+  'montoVentana',
+  'promedioPorVentana',
+  'depositado',
+  'retirado',
+  'operado',
+]);
+
 @Component({
   selector: 'aud-alertas-cumplimiento',
   imports: [
@@ -133,6 +157,15 @@ function tipoDeError(e: unknown): ErrorCarga {
               <span class="texto-suave hash" [title]="a.usuarioId">
                 {{ 'anomalias.usuario' | transloco }} {{ corto(a.usuarioId) }}
               </span>
+              <button
+                class="boton alternar"
+                type="button"
+                [class.abierta]="abierta() === a.id"
+                [attr.aria-expanded]="abierta() === a.id"
+                (click)="alternar(a)"
+              >
+                {{ (abierta() === a.id ? 'anomalias.ocultar' : 'anomalias.revisar') | transloco }}
+              </button>
             </div>
             <p class="explicacion">{{ a.explicacion }}</p>
             @if (a.restriccion; as r) {
@@ -147,45 +180,47 @@ function tipoDeError(e: unknown): ErrorCarga {
                 }
               </p>
             }
-            <button
-              class="boton boton--texto"
-              type="button"
-              [attr.aria-expanded]="abierta() === a.id"
-              (click)="alternar(a)"
-            >
-              {{ (abierta() === a.id ? 'anomalias.ocultar' : 'anomalias.revisar') | transloco }}
-            </button>
-
             @if (abierta() === a.id) {
               <div class="detalle">
-                <dl>
-                  <dt>{{ 'anomalias.ventana' | transloco }}</dt>
-                  <dd>
+                <section class="panel">
+                  <h3>{{ 'anomalias.analisis' | transloco }}</h3>
+                  <p class="ventana">
+                    <span class="texto-suave">{{ 'anomalias.ventana' | transloco }}</span>
                     {{ a.ventanaDesde | fecha: 'short' }} – {{ a.ventanaHasta | fecha: 'short' }}
-                  </dd>
-                  @for (m of a.metricas | keyvalue; track m.key) {
-                    <dt>{{ m.key }}</dt>
-                    <dd>{{ m.value ?? '—' }}</dd>
-                  }
+                  </p>
+                  <dl class="metricas">
+                    @for (m of a.metricas | keyvalue; track m.key) {
+                      <div class="metrica-alerta">
+                        <dt>{{ etiquetaMetrica(m.key) | transloco }}</dt>
+                        <dd>{{ valorMetrica(m.key, m.value) }}</dd>
+                      </div>
+                    }
+                  </dl>
                   @if (a.revisadaEn) {
-                    <dt>{{ 'anomalias.revisada' | transloco }}</dt>
-                    <dd>{{ a.revisadaEn | fecha: 'medium' }}</dd>
+                    <p class="texto-suave revisada">
+                      {{ 'anomalias.revisada' | transloco }}: {{ a.revisadaEn | fecha: 'medium' }}
+                    </p>
                   }
-                </dl>
-                <a
-                  [routerLink]="['/cumplimiento/busqueda']"
-                  [queryParams]="{ usuario: a.usuarioId }"
-                  >{{ 'anomalias.verEventos' | transloco }}</a
-                >
-                <button
-                  class="boton"
-                  type="button"
-                  [disabled]="abriendoCaso()"
-                  (click)="abrirCaso(a)"
-                >
-                  {{ 'anomalias.abrirCaso' | transloco }}
-                </button>
-                <form class="investigacion" (ngSubmit)="guardar(a)">
+                  <div class="acciones">
+                    <a
+                      class="boton"
+                      [routerLink]="['/cumplimiento/busqueda']"
+                      [queryParams]="{ usuario: a.usuarioId }"
+                      >{{ 'anomalias.verEventos' | transloco }} →</a
+                    >
+                    <button
+                      class="boton boton--alerta"
+                      type="button"
+                      [disabled]="abriendoCaso()"
+                      (click)="abrirCaso(a)"
+                    >
+                      {{ 'anomalias.abrirCaso' | transloco }}
+                    </button>
+                  </div>
+                </section>
+
+                <form class="panel investigacion" (ngSubmit)="guardar(a)">
+                  <h3>{{ 'anomalias.investigacion' | transloco }}</h3>
                   <label>
                     <span>{{ 'anomalias.nuevoEstado' | transloco }}</span>
                     <aud-selector
@@ -197,7 +232,13 @@ function tipoDeError(e: unknown): ErrorCarga {
                   </label>
                   <label class="notas">
                     <span>{{ 'anomalias.notas' | transloco }}</span>
-                    <textarea name="notas" rows="3" maxlength="2000" [(ngModel)]="notas"></textarea>
+                    <textarea
+                      name="notas"
+                      rows="4"
+                      maxlength="2000"
+                      [placeholder]="'anomalias.notasAyuda' | transloco"
+                      [(ngModel)]="notas"
+                    ></textarea>
                   </label>
                   @if (errorRevision(); as er) {
                     <p class="aviso aviso--error" role="alert">{{ er | transloco }}</p>
@@ -268,7 +309,21 @@ function tipoDeError(e: unknown): ErrorCarga {
       display: flex;
       flex-wrap: wrap;
       gap: 6px 12px;
-      align-items: baseline;
+      align-items: center;
+    }
+    .alternar {
+      margin-left: auto;
+      min-height: 32px;
+      padding: 0 12px;
+      font-size: 0.85rem;
+    }
+    .alternar::after {
+      content: '▾' / '';
+      display: inline-block;
+      transition: transform 160ms ease;
+    }
+    .alternar.abierta::after {
+      transform: rotate(180deg);
     }
     .explicacion {
       margin: 8px 0;
@@ -278,26 +333,84 @@ function tipoDeError(e: unknown): ErrorCarga {
       font-size: 0.8rem;
     }
     .detalle {
-      margin-top: 8px;
+      margin-top: 14px;
       display: grid;
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      align-items: start;
     }
-    dl {
+    .panel {
       display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 4px 12px;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      background: var(--superficie-suave);
+    }
+    .panel h3 {
       margin: 0;
-    }
-    dt {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--texto-suave);
     }
-    dd {
+    .ventana,
+    .revisada {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 0.9rem;
+    }
+    .metricas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
       margin: 0;
     }
-    .investigacion {
-      display: grid;
-      gap: 10px;
-      max-width: 560px;
+    .metrica-alerta {
+      padding: 10px 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      background: var(--control-fondo);
+    }
+    .metrica-alerta dt {
+      font-size: 0.75rem;
+      color: var(--texto-suave);
+    }
+    .metrica-alerta dd {
+      margin: 2px 0 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--borde);
+    }
+    .boton--alerta {
+      border-color: var(--aviso);
+      color: var(--aviso);
+      background: var(--aviso-fondo);
+    }
+    .boton--alerta:hover:not(:disabled) {
+      border-color: var(--aviso);
+      background: color-mix(in srgb, var(--aviso) 22%, transparent);
+    }
+    .investigacion label {
+      gap: 6px;
+    }
+    .investigacion textarea {
+      width: 100%;
+    }
+    .investigacion .boton--primario {
+      justify-self: end;
+      min-width: 180px;
     }
     .paginacion {
       display: flex;
@@ -314,6 +427,7 @@ export class AlertasCumplimiento {
   protected readonly estados = ESTADOS_ANOMALIA;
   protected readonly estadosRevision = ESTADOS_REVISION;
   private readonly casos = inject(CasosFraudeApi);
+  private readonly idioma = inject(Idioma);
   private readonly router = inject(Router);
   protected readonly abriendoCaso = signal(false);
   protected readonly reglas: readonly string[] = [
@@ -438,5 +552,22 @@ export class AlertasCumplimiento {
 
   protected corto(valor: string): string {
     return valor.length > 12 ? `${valor.slice(0, 8)}…` : valor;
+  }
+
+  /** Clave i18n del nombre de una métrica; una desconocida se muestra tal cual. */
+  protected etiquetaMetrica(clave: string): string {
+    return METRICAS.has(clave) ? `anomalias.metrica.${clave}` : clave;
+  }
+
+  /** Montos en USD, veces con "×" y el resto como número del idioma activo. */
+  protected valorMetrica(clave: string, valor: unknown): string {
+    const n = typeof valor === 'number' ? valor : Number(valor);
+    if (valor == null || valor === '' || !Number.isFinite(n)) {
+      return valor == null || valor === '' ? '—' : String(valor);
+    }
+    const locale = this.idioma.locale();
+    if (METRICAS_MONTO.has(clave)) return `${formatNumber(n, locale, '1.2-2')} USD`;
+    if (clave === 'veces') return `${formatNumber(n, locale, '1.0-1')}×`;
+    return formatNumber(n, locale, '1.0-2');
   }
 }

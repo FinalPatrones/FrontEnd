@@ -55,6 +55,8 @@
   --control-fondo: rgb(8 21 18 / 55%);
   --emergente-fondo: #0f221c;
   --sombra: 0 1px 2px rgb(0 0 0 / 40%);
+  /* Controles nativos (calendario, barras de desplazamiento, flechas del select) en oscuro. */
+  color-scheme: dark;
   --menu-ancho: 216px;
   --barra-alto: 56px;
   --fuente:
@@ -354,6 +356,75 @@ a {
 
 .campos input.invalido {
   border-color: var(--negativo);
+}
+
+/*
+ * Campos sin contenedor `.formulario` ni `.campos` (filtros de cumplimiento, notas de una
+ * alerta o de un caso de fraude…): mismo aspecto que los de los formularios, para que el
+ * navegador no los pinte con su blanco por defecto en el tema oscuro. `:where()` deja la
+ * especificidad en cero, así cualquier estilo de componente o de `.formulario` manda.
+ */
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  select,
+  textarea
+) {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--control-fondo);
+  color: var(--texto);
+  font: inherit;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+:where(textarea) {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--texto-suave);
+  opacity: 0.8;
+}
+
+:where(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+    select,
+    textarea
+  ):hover:not(:disabled, :focus-visible) {
+  border-color: color-mix(in srgb, var(--border-active) 45%, var(--border-default));
+}
+
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  select,
+  textarea
+):focus-visible {
+  outline: none;
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px var(--glow-green);
+}
+
+:where(input, select, textarea):disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+:where(select) option {
+  background: var(--emergente-fondo);
+  color: var(--texto);
+}
+
+/* Autocompletado de Chrome/Edge: sin esto rellena el campo de amarillo o blanco. */
+:where(input, textarea, select):-webkit-autofill {
+  -webkit-text-fill-color: var(--texto);
+  box-shadow: 0 0 0 1000px var(--control-fondo) inset;
+  caret-color: var(--texto);
 }
 
 .fila {
