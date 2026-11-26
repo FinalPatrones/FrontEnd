@@ -87,6 +87,28 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
     return f;
   }
 
+  it('muestra las métricas con nombre, montos en USD y veces el promedio', async () => {
+    const f = await crear(
+      pagina([
+        anomalia({
+          metricas: { montoVentana: '29400.5', veces: 6.25, desconocida: 'x', vacia: null },
+        }),
+      ]),
+    );
+    boton(f, 'Revisar').click();
+    f.detectChanges();
+    await f.whenStable();
+    const metricas = [...raiz(f).querySelectorAll('.metrica-alerta')].map((m) =>
+      [...m.children].map((c) => c.textContent!.trim()).join(' '),
+    );
+    expect(metricas).toEqual([
+      'desconocida x',
+      'Monto en la ventana 29.400,50 USD',
+      'vacia —',
+      'Veces el promedio 6,3×',
+    ]);
+  });
+
   it('lista las anomalías con su explicación y la restricción automática', async () => {
     const f = await crear();
     const t = raiz(f).textContent!;
@@ -125,7 +147,8 @@ describe('UI-OFC-01 · alertas de cumplimiento (S6-07, AUD-173)', () => {
     f.detectChanges();
     await f.whenStable();
     expect(raiz(f).textContent).toContain('Ventana analizada');
-    expect(raiz(f).textContent).toContain('ordenes');
+    expect(raiz(f).textContent).toContain('Órdenes');
+    expect(raiz(f).textContent).toContain('Datos del análisis');
     const enlace = [...raiz(f).querySelectorAll('a')].find((a) =>
       a.textContent!.includes('Ver sus eventos'),
     )!;
