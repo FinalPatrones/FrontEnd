@@ -17,6 +17,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       <a routerLink="/app/perfil/preferencias" routerLinkActive="activa">{{
         'pestanasPerfil.preferencias' | transloco
       }}</a>
+      <a routerLink="/app/perfil/inversion" routerLinkActive="activa">{{
+        'pestanasPerfil.inversion' | transloco
+      }}</a>
       <a routerLink="/app/perfil/seguridad" routerLinkActive="activa">{{
         'pestanasPerfil.seguridad' | transloco
       }}</a>

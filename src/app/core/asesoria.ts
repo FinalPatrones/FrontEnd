@@ -9,6 +9,11 @@ export type EstiloInversion = 'CONSERVADOR' | 'MODERADO' | 'AGRESIVO';
 export type EstadoPlan = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'EXPIRADO' | 'CANCELADO';
 export type LadoOrdenAsesoria = 'COMPRA' | 'VENTA';
 export type TipoOrdenAsesoria = 'MARKET' | 'LIMIT' | 'STOP_LOSS' | 'TAKE_PROFIT';
+/** MANDATO: libre manejo · PLAN: plan aprobado · REVISION: orden del cliente firmada (HU-62). */
+export type OrigenOrdenAsesoria = 'MANDATO' | 'PLAN' | 'REVISION';
+export type EstadoRevision = 'PENDIENTE' | 'FIRMADA' | 'RECHAZADA' | 'EXPIRADA' | 'CANCELADA';
+export type NivelRiesgo = 'CONSERVADOR' | 'MODERADO' | 'AGRESIVO';
+export type Horizonte = 'CORTO' | 'MEDIANO' | 'LARGO';
 
 export interface PerfilPublico {
   titular: string;
@@ -87,7 +92,7 @@ export interface OrdenFirmada {
   ordenId: string;
   inversionistaId: string;
   comisionistaId: string;
-  origen: 'MANDATO' | 'PLAN';
+  origen: OrigenOrdenAsesoria;
   planId: string | null;
   ticker: string;
   lado: LadoOrdenAsesoria;
@@ -143,6 +148,79 @@ export interface ResultadoOperacion {
   orden?: OrdenFirmada;
   plan?: Plan;
   asociacion: Asociacion;
+}
+
+/** Orden que el cliente envía a revisión de su comisionista (HU-62, UI-COM-03). */
+export interface SolicitudRevision {
+  id: string;
+  asociacionId: string;
+  inversionistaId: string;
+  comisionistaId: string;
+  ticker: string;
+  mercadoCodigo: string;
+  lado: LadoOrdenAsesoria;
+  tipo: TipoOrdenAsesoria;
+  cantidad: number;
+  precioLimite: string | null;
+  precioStop: string | null;
+  totalEstimado: string;
+  nota: string | null;
+  estado: EstadoRevision;
+  creadaEn: string;
+  venceEn: string;
+  respondidaEn: string | null;
+  motivoRechazo: string | null;
+  /** Id de la orden en ms04 cuando el comisionista la firma. */
+  ordenId: string | null;
+  /** Solo en la cola del comisionista. */
+  clienteNombre?: string | null;
+}
+
+/** Perfil de inversión del cliente (HU-65, UI-INV-24): cada cambio es una versión. */
+export interface PerfilInversion {
+  version: number;
+  nivelRiesgo: NivelRiesgo;
+  horizonte: Horizonte;
+  objetivos: string[];
+  toleranciaPerdida: number;
+  notas: string | null;
+  creadoEn: string;
+}
+
+export interface PerfilInversionConHistorial {
+  actual: PerfilInversion | null;
+  historial: PerfilInversion[];
+}
+
+export type DatosPerfilInversion = Omit<PerfilInversion, 'version' | 'creadoEn'>;
+
+export interface ResumenComision {
+  ordenes: number;
+  cobradas: number;
+  comisionTotal: string;
+  parteComisionista: string;
+}
+
+/** GET /api/asesoria/comisiones (UI-COM-06). */
+export interface ComisionesComisionista {
+  desde: string | null;
+  hasta: string | null;
+  truncado: boolean;
+  total: ResumenComision & { porLiquidar: string; liquidado: string };
+  porCliente: (ResumenComision & { clienteId: string; clienteNombre: string | null })[];
+  porMes: (ResumenComision & { periodo: string })[];
+  ordenes: {
+    ordenId: string;
+    clienteId: string;
+    clienteNombre: string | null;
+    ticker: string;
+    lado: LadoOrdenAsesoria;
+    cantidad: number;
+    origen: OrigenOrdenAsesoria;
+    firmadaEn: string;
+    comision: OrdenFirmada['comision'];
+    liquidacion: 'POR_LIQUIDAR' | 'SIN_COBRO';
+  }[];
 }
 
 /** Mensaje de ms12 (`{ error, mensaje, errores? }`) para mostrar en pantalla. */
@@ -263,6 +341,69 @@ export class AsesoriaApi {
     return this.http.get<{ bitacora: EntradaBitacora[] }>('/api/asesoria/bitacora', {
       params: cliente ? { cliente } : {},
     });
+  }
+
+  // Órdenes enviadas a revisión (HU-62): el cliente envía y cancela; el comisionista firma o rechaza.
+  solicitudes(
+    filtro: { estado?: EstadoRevision; cliente?: string } = {},
+  ): Observable<{ solicitudes: SolicitudRevision[] }> {
+    return this.http.get<{ solicitudes: SolicitudRevision[] }>('/api/asesoria/solicitudes', {
+      params: { ...filtro },
+    });
+  }
+
+  enviarARevision(
+    orden: SolicitudOrdenAsesoria & { nota?: string },
+  ): Observable<SolicitudRevision> {
+    return this.http.post<SolicitudRevision>('/api/asesoria/solicitudes', orden);
+  }
+
+  firmarSolicitud(id: string): Observable<SolicitudRevision> {
+    return this.http.post<SolicitudRevision>(
+      `/api/asesoria/solicitudes/${encodeURIComponent(id)}/firmar`,
+      {},
+    );
+  }
+
+  rechazarSolicitud(id: string, motivo: string): Observable<SolicitudRevision> {
+    return this.http.post<SolicitudRevision>(
+      `/api/asesoria/solicitudes/${encodeURIComponent(id)}/rechazar`,
+      { motivo },
+    );
+  }
+
+  cancelarSolicitud(id: string): Observable<SolicitudRevision> {
+    return this.http.post<SolicitudRevision>(
+      `/api/asesoria/solicitudes/${encodeURIComponent(id)}/cancelar`,
+      {},
+    );
+  }
+
+  // Perfil de inversión (HU-65)
+  perfilInversion(): Observable<PerfilInversionConHistorial> {
+    return this.http.get<PerfilInversionConHistorial>('/api/asesoria/perfil-inversion');
+  }
+
+  guardarPerfilInversion(perfil: DatosPerfilInversion): Observable<PerfilInversionConHistorial> {
+    return this.http.put<PerfilInversionConHistorial>('/api/asesoria/perfil-inversion', perfil);
+  }
+
+  perfilInversionCliente(clienteId: string): Observable<PerfilInversionConHistorial> {
+    return this.http.get<PerfilInversionConHistorial>(
+      `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/perfil-inversion`,
+    );
+  }
+
+  // Comisiones del comisionista (HU-56, UI-COM-06)
+  comisiones(filtro: { desde?: string; hasta?: string } = {}): Observable<ComisionesComisionista> {
+    const params: Record<string, string> = {};
+    if (filtro.desde) {
+      params['desde'] = filtro.desde;
+    }
+    if (filtro.hasta) {
+      params['hasta'] = filtro.hasta;
+    }
+    return this.http.get<ComisionesComisionista>('/api/asesoria/comisiones', { params });
   }
 
   // Chat: sin cliente es el del inversionista; con cliente, el del comisionista.

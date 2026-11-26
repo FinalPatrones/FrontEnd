@@ -20,11 +20,12 @@ import {
   EntradaBitacora,
   OrdenFirmada,
   Plan,
+  SolicitudRevision,
   errorAsesoria,
 } from '../../core/asesoria';
 import { Sesion } from '../../core/sesion';
 
-type Pestana = 'planes' | 'ordenes' | 'chat' | 'bitacora';
+type Pestana = 'planes' | 'revisiones' | 'ordenes' | 'chat' | 'bitacora';
 
 /** "1000", "1.000,50" o "1000.5" → "1000.50"; null si no es un monto válido. */
 export function leerMonto(texto: string): string | null {
@@ -127,7 +128,7 @@ export function leerMonto(texto: string): string | null {
             class="boton boton--texto"
             [class.activa]="pestana() === p"
             [attr.aria-selected]="pestana() === p"
-            (click)="pestana.set(p)"
+            (click)="elegirPestana(p)"
           >
             {{ 'asesoria.pestanas.' + p | transloco }}
             @if (p === 'planes' && pendientes() > 0) {
@@ -148,6 +149,45 @@ export function leerMonto(texto: string): string | null {
             (aprobar)="aprobar($event)"
             (rechazar)="planARechazar.set($event)"
           />
+        }
+        @case ('revisiones') {
+          <p class="texto-suave">{{ 'revisionCliente.ayuda' | transloco }}</p>
+          @if (revisiones().length === 0) {
+            <p class="texto-suave">{{ 'revisionCliente.vacio' | transloco }}</p>
+          }
+          <ul class="revisiones">
+            @for (s of revisiones(); track s.id) {
+              <li class="tarjeta" [attr.data-solicitud]="s.id">
+                <div>
+                  <strong>
+                    {{
+                      (s.lado === 'COMPRA' ? 'revisionAsesor.compra' : 'revisionAsesor.venta')
+                        | transloco
+                    }}
+                    {{ s.cantidad }} {{ s.ticker }}
+                  </strong>
+                  · {{ s.tipo }} · USD {{ s.totalEstimado }}
+                  <div class="texto-suave">
+                    {{ s.creadaEn | fecha: 'short' }}
+                    @if (s.motivoRechazo) {
+                      · {{ s.motivoRechazo }}
+                    }
+                  </div>
+                </div>
+                <span class="pastilla">{{ 'revisionAsesor.estados.' + s.estado | transloco }}</span>
+                @if (s.estado === 'PENDIENTE') {
+                  <button
+                    class="boton boton--texto"
+                    type="button"
+                    [disabled]="guardando()"
+                    (click)="cancelarRevision(s)"
+                  >
+                    {{ 'revisionCliente.cancelar' | transloco }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
         }
         @case ('ordenes') {
           <aud-tabla-ordenes-asesoria [ordenes]="ordenes()" />
@@ -455,6 +495,20 @@ export function leerMonto(texto: string): string | null {
       gap: 8px;
       justify-content: flex-end;
     }
+    .revisiones {
+      display: grid;
+      gap: 10px;
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .revisiones li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
     .pestanas {
       display: flex;
       flex-wrap: wrap;
@@ -514,8 +568,16 @@ export class MiComisionista {
   private readonly sesion = inject(Sesion);
   protected readonly miId = computed(() => this.sesion.usuario()?.id);
 
-  protected readonly pestanas: readonly Pestana[] = ['planes', 'ordenes', 'chat', 'bitacora'];
+  protected readonly pestanas: readonly Pestana[] = [
+    'planes',
+    'revisiones',
+    'ordenes',
+    'chat',
+    'bitacora',
+  ];
   protected readonly cargando = signal(true);
+  /** Órdenes enviadas a revisión del comisionista (HU-62); se piden al abrir la pestaña. */
+  protected readonly revisiones = signal<SolicitudRevision[]>([]);
   protected readonly asociacion = signal<Asociacion | null>(null);
   protected readonly comisionistas = signal<Comisionista[]>([]);
   protected readonly planes = signal<Plan[]>([]);
@@ -565,6 +627,9 @@ export class MiComisionista {
           this.pestana.set(inicial);
         }
         this.cargarDetalle();
+        if (this.pestana() === 'revisiones') {
+          this.cargarRevisiones();
+        }
       },
       error: (e: unknown) => {
         this.asociacion.set(null);
@@ -593,6 +658,24 @@ export class MiComisionista {
     this.api
       .bitacora()
       .subscribe({ next: (r) => this.bitacora.set(r.bitacora), error: () => undefined });
+  }
+
+  protected elegirPestana(p: Pestana): void {
+    this.pestana.set(p);
+    if (p === 'revisiones') {
+      this.cargarRevisiones();
+    }
+  }
+
+  private cargarRevisiones(): void {
+    this.api.solicitudes().subscribe({
+      next: (r) => this.revisiones.set(r.solicitudes),
+      error: (e: unknown) => this.error.set(errorAsesoria(e).mensaje),
+    });
+  }
+
+  protected cancelarRevision(s: SolicitudRevision): void {
+    this.ejecutar(this.api.cancelarSolicitud(s.id), () => this.cargarRevisiones());
   }
 
   protected abrirEleccion(c: Comisionista): void {

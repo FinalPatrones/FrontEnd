@@ -20,6 +20,7 @@ import {
   EntradaBitacora,
   LadoOrdenAsesoria,
   OrdenFirmada,
+  PerfilInversionConHistorial,
   Plan,
   SolicitudOrdenAsesoria,
   TipoOrdenAsesoria,
@@ -31,7 +32,7 @@ import { HistoricoPrecios } from '../../core/historico';
 import { Accion } from '../../core/modelos';
 import { Sesion } from '../../core/sesion';
 
-type Pestana = 'planes' | 'ordenes' | 'chat' | 'bitacora';
+type Pestana = 'planes' | 'ordenes' | 'perfil' | 'chat' | 'bitacora';
 
 interface FilaPlan {
   ticker: string;
@@ -209,7 +210,7 @@ interface FilaPlan {
             class="boton boton--texto"
             [class.activa]="pestana() === p"
             [attr.aria-selected]="pestana() === p"
-            (click)="pestana.set(p)"
+            (click)="elegirPestana(p)"
           >
             {{ 'asesoria.pestanas.' + p | transloco }}
           </button>
@@ -221,6 +222,39 @@ interface FilaPlan {
         }
         @case ('ordenes') {
           <aud-tabla-ordenes-asesoria [ordenes]="ordenes()" [reparto]="true" />
+        }
+        @case ('perfil') {
+          @if (perfilCliente(); as pc) {
+            @if (pc.actual; as p) {
+              <section class="tarjeta perfil-cliente" [attr.data-version]="p.version">
+                <h2>
+                  {{ 'perfilInversion.niveles.' + p.nivelRiesgo | transloco }} ·
+                  {{ 'perfilInversion.horizontes.' + p.horizonte | transloco }}
+                </h2>
+                <p>
+                  {{ 'perfilInversion.toleranciaCorta' | transloco: { pct: p.toleranciaPerdida } }}
+                  · v{{ p.version }}
+                </p>
+                <ul>
+                  @for (o of p.objetivos; track $index) {
+                    <li>{{ o }}</li>
+                  }
+                </ul>
+                @if (p.notas) {
+                  <p class="texto-suave">{{ p.notas }}</p>
+                }
+                @if (pc.historial.length > 1) {
+                  <p class="texto-suave">
+                    {{ 'perfilInversion.versiones' | transloco: { n: pc.historial.length } }}
+                  </p>
+                }
+              </section>
+            } @else {
+              <p class="texto-suave">{{ 'perfilInversion.clienteSinPerfil' | transloco }}</p>
+            }
+          } @else {
+            <p class="texto-suave">{{ 'asesoria.cargando' | transloco }}</p>
+          }
         }
         @case ('chat') {
           <aud-chat-asesoria [cliente]="id()" [yo]="miId()" [otro]="a.clienteAvatar" />
@@ -455,7 +489,15 @@ export class FichaCliente implements OnInit {
   private readonly traducciones = toSignal(this.transloco.selectTranslation());
   protected readonly miId = computed(() => this.sesion.usuario()?.id);
 
-  protected readonly pestanas: readonly Pestana[] = ['planes', 'ordenes', 'chat', 'bitacora'];
+  protected readonly pestanas: readonly Pestana[] = [
+    'planes',
+    'ordenes',
+    'perfil',
+    'chat',
+    'bitacora',
+  ];
+  /** Perfil de inversión del cliente (HU-65); se pide al abrir la pestaña. */
+  protected readonly perfilCliente = signal<PerfilInversionConHistorial | null>(null);
   protected readonly pestana = signal<Pestana>('planes');
   protected readonly asociacion = signal<Asociacion | null>(null);
   protected readonly planes = signal<Plan[]>([]);
@@ -549,6 +591,16 @@ export class FichaCliente implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+  }
+
+  protected elegirPestana(p: Pestana): void {
+    this.pestana.set(p);
+    if (p === 'perfil') {
+      this.api.perfilInversionCliente(this.id()).subscribe({
+        next: (r) => this.perfilCliente.set(r),
+        error: (e: unknown) => this.error.set(errorAsesoria(e).mensaje),
+      });
+    }
   }
 
   private cargar(): void {

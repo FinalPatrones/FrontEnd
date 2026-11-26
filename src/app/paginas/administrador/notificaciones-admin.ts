@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FocoLuz, Revelar } from '../../compartido/efectos';
 import { FORMULARIO, OpcionSelector } from '../../compartido/formulario';
@@ -16,14 +25,22 @@ type Vista = 'texto' | 'correo';
  * UI-ADM-06 · Notificaciones (ms08): catálogo de plantillas de los avisos con una vista
  * previa del mensaje y del correo, y los envíos que fallaron con su reintento. Las
  * plantillas viven en el código de ms08: aquí se consultan, no se editan.
+ *
+ * UI-OFC-06 usa la misma pantalla en solo lectura (`data: { soloLectura: true }` en la
+ * ruta del oficial de cumplimiento): consulta plantillas y fallidos, pero no reintenta.
  */
 @Component({
   selector: 'aud-notificaciones-admin',
   imports: [DatePipe, FocoLuz, Revelar, TranslocoPipe, ...FORMULARIO],
   template: `
     <div class="encabezado" audRevelar>
-      <h1>{{ 'notificacionesAdmin.titulo' | transloco }}</h1>
-      <p class="texto-suave">{{ 'notificacionesAdmin.subtitulo' | transloco }}</p>
+      @if (soloLectura()) {
+        <h1>{{ 'notificacionesOficial.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'notificacionesOficial.subtitulo' | transloco }}</p>
+      } @else {
+        <h1>{{ 'notificacionesAdmin.titulo' | transloco }}</h1>
+        <p class="texto-suave">{{ 'notificacionesAdmin.subtitulo' | transloco }}</p>
+      }
     </div>
 
     @if (error(); as e) {
@@ -117,7 +134,9 @@ type Vista = 'texto' | 'correo';
                   <th>{{ 'notificacionesAdmin.columnas.aviso' | transloco }}</th>
                   <th>{{ 'notificacionesAdmin.columnas.destinatario' | transloco }}</th>
                   <th>{{ 'notificacionesAdmin.columnas.canales' | transloco }}</th>
-                  <th></th>
+                  @if (!soloLectura()) {
+                    <th></th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -142,21 +161,23 @@ type Vista = 'texto' | 'correo';
                         </span>
                       }
                     </td>
-                    <td>
-                      <button
-                        class="boton"
-                        type="button"
-                        [disabled]="reintentando() === n.id"
-                        (click)="reintentar(n)"
-                      >
-                        {{
-                          (reintentando() === n.id
-                            ? 'notificacionesAdmin.reintentando'
-                            : 'notificacionesAdmin.reintentar'
-                          ) | transloco
-                        }}
-                      </button>
-                    </td>
+                    @if (!soloLectura()) {
+                      <td>
+                        <button
+                          class="boton"
+                          type="button"
+                          [disabled]="reintentando() === n.id"
+                          (click)="reintentar(n)"
+                        >
+                          {{
+                            (reintentando() === n.id
+                              ? 'notificacionesAdmin.reintentando'
+                              : 'notificacionesAdmin.reintentar'
+                            ) | transloco
+                          }}
+                        </button>
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -320,6 +341,9 @@ type Vista = 'texto' | 'correo';
   `,
 })
 export class NotificacionesAdmin {
+  /** Oficial de cumplimiento (UI-OFC-06): sin reintentos. Llega por `data` de la ruta. */
+  readonly soloLectura = input(false);
+
   private readonly api = inject(NotificacionesAdminApi);
 
   protected readonly vistas: readonly Vista[] = ['texto', 'correo'];
@@ -380,6 +404,9 @@ export class NotificacionesAdmin {
   }
 
   protected reintentar(n: AvisoFallido): void {
+    if (this.soloLectura()) {
+      return;
+    }
     this.reintentando.set(n.id);
     this.aviso.set(null);
     this.api.reintentar(n.id).subscribe({

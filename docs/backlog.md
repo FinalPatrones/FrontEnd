@@ -6,6 +6,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 25-nov · **Pantallas que mostraban "Pantalla pendiente… docs/frontend/inventario-pantallas.md":** UI-COM-03 Órdenes por revisar (`/asesor/revision`), UI-COM-06 Mis comisiones (`/asesor/comisiones`, con CSV), UI-INV-24 Perfil de inversión (`/app/perfil/inversion`, nueva pestaña del perfil) y UI-OFC-06 Panel de notificaciones del oficial (`/cumplimiento/notificaciones`, la pantalla del administrador en solo lectura). Además: "Enviar a revisión de mi comisionista" en Operar, pestaña "Enviadas a revisión" en Mi comisionista y pestaña "Perfil de inversión" en la ficha del cliente. UI-COM-05 ya existía (`/asesor/clientes/:id/operar`). Requiere ms12 `feat/ms12/asesoria/revision-y-perfil-inversion` y ms08 `feat/ms08/administracion/lectura-oficial`. Rama `feat/frontend/asesoria/pantallas-pendientes`. Apunte `2026-11-25-pantallas-pendientes.md`.
+
 - [x] 25-nov · **Retiros por transferencia (ms06 + ms05):** el retiro muestra "Disponible para retirar" y cuánto de los depósitos recientes aún confirma el bróker (`GET /fondos/retiros/disponible`), no deja pedir el código por más y sale completo por transferencia bancaria (se quita el desglose tarjeta/transferencia). Errores `FONDOS_EN_LIQUIDACION` y `CUSTODIO_NO_DISPONIBLE`. El detalle de depósitos y retiros en Movimientos muestra el estado de la transferencia. La fila de la tabla de movimientos deja la clase global `fila` (rejilla de formularios) que la desarmaba. Rama `feat/frontend/fondos/retiros-por-transferencia`. Apunte `2026-11-25-retiros-por-transferencia.md`.
 - [x] 25-nov · **Depósitos y retiros con Stripe (ms06 + ms11):**
   - UI-INV-13: depositar abre Stripe Checkout (`POST /api/fondos/depositos/checkout`), sin código.
@@ -106,3 +108,4 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] Conservar los chunks del build anterior en la imagen del frontend para no depender de la recarga.
 - [x] 14-nov · Filtros de auditoría y trazabilidad de una orden (UI-OFC-02, UI-OFC-04, AUD-172); alertas de cumplimiento (UI-OFC-01) y reglas de anomalía (UI-ADM-09, AUD-173); tubería de logs y alarmas técnicas (UI-ADM-07, AUD-211).
 - [ ] Ficha del investigado (UI-OFC-03) con la actividad del usuario cuando ms09 publique `/auditoria/usuarios/{id}/actividad`.
+- [ ] Siguen con el marcador `EnConstruccion` (texto con la ruta de un `.md` del repo de documentación): UI-ADM-05 Liquidaciones, UI-OFC-03 Ficha del investigado y UI-OFC-05 Reportes de auditoría. Construirlas, o sacarlas del menú y dejar un texto neutro en `sistema.pendiente`.
