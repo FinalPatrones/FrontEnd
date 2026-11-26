@@ -72,6 +72,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 - [x] 08-nov · Tras un despliegue, una pestaña abierta pedía chunks del build anterior (404) y no navegaba: el router hace una carga completa de la URL, sin bucles. Apunte `2026-11-08-chunks-tras-despliegue.md`.
 
+- [x] 25-nov · **Casos de fraude (S7-08, AUD-312):** UI-OFC-07 lista y UI-OFC-08 detalle en `/cumplimiento`, `/admin` y `/junta` (la junta solo consulta); botón "Abrir caso de fraude" en las alertas; reglas nuevas en filtros y parámetros; restricción por fraude sin vencimiento. Rama `feat/frontend/cumplimiento/casos-fraude`.
+
 ## Pendiente
 
 - [x] 19-nov · Backend de la revisión del 18-nov en PR: chat en vivo (ms12 #6, inf05 #28, ms13 #5), rol inversionista opcional (ms01 #17), filtro `ticker` (ms06 #7) y reparto real de la comisión (ms06 #8, ms12 #7, inf04 #19).
