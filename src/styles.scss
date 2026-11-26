@@ -1,3 +1,5 @@
+@use './styles/interfaz-interna';
+
 // Estilos globales de Acciones UD: tokens Medianoche Esmeralda
 // Paleta: #0B1210, #111D19, #10B981, #34D399, #E5E7EB, #7D9B93, #243B33
 
@@ -788,7 +790,7 @@ html {
   }
 
   aud-layout-rol aside {
-    background: rgb(255 255 255 / 88%) !important;
+    background: var(--aud-menu-fondo, rgb(255 255 255 / 88%)) !important;
     border-color: var(--borde) !important;
   }
 

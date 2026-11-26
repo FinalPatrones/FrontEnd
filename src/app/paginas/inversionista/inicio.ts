@@ -66,6 +66,9 @@ interface SectorTablero {
   template: `
     <div class="encabezado" audRevelar>
       <div>
+        <span class="etiqueta bienvenida-etiqueta">{{
+          'inicio.resumenFinanciero' | transloco
+        }}</span>
         <h1>{{ 'inicio.hola' | transloco: { nombre: primerNombre() } }}</h1>
         @if (sectores().length > 0) {
           <p class="texto-suave">
@@ -109,7 +112,10 @@ interface SectorTablero {
     }
 
     <div class="resumen" audRevelar>
-      <section class="tarjeta bloque" [attr.aria-label]="'inicio.miPortafolio' | transloco">
+      <section
+        class="tarjeta bloque bloque-patrimonio"
+        [attr.aria-label]="'inicio.miPortafolio' | transloco"
+      >
         <header>
           <h2>{{ 'inicio.miPortafolio' | transloco }}</h2>
           <a class="boton boton--texto" routerLink="/app/portafolio">{{
@@ -118,11 +124,11 @@ interface SectorTablero {
         </header>
         @if (portafolio(); as p) {
           <div class="cifras">
-            <div>
+            <div class="patrimonio">
               <span class="etiqueta">{{ 'portafolio.patrimonio' | transloco }}</span>
               <strong>{{ p.patrimonio | dinero }}</strong>
             </div>
-            <div>
+            <div class="resultado">
               <span class="etiqueta">{{ 'portafolio.pyg' | transloco }}</span>
               <strong
                 [class.positivo]="p.pygNoRealizada > 0"
@@ -131,7 +137,7 @@ interface SectorTablero {
                 {{ p.pygNoRealizada | dinero }} ({{ p.pygPct | number: '1.2-2' }} %)
               </strong>
             </div>
-            <div>
+            <div class="saldo-disponible">
               <span class="etiqueta">{{ 'portafolio.saldo' | transloco }}</span>
               <strong>{{ p.saldo.disponible | dinero }}</strong>
             </div>
@@ -233,7 +239,9 @@ interface SectorTablero {
       <p class="texto-suave cargando" role="status">{{ 'inicio.cargando' | transloco }}</p>
     }
     @for (s of sectores(); track s.codigo) {
-      <h2 audRevelar>{{ s.nombre | transloco }}</h2>
+      <h2 class="titulo-sector" audRevelar>
+        <span aria-hidden="true"></span>{{ s.nombre | transloco }}
+      </h2>
       <div class="cuadricula">
         @for (a of s.acciones; track a.ticker; let i = $index) {
           @let c = cotizacion(a.ticker)();
@@ -274,29 +282,55 @@ interface SectorTablero {
       align-items: flex-start;
       gap: 16px;
       flex-wrap: wrap;
+      padding: clamp(20px, 3vw, 30px);
+      border: 1px solid var(--border-default);
+      border-radius: 20px;
+      background: linear-gradient(120deg, var(--positivo-fondo), var(--aud-acento-suave));
+    }
+    .encabezado h1 {
+      margin: 8px 0 12px;
+      background: var(--aud-titulo);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .encabezado p {
+      max-width: 65ch;
+      margin: 0;
+    }
+    .bienvenida-etiqueta {
+      color: var(--aud-turquesa);
+      letter-spacing: 0.12em;
     }
     .acciones {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
     }
     h2 {
       margin: 24px 0 12px;
     }
     .resumen {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 16px;
-      margin-top: 20px;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 20px;
+      margin-top: 24px;
     }
     .bloque {
       display: grid;
       align-content: start;
       gap: 12px;
+      padding: 24px;
+      min-width: 0;
     }
     .bloque header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-default);
     }
     .bloque h2 {
       margin: 0;
@@ -304,15 +338,38 @@ interface SectorTablero {
     }
     .cifras {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
     .cifras div {
       display: grid;
-      gap: 2px;
+      gap: 6px;
+      padding: 16px;
+      min-width: 0;
+      border-radius: 12px;
+      background: var(--positivo-fondo);
     }
     .cifras strong {
-      font-size: 1.05rem;
+      font-size: clamp(1rem, 1.5vw, 1.25rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.035em;
+      overflow-wrap: anywhere;
+    }
+    .cifras .patrimonio {
+      grid-column: 1 / -1;
+      padding: 22px;
+      background: linear-gradient(110deg, var(--positivo-fondo), var(--aud-acento-suave));
+      border: 1px solid var(--border-default);
+    }
+    .patrimonio strong {
+      font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+      line-height: 1.25;
+    }
+    .cifras .saldo-disponible {
+      background: var(--aud-acento-suave);
+    }
+    .saldo-disponible strong {
+      color: var(--aud-azul);
     }
     .etiqueta {
       color: var(--texto-suave);
@@ -327,10 +384,10 @@ interface SectorTablero {
     }
     .lista li {
       display: grid;
-      grid-template-columns: 70px 1fr auto;
+      grid-template-columns: minmax(55px, auto) minmax(0, 1fr) auto;
       align-items: center;
       gap: 10px;
-      padding: 7px 4px;
+      padding: 14px 4px;
       border-bottom: 1px solid var(--border-default);
     }
     .lista li:last-child {
@@ -339,6 +396,9 @@ interface SectorTablero {
     .lista a {
       color: inherit;
       text-decoration: none;
+      color: var(--aud-azul);
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
     }
     .empresa {
       overflow: hidden;
@@ -349,6 +409,7 @@ interface SectorTablero {
       display: grid;
       justify-items: end;
       font-variant-numeric: tabular-nums;
+      font-weight: 600;
     }
     .positivo {
       color: var(--positivo);
@@ -363,9 +424,29 @@ interface SectorTablero {
       padding: 12px 0;
       text-align: center;
     }
+    @media (max-width: 1000px) {
+      .resumen {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     @media (max-width: 480px) {
       .cifras {
         grid-template-columns: 1fr;
+      }
+      .bloque {
+        padding: 18px 14px;
+      }
+      .lista li {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .lista li > .texto-suave {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: 0.8rem;
+      }
+      .lista li > .num {
+        grid-column: 2;
+        grid-row: 1 / 3;
       }
     }
     .aviso,
@@ -391,6 +472,27 @@ interface SectorTablero {
       border-color: var(--border-active);
       box-shadow: 0 22px 45px rgb(0 0 0 / 30%);
       transform: translateY(-3px);
+    }
+    .titulo-sector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 32px;
+    }
+    .titulo-sector > span {
+      width: 5px;
+      height: 24px;
+      border-radius: 4px;
+      background: linear-gradient(var(--primario), var(--aud-azul));
+    }
+    .cuadricula {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+      gap: 16px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      a.tarjeta:hover {
+        transform: none;
+      }
     }
   `,
 })

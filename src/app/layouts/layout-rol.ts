@@ -10,6 +10,7 @@ import { Fondo } from '../compartido/fondo';
 import { MENUS } from '../core/menus';
 import { Rol, rolesDe } from '../core/modelos';
 import { Sesion } from '../core/sesion';
+import { gruposNavegacion } from './navegacion-visual';
 
 /** Preferencia del menú plegado en este navegador (comodidad por usuario, no estado). */
 const CLAVE_PLEGADO = 'aud.menu.plegado';
@@ -58,7 +59,9 @@ function leerPlegado(): boolean {
         </button>
       </div>
       @if (premium()) {
-        <div class="rol texto-suave">{{ 'rol.premium' | transloco }}</div>
+        <div class="distintivo-premium">
+          <span aria-hidden="true">✦</span>{{ 'rol.premium' | transloco }}
+        </div>
       }
       @for (s of secciones(); track s.rol) {
         <section class="seccion">
@@ -80,8 +83,16 @@ function leerPlegado(): boolean {
           }
           @if (s.abierta) {
             <nav>
-              @for (o of s.opciones; track o.ruta) {
-                <a [routerLink]="o.ruta" routerLinkActive="activo">{{ o.texto | transloco }}</a>
+              @for (g of s.grupos; track g.id) {
+                <div class="categoria">{{ 'rol.categorias.' + g.id | transloco }}</div>
+                @for (o of g.opciones; track o.ruta) {
+                  <a [routerLink]="o.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page">
+                    <svg class="icono-menu" viewBox="0 0 24 24" aria-hidden="true">
+                      <path [attr.d]="o.icono" />
+                    </svg>
+                    <span>{{ o.texto | transloco }}</span>
+                  </a>
+                }
               }
             </nav>
           }
@@ -139,7 +150,7 @@ export class LayoutRol {
     const alternadas = this.alternadas();
     return orden.map((r) => ({
       rol: r,
-      opciones: MENUS[r].opciones,
+      grupos: gruposNavegacion(MENUS[r].opciones),
       abierta: alternadas[r] ?? r === actual,
     }));
   });
