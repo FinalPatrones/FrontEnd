@@ -9,6 +9,15 @@ import { Observable } from 'rxjs';
  * como dato personal del usuario; el resto de PII y los secretos llegan ya ocultos ("***")
  * desde el backend, también dentro de `evento`.
  */
+/**
+ * Cédula del usuario resuelta por ms09 contra ms01 (S7-06). No viaja por los eventos: la
+ * resuelve el backend por `usuarioId` y la agrega aquí. Puede faltar si ms01 no respondió.
+ */
+export interface Cedula {
+  numeroDocumento: string;
+  tipoDocumento?: string;
+}
+
 export interface RegistroAuditoria {
   secuencia: number;
   eventId: string;
@@ -20,6 +29,8 @@ export interface RegistroAuditoria {
   usuarioId?: string;
   ordenId?: string;
   ticker?: string;
+  /** Cédula del usuario del registro (S7-06); ausente si ms01 no la entregó. */
+  cedula?: Cedula;
   /** El evento tal como lo publicó el servicio productor. */
   evento: Record<string, unknown>;
   hashAnterior: string;
@@ -39,7 +50,11 @@ export interface PaginaAuditoria {
   datoPersonalVisible?: string;
 }
 
-/** Filtros de GET /auditoria/eventos (S6-06, AUD-172). Todos opcionales y combinables. */
+/**
+ * Filtros de GET /auditoria/eventos (S6-06, AUD-172). Todos opcionales y combinables.
+ * `cedula` NO se envía a ms09 (no hay índice cédula→usuarioId): filtra en el cliente
+ * sobre los registros ya cargados (ver `BusquedaAuditoria`).
+ */
 export interface FiltrosAuditoria {
   usuario?: string;
   orden?: string;
@@ -80,7 +95,7 @@ export interface EtapaTraza {
 
 /** GET /auditoria/ordenes/{id}/traza (S6-06): qué pasó con una orden y en qué condiciones. */
 export interface TrazaOrden {
-  orden: Record<string, unknown> & { ordenId: string };
+  orden: Record<string, unknown> & { ordenId: string; cedula?: Cedula };
   estadoActual: string | null;
   finalizada: boolean;
   hitos: { creacion: boolean; validacion: boolean; envio: boolean; ejecucion: boolean };

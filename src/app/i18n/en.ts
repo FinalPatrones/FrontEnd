@@ -1924,8 +1924,12 @@ export const EN: Traduccion = {
     nota: 'Newest first. Open an order to see its full trace.',
     enmascarado:
       'To protect personal data, only each user’s national ID is shown. Everything else (names, email, phone, address and any other sensitive data) appears as ***.',
+    sinCoincidenciasCedula: 'None of the loaded events has the national ID “{{ cedula }}”.',
     filtros: {
       usuario: 'User',
+      cedula: 'National ID',
+      cedulaPlaceholder: 'ID number',
+      cedulaAyuda: 'Filters the already loaded events by the user’s national ID.',
       orden: 'Order',
       ticker: 'Stock',
       tipo: 'Event type',
@@ -1943,12 +1947,14 @@ export const EN: Traduccion = {
       fecha: 'Occurred',
       tipo: 'Event',
       productor: 'Source',
+      cedula: 'National ID',
       usuario: 'User',
       orden: 'Order',
       hash: 'Hash',
       detalle: 'Detail',
     },
     detalle: {
+      cedula: 'User national ID',
       eventId: 'Event id',
       registradoEn: 'Recorded',
       hashAnterior: 'Previous hash',
@@ -1985,6 +1991,7 @@ export const EN: Traduccion = {
       mercadoCodigo: 'Market',
       vigencia: 'Time in force',
       usuarioId: 'User',
+      cedula: 'National ID',
     },
     etapa: {
       CREACION: 'Creation',

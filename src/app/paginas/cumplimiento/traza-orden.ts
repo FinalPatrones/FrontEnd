@@ -76,6 +76,15 @@ function tipoDeError(e: unknown): ErrorTraza {
               <dd [class.hash]="campo === 'usuarioId'">{{ t.orden[campo] }}</dd>
             }
           }
+          @if (t.orden.cedula?.numeroDocumento) {
+            <dt>{{ 'traza.orden.cedula' | transloco }}</dt>
+            <dd>
+              {{ t.orden.cedula?.numeroDocumento }}
+              @if (t.orden.cedula?.tipoDocumento) {
+                <span class="texto-suave"> ({{ t.orden.cedula?.tipoDocumento }})</span>
+              }
+            </dd>
+          }
           <dt>{{ 'traza.estadoActual' | transloco }}</dt>
           <dd>
             @if (estadoConocido(t.estadoActual)) {

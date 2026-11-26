@@ -1933,8 +1933,12 @@ export const ES = {
     nota: 'Del más reciente al más antiguo. Abra una orden para consultar su trazabilidad completa.',
     enmascarado:
       'Por protección de datos personales, de cada usuario solo se muestra la cédula. El resto (nombres, correo, teléfono, dirección y cualquier otro dato sensible) aparece como ***.',
+    sinCoincidenciasCedula: 'Ningún evento cargado tiene la cédula «{{ cedula }}».',
     filtros: {
       usuario: 'Usuario',
+      cedula: 'Cédula',
+      cedulaPlaceholder: 'Número de cédula',
+      cedulaAyuda: 'Filtra los eventos ya cargados por la cédula del usuario.',
       orden: 'Orden',
       ticker: 'Acción',
       tipo: 'Tipo de evento',
@@ -1952,12 +1956,14 @@ export const ES = {
       fecha: 'Ocurrió',
       tipo: 'Evento',
       productor: 'Origen',
+      cedula: 'Cédula',
       usuario: 'Usuario',
       orden: 'Orden',
       hash: 'Hash',
       detalle: 'Detalle',
     },
     detalle: {
+      cedula: 'Cédula del usuario',
       eventId: 'Id del evento',
       registradoEn: 'Registrado',
       hashAnterior: 'Hash anterior',
@@ -1995,6 +2001,7 @@ export const ES = {
       mercadoCodigo: 'Mercado',
       vigencia: 'Vigencia',
       usuarioId: 'Usuario',
+      cedula: 'Cédula',
     },
     etapa: {
       CREACION: 'Creación',
