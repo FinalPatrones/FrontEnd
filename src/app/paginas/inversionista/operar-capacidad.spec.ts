@@ -45,6 +45,35 @@ describe('Operar · cuánto puede comprar y vender (ms04 /ordenes/capacidad)', (
 
   const peticionCapacidad = () => backend.expectOne((r) => r.url === '/api/ordenes/capacidad');
 
+  it('muestra los tipos de orden por sentido y vuelve a Market al comprar', async () => {
+    await calma();
+    peticionCapacidad().flush(capacidad({ tipo: 'MARKET' }));
+    await fixture.whenStable();
+
+    const tipos = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('.tipo')].map((b) =>
+        b.textContent?.replace('?', '').trim(),
+      );
+    const sentidos = el.querySelectorAll<HTMLButtonElement>('.sentido');
+    expect(tipos()).toEqual(['Market', 'Limit']);
+
+    for (const tipo of ['Stop Loss', 'Take Profit']) {
+      sentidos[1].click();
+      await fixture.whenStable();
+      expect(tipos()).toEqual(['Market', 'Limit', 'Stop Loss', 'Take Profit']);
+      [...el.querySelectorAll<HTMLButtonElement>('.tipo')]
+        .find((b) => b.textContent?.includes(tipo))!
+        .click();
+      await fixture.whenStable();
+      expect(el.querySelector('.tipo.activo')?.textContent).toContain(tipo);
+
+      sentidos[0].click();
+      await fixture.whenStable();
+      expect(tipos()).toEqual(['Market', 'Limit']);
+      expect(el.querySelector('.tipo.activo')?.textContent).toContain('Market');
+    }
+  });
+
   it('muestra el máximo de compra y de venta, lo apartado y permite usar el máximo', async () => {
     await calma();
     const peticion = peticionCapacidad();
