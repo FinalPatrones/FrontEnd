@@ -6,6 +6,7 @@ import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Accion } from '../../core/modelos';
+import { ES } from '../../i18n/es';
 import { InicioInversionista } from './inicio';
 
 registerLocaleData(localeEsCo);
@@ -108,7 +109,7 @@ describe('InicioInversionista (UI-INV-01)', () => {
     expect(texto()).toContain('Mi portafolio');
     expect(texto()).toContain('AAPL');
     expect(texto()).toContain('10,00 %');
-    expect(texto()).toContain('Mi watchlist');
+    expect(texto()).toContain(ES.inicio.miWatchlist);
     expect(texto()).toContain('No tiene acciones fijadas en su watchlist');
   });
 
@@ -164,7 +165,7 @@ describe('InicioInversionista (UI-INV-01)', () => {
     await fixture.whenStable();
 
     expect(texto()).toContain('Sectores destacados');
-    expect(texto()).toContain('Seleccione los suyos');
+    expect(texto()).toContain(ES.inicio.eligeTuyos);
     expect(texto()).toContain('Sin cotización en el proveedor');
     expect(texto()).toContain('Cargando precio…');
   });
@@ -182,7 +183,7 @@ describe('InicioInversionista (UI-INV-01)', () => {
       );
     await fixture.whenStable();
 
-    expect(texto()).toContain('El catálogo de acciones no responde');
+    expect(texto()).toContain(ES.inicio.catalogoCaido);
     expect(texto()).toContain('AAPL');
     expect(texto()).toContain('El proveedor de datos de mercado no responde');
   });

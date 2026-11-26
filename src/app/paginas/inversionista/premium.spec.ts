@@ -4,6 +4,7 @@ import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Sesion } from '../../core/sesion';
+import { ES } from '../../i18n/es';
 import {
   Navegador,
   Suscripcion,
@@ -260,7 +261,7 @@ describe('Premium (ms11, AUD-203)', () => {
       await vi.advanceTimersByTimeAsync(0);
       f.detectChanges();
       expect(renovar).toHaveBeenCalledTimes(1);
-      expect(texto(f)).toContain('¡Bienvenido a Premium!');
+      expect(texto(f)).toContain(ES.premium.exito.listo);
       expect(planPendiente()).toBeNull();
       f.destroy();
     });
@@ -283,7 +284,7 @@ describe('Premium (ms11, AUD-203)', () => {
       await vi.advanceTimersByTimeAsync(INTERVALO_EXITO_MS);
       f.detectChanges();
       expect(intentos).toBe(2);
-      expect(texto(f)).toContain('¡Bienvenido a Premium!');
+      expect(texto(f)).toContain(ES.premium.exito.listo);
     });
 
     it('si nunca se confirma ofrece consultar de nuevo', async () => {
@@ -354,7 +355,7 @@ describe('Premium (ms11, AUD-203)', () => {
       const r = backend.expectOne({ method: 'POST', url: '/api/suscripciones/me/cancelar' });
       r.flush(suscripcion({ renovacion_automatica: false }));
       f.detectChanges();
-      expect(texto(f)).toContain('la renovación quedó cancelada');
+      expect(texto(f)).toContain(ES.suscripcion.cancelada);
       expect(texto(f)).toContain('Activa · sin renovación');
       expect(texto(f)).toContain('Premium hasta');
       expect(boton(f, 'Cancelar la renovación')).toBeUndefined();
