@@ -4,6 +4,7 @@ import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ReglaAlerta } from '../core/alertas';
+import { ES } from '../i18n/es';
 import { cotizacionApi } from '../pruebas/mercado';
 import { FormularioAlerta } from './formulario-alerta';
 
@@ -113,7 +114,7 @@ describe('FormularioAlerta', () => {
     await f.whenStable();
     // CMP-28: selector de acción con búsqueda; sin elegir muestra la invitación.
     const entrada = f.nativeElement.querySelector('#alerta-accion') as HTMLInputElement;
-    expect(entrada.placeholder).toBe('Elija una acción');
+    expect(entrada.placeholder).toBe(ES.alertas.elegirAccion);
     entrada.click();
     f.detectChanges();
     const opciones = [...f.nativeElement.querySelectorAll('[role=option] .ticker')].map((o) =>

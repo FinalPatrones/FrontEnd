@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MisDatosBroker, UsuarioMe } from '../../core/cuenta';
+import { ES } from '../../i18n/es';
 import { DatosBroker, validar } from './datos-broker';
 
 const URL = '/api/usuarios/me/datos-broker';
@@ -164,7 +165,7 @@ describe('Datos del bróker (HU-08 CA3)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Estamos actualizando tus datos en el broker');
+    expect(el.textContent).toContain(ES.sincronizacion.PENDIENTE);
     expect((el.querySelector('fieldset') as HTMLFieldSetElement).disabled).toBe(true);
     expect((el.querySelector('button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
     backend.expectNone('/api/usuarios/me');

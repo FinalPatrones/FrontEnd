@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Sesion } from '../../core/sesion';
+import { ES } from '../../i18n/es';
 import { boton, enviar, escribir, texto } from '../../pruebas/formularios';
 import { tokenDePrueba } from '../../pruebas/tokens';
 import { CONSULTAS_MAXIMAS, EstadoCuenta, INTERVALO_CONSULTA_MS } from './estado-cuenta';
@@ -149,14 +150,14 @@ describe('UI-PUB-07 y UI-PUB-04', () => {
         sincronizacionBroker: { versionDatos: 2, estado: 'PENDIENTE' },
       });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('Estamos actualizando tus datos en el broker');
+      expect(texto(fixture)).toContain(ES.sincronizacion.PENDIENTE);
       vi.advanceTimersByTime(INTERVALO_CONSULTA_MS);
       backend.expectOne('/api/usuarios/me').flush({
         perfil: { cuentaBrokerEstado: 'ACTIVE' },
         sincronizacionBroker: { versionDatos: 2, estado: 'SINCRONIZADO' },
       });
       fixture.detectChanges();
-      expect(texto(fixture)).toContain('Tus datos están sincronizados');
+      expect(texto(fixture)).toContain('Sus datos están sincronizados');
       vi.advanceTimersByTime(INTERVALO_CONSULTA_MS * 3);
       backend.expectNone('/api/usuarios/me');
       fixture.destroy();

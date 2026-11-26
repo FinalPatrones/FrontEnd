@@ -49,6 +49,7 @@ export const EN: Traduccion = {
     restringida: 'Your account has restricted operations: you can browse, but not trade.',
     masInformacion: 'Learn more',
     navPrincipal: 'Main navigation',
+    categorias: { principal: 'Overview', herramientas: 'Tools', cuenta: 'My account' },
   },
   roles: {
     inversionista: 'Investor',
@@ -83,7 +84,7 @@ export const EN: Traduccion = {
     reglasAnomalia: 'Anomaly rules',
     alertas: 'Alerts',
     busqueda: 'Search',
-    dashboard: 'Dashboard',
+    dashboard: 'Executive overview',
     watchlist: 'Watchlist',
   },
   landing: {
@@ -157,7 +158,7 @@ export const EN: Traduccion = {
     verificando: 'Verifying…',
     continuar: 'Continue',
     olvidaste: 'Forgot your password?',
-    sinCuenta: "Don't have an account?",
+    sinCuenta: 'Do not have an account?',
     demo: 'Demo access (development only)',
     rolDemo: 'Demo role',
     entrarDemo: 'Enter without backend',
@@ -554,7 +555,7 @@ export const EN: Traduccion = {
     exportaciones: 'Exports',
     accesoDenegado: 'Access denied',
     sesionExpirada: 'Session expired',
-    algoSalioMal: 'Something went wrong',
+    algoSalioMal: 'The operation could not be completed',
     cuentaRestringida: 'Restricted account',
     noEncontrada: 'Page not found',
     marca: 'Acciones UD',
@@ -563,7 +564,7 @@ export const EN: Traduccion = {
   },
   sistema: {
     noAcceso: {
-      titulo: "You don't have access to this section",
+      titulo: 'Access to this section is not permitted',
       mensaje:
         'Your role does not allow you to see this page. If you think this is a mistake, contact the administrator.',
     },
@@ -572,7 +573,7 @@ export const EN: Traduccion = {
       mensaje: 'For security we closed your session. Sign in again to continue where you left off.',
     },
     error: {
-      titulo: 'Something went wrong',
+      titulo: 'The operation could not be completed',
       mensaje: 'A service did not respond. Try again in a few minutes.',
     },
     restringida: {
@@ -581,7 +582,7 @@ export const EN: Traduccion = {
         'You can view your portfolio and orders, but not trade while compliance reviews your activity. We emailed you the reason and the term; we will also email you when an administrator lifts the restriction.',
     },
     noEncontrada: {
-      titulo: "We couldn't find this page",
+      titulo: 'The requested page could not be found',
       mensaje: 'The address does not exist or has changed.',
     },
     mensajePorDefecto: 'The address does not exist or was moved. Check the link or go back home.',
@@ -687,7 +688,7 @@ export const EN: Traduccion = {
     cerrar: 'Sign out',
   },
   sincronizacion: {
-    PENDIENTE: 'We are updating your details with the broker',
+    PENDIENTE: 'Your details are being updated with the broker.',
     SINCRONIZADO: 'Your details are synchronized with the broker.',
     RECHAZADO: 'The broker rejected the update. Review the reason and correct your details.',
     actualizar: 'Refresh',
@@ -890,18 +891,20 @@ export const EN: Traduccion = {
   },
   inicio: {
     miPortafolio: 'My portfolio',
-    miWatchlist: 'My watchlist',
-    verTodo: 'View all',
+    miWatchlist: 'Watchlist',
+    verTodo: 'View details',
     portafolioVacio: 'You do not have any open positions yet.',
-    hola: 'Hi, {{ nombre }}',
+    hola: 'Welcome, {{ nombre }}',
+    resumenFinanciero: 'Your investment overview',
     tusSectores: 'Your sectors of interest',
     destacados: 'Featured sectors',
-    eligeTuyos: 'choose yours',
+    eligeTuyos: 'Configure interests',
     vender: 'Sell',
     comprar: 'Buy',
     proveedorCaido: 'The market data provider is not responding: showing the last saved prices.',
     errorCotizaciones: 'Quotes could not be retrieved. Retrying every 15 seconds.',
-    catalogoCaido: 'The stock catalog is not responding: showing sample stocks.',
+    catalogoCaido:
+      'The stock catalog is unavailable. Reference symbols are shown with available quotes.',
     cargando: 'Loading your sectors…',
     sinCotizacion: 'No quote from the provider',
     cargandoPrecio: 'Loading price…',
@@ -1238,7 +1241,7 @@ export const EN: Traduccion = {
     mercado: 'Market',
     comisionTitulo: 'Fee per trade',
     comisionAyuda:
-      'Pick a market and enter the percentage charged on the value of each buy or sell.',
+      'Select a market and enter the percentage charged on the value of each purchase or sale.',
     todos: 'All markets',
     todosAyuda: 'Used by markets without their own percentage',
     desde: 'since {{ fecha }}',
@@ -1545,7 +1548,7 @@ export const EN: Traduccion = {
     cerrarPanel: 'Close the price alert',
     titulo: 'Price alerts',
     subtitulo:
-      'We let you know when a stock reaches the price you care about. Alerts only notify: they never buy or sell for you.',
+      'Receive a notification when a stock reaches your specified price. Alerts do not execute purchases or sales.',
     nueva: 'New alert',
     accion: 'Stock',
     tickerAyuda: 'Ticker, e.g. AAPL',
@@ -2256,7 +2259,7 @@ export const EN: Traduccion = {
     avisoEfecto:
       "On save, this market's queued orders go Under Review and followers of its open and close are notified.",
     horarioTitulo: 'Weekly hours',
-    horarioAyuda: "Market local time ({{zona}}). Unchecked days don't trade.",
+    horarioAyuda: 'Market local time ({{zona}}). Trading is unavailable on unchecked days.',
     apertura: 'Open',
     cierre: 'Close',
     motivo: 'Reason for the change (optional)',
@@ -2540,7 +2543,7 @@ export const EN: Traduccion = {
       esperando: 'Activating your subscription',
       esperandoTexto:
         'Stripe confirmed the payment and we are waiting for its notice. This takes a few seconds.',
-      listo: 'Welcome to Premium!',
+      listo: 'Premium subscription activated',
       listoTexto: 'Your subscription is active. Next renewal:',
       demora: 'The payment is taking a while to confirm',
       demoraTexto:
@@ -2577,7 +2580,7 @@ export const EN: Traduccion = {
     confirmar: 'Cancel the renewal? You keep Premium until the end of the paid period.',
     siCancelar: 'Yes, cancel',
     noCancelar: 'No',
-    cancelada: 'Done: the renewal was cancelled.',
+    cancelada: 'Automatic renewal has been cancelled.',
     volverPremium: 'Get Premium again',
     portal: 'Card and invoices in Stripe',
     pagos: 'Payment history',

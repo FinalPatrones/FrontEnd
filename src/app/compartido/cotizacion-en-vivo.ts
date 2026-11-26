@@ -49,16 +49,31 @@ import { Dinero } from './dinero';
   styles: `
     :host {
       display: block;
+      min-width: 0;
     }
     .encabezado {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+    .encabezado strong {
+      font-size: 1.05rem;
+      letter-spacing: 0.035em;
+      color: var(--aud-azul, var(--texto));
+    }
+    .encabezado .texto-suave {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
     }
     .precio {
-      margin: 10px 0 4px;
-      font-size: 1.5rem;
+      margin: 18px 0 10px;
+      font-size: clamp(1.25rem, 2vw, 1.8rem);
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
       font-weight: 700;
       border-radius: 4px;
       transition: background-color 0.6s;

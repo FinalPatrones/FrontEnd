@@ -1,0 +1,148 @@
+// Tokens propios del área autenticada: la portada conserva sus estilos y paleta.
+aud-layout-rol {
+  --aud-azul: #7dd3fc;
+  --aud-turquesa: #5eead4;
+  --aud-acento-suave: rgb(56 189 248 / 8%);
+  --aud-seleccion: linear-gradient(100deg, rgb(16 185 129 / 18%), rgb(56 189 248 / 10%));
+  --aud-menu-fondo: linear-gradient(175deg, #10251f, #0c2026);
+  --aud-titulo: linear-gradient(110deg, #f5fff9 5%, #7dd3fc 55%, #64f5c0);
+  --aud-superficie: linear-gradient(140deg, rgb(23 55 45 / 86%), rgb(15 37 45 / 82%));
+  --aud-sombra: 0 12px 32px rgb(0 0 0 / 16%);
+
+  main {
+    line-height: 1.6;
+  }
+
+  main h1 {
+    font-size: clamp(1.65rem, 2.7vw, 2.3rem);
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+    color: var(--texto);
+    background: var(--aud-titulo);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  main h2 {
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+  }
+
+  main > router-outlet + * {
+    display: block;
+    min-width: 0;
+  }
+
+  main .tarjeta {
+    background: var(--aud-superficie);
+    box-shadow: var(--aud-sombra);
+    border-color: color-mix(in srgb, var(--aud-azul) 13%, var(--border-default));
+  }
+
+  .boton {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .boton:not(:disabled):hover {
+    border-color: var(--aud-azul);
+    box-shadow: 0 4px 16px var(--glow-blue);
+  }
+
+  .boton--primario {
+    background: linear-gradient(115deg, var(--primario), #17b8a5);
+    color: #061c16;
+    border-color: transparent;
+  }
+
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--aud-azul);
+    outline-offset: 3px;
+  }
+
+  main :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    border-radius: 10px;
+    accent-color: var(--primario);
+  }
+
+  main .tabla th {
+    padding-block: 14px;
+    color: var(--texto-suave);
+    background: var(--aud-acento-suave);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  main .tabla td {
+    vertical-align: middle;
+  }
+
+  main .tabla tbody tr:hover {
+    background: var(--aud-acento-suave);
+  }
+
+  main .metrica strong {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 480px) {
+    main {
+      padding-inline: 14px;
+    }
+    main .tarjeta {
+      min-width: 0;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  aud-layout-rol main h1 {
+    background: none;
+    -webkit-text-fill-color: CanvasText;
+    color: CanvasText;
+  }
+}
+
+:root[data-tema='claro'] aud-layout-rol {
+  --aud-azul: #216a91;
+  --aud-turquesa: #087d74;
+  --aud-acento-suave: #eef7fb;
+  --aud-seleccion: linear-gradient(100deg, #e1f3e9, #e7f3fb);
+  --aud-menu-fondo: linear-gradient(175deg, #ffffff, #f0f8fb);
+  --aud-titulo: linear-gradient(110deg, #175d46 5%, #216a91 60%, #087d74);
+  --aud-superficie: #ffffff;
+  --aud-sombra: 0 8px 28px rgb(27 65 72 / 7%);
+  --texto-suave: #526c62;
+
+  aside {
+    background: var(--aud-menu-fondo) !important;
+  }
+
+  main .tarjeta {
+    box-shadow: var(--aud-sombra) !important;
+  }
+
+  .boton--primario {
+    background: linear-gradient(115deg, #287650, #087d74) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+  }
+
+  main .tabla th {
+    background: var(--aud-acento-suave);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  aud-layout-rol :is(.boton, aside nav a, a.tarjeta) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

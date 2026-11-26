@@ -51,6 +51,7 @@ export const ES = {
     restringida: 'Su cuenta tiene operaciones restringidas: puede consultar, pero no operar.',
     masInformacion: 'Más información',
     navPrincipal: 'Navegación principal',
+    categorias: { principal: 'Principal', herramientas: 'Herramientas', cuenta: 'Mi cuenta' },
   },
   roles: {
     inversionista: 'Inversionista',
@@ -85,8 +86,8 @@ export const ES = {
     reglasAnomalia: 'Reglas de anomalía',
     alertas: 'Alertas',
     busqueda: 'Búsqueda',
-    dashboard: 'Dashboard',
-    watchlist: 'Watchlist',
+    dashboard: 'Panel ejecutivo',
+    watchlist: 'Lista de seguimiento',
   },
   landing: {
     etiqueta: 'Plataforma de inversión bursátil',
@@ -149,8 +150,8 @@ export const ES = {
     noDisponible: 'El servicio no está disponible en este momento.',
     codigoNoEnviado:
       'No fue posible enviar el código de verificación. Inténtelo nuevamente en unos minutos.',
-    inesperado: 'Ocurrió un error inesperado.',
-    solicitud: 'No se pudo completar la solicitud.',
+    inesperado: 'No fue posible completar la operación. Inténtelo nuevamente.',
+    solicitud: 'No fue posible completar la solicitud.',
   },
   login: {
     titulo: 'Iniciar sesión',
@@ -560,7 +561,7 @@ export const ES = {
     exportaciones: 'Exportaciones',
     accesoDenegado: 'Acceso denegado',
     sesionExpirada: 'Sesión expirada',
-    algoSalioMal: 'Se ha presentado un inconveniente.',
+    algoSalioMal: 'No fue posible completar la operación',
     cuentaRestringida: 'Cuenta restringida',
     noEncontrada: 'Página no encontrada',
     marca: 'Acciones UD',
@@ -579,8 +580,9 @@ export const ES = {
         'Por seguridad cerramos su sesión. Inicie sesión nuevamente para continuar donde estaba.',
     },
     error: {
-      titulo: 'Se ha presentado un inconveniente.',
-      mensaje: 'Se ha presentado un inconveniente. Inténtelo nuevamente en unos minutos.',
+      titulo: 'No fue posible completar la operación',
+      mensaje:
+        'El servicio no está disponible en este momento. Inténtelo nuevamente en unos minutos.',
     },
     restringida: {
       titulo: 'Su cuenta tiene operaciones restringidas',
@@ -694,11 +696,11 @@ export const ES = {
     cerrar: 'Cerrar sesión',
   },
   sincronizacion: {
-    PENDIENTE: 'Estamos actualizando tus datos en el broker',
-    SINCRONIZADO: 'Tus datos están sincronizados con el broker.',
-    RECHAZADO: 'El broker rechazó la actualización. Revisa el motivo y corrige tus datos.',
+    PENDIENTE: 'Sus datos se están actualizando con el bróker.',
+    SINCRONIZADO: 'Sus datos están sincronizados con el bróker.',
+    RECHAZADO: 'El bróker rechazó la actualización. Revise el motivo y corrija sus datos.',
     actualizar: 'Actualizar',
-    tope: 'La actualización sigue pendiente. Puedes consultar el estado con Actualizar.',
+    tope: 'La actualización sigue pendiente. Puede consultar el estado mediante Actualizar.',
   },
   datosBroker: {
     guardarCambios: 'Guardar cambios de identificación',
@@ -898,19 +900,21 @@ export const ES = {
   },
   inicio: {
     miPortafolio: 'Mi portafolio',
-    miWatchlist: 'Mi watchlist',
-    verTodo: 'Ver todo',
+    miWatchlist: 'Lista de seguimiento',
+    verTodo: 'Consultar detalle',
+    resumenFinanciero: 'Panorama de sus inversiones',
     portafolioVacio: 'Aún no dispone de posiciones abiertas.',
     hola: 'Bienvenido, {{ nombre }}',
     tusSectores: 'Sus sectores de interés',
     destacados: 'Sectores destacados',
-    eligeTuyos: 'Seleccione los suyos',
+    eligeTuyos: 'Configurar intereses',
     vender: 'Vender',
     comprar: 'Comprar',
     proveedorCaido:
       'El proveedor de datos de mercado no responde: se muestran los últimos precios guardados.',
     errorCotizaciones: 'No se pudieron consultar las cotizaciones. Se reintenta cada 15 segundos.',
-    catalogoCaido: 'El catálogo de acciones no responde: se muestran acciones de ejemplo.',
+    catalogoCaido:
+      'El catálogo no está disponible. Se muestran símbolos de referencia con sus cotizaciones disponibles.',
     cargando: 'Cargando sus sectores…',
     sinCotizacion: 'Sin cotización en el proveedor',
     cargandoPrecio: 'Cargando precio…',
@@ -1204,7 +1208,7 @@ export const ES = {
       esperando: 'Confirmando su pago',
       esperandoTexto: 'Stripe está confirmando el pago. Esto tarda unos segundos.',
       acreditadoEtiqueta: 'Depósito acreditado',
-      acreditado: '¡Listo! Su depósito está disponible',
+      acreditado: 'Su depósito está disponible',
       acreditadoTexto: 'Se acreditaron {{ monto }} a su saldo disponible.',
       fallido: 'No se pudo procesar el pago',
       sinCobro: 'No se hizo ningún cobro.',
@@ -1536,7 +1540,7 @@ export const ES = {
       SOBRE: 'suba a',
       BAJO: 'baje a',
     },
-    elegirAccion: 'Elija una acción',
+    elegirAccion: 'Seleccionar una acción',
     precioDe: 'Precio actual de {{ ticker }}',
     llegueA: 'Avisarme cuando el precio llegue a (USD)',
     atajos: 'Atajos desde el precio actual',
@@ -1881,7 +1885,7 @@ export const ES = {
   },
   notificaciones: {
     titulo: 'Centro de notificaciones',
-    subtitulo: 'Lo que Acciones UD le avisó y por qué canal. Elija qué recibir en',
+    subtitulo: 'Historial de notificaciones y canales de entrega. Configure sus preferencias en',
     preferencias: 'sus preferencias',
     soloNoLeidas: 'Solo no leídas',
     marcarTodas: 'Marcar todas como leídas',
@@ -2558,7 +2562,7 @@ export const ES = {
       esperando: 'Estamos activando su suscripción',
       esperandoTexto:
         'Stripe confirmó el pago y estamos esperando su aviso. Esto tarda unos segundos.',
-      listo: '¡Bienvenido a Premium!',
+      listo: 'Suscripción Premium activada',
       listoTexto: 'Su suscripción quedó activa. Próxima renovación:',
       demora: 'El pago está tardando en confirmarse',
       demoraTexto:
@@ -2595,7 +2599,7 @@ export const ES = {
     confirmar: '¿Cancelar la renovación? Conserva Premium hasta el final del periodo pagado.',
     siCancelar: 'Sí, cancelar',
     noCancelar: 'No',
-    cancelada: 'Listo: la renovación quedó cancelada.',
+    cancelada: 'La renovación automática fue cancelada.',
     volverPremium: 'Volver a Premium',
     portal: 'Tarjeta y facturas en Stripe',
     pagos: 'Historial de pagos',
