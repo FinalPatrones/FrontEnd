@@ -73,3 +73,9 @@ push a main ──► GitHub Actions ──► runner self-hosted en la VPS (eti
 - La imagen compila Angular con `node:24-slim` y sirve los estáticos con `nginx-unprivileged` en el puerto 8080 ([`nginx.conf`](nginx.conf)): rutas de Angular caen en `index.html`, archivos con hash con caché de un año.
 - El servicio `frontend` está declarado en el compose de **inf04-Despliegue**; el Nginx del host (rol `nginx` de **inf05-Ansible**) reenvía `location /` a `127.0.0.1:8100`. Las rutas `/api`, `/webhooks`, `/ws` y `/salud/*` tienen prefijo más largo y siguen yendo a los ms#.
 - Salud pública: `/salud/frontend`.
+
+## Licencia
+
+Software propietario. © 2026 Daniel Mateo Ballesteros Molina, Carlos Alberto Barriga Gamez, Laura Culma y Alejandro Nuñez. Todos los derechos reservados.
+
+No se permite usar, copiar, modificar, distribuir ni desplegar este código sin autorización escrita de los titulares. El docente y los evaluadores de la Universidad Distrital pueden consultarlo y ejecutarlo para revisarlo y calificarlo. Las dependencias de terceros conservan sus propias licencias. Las condiciones completas están en [`LICENSE`](LICENSE).
