@@ -264,7 +264,15 @@ const VACIOS: FiltrosAuditoria = {
                     —
                   }
                 </td>
-                <td class="hash" [attr.title]="r.usuarioId ?? null">{{ corto(r.usuarioId) }}</td>
+                <td class="hash" [attr.title]="r.usuarioId ?? null">
+                  @if (r.usuarioId) {
+                    <a [routerLink]="['/cumplimiento/usuarios', r.usuarioId]">{{
+                      corto(r.usuarioId)
+                    }}</a>
+                  } @else {
+                    {{ corto(r.usuarioId) }}
+                  }
+                </td>
                 <td class="hash" [attr.title]="r.ordenId ?? null">
                   @if (r.ordenId) {
                     <a [routerLink]="['/cumplimiento/ordenes', r.ordenId]">{{

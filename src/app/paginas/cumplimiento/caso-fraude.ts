@@ -81,6 +81,10 @@ function errorAccion(e: unknown): string {
           </p>
         }
         @if (zona === 'cumplimiento') {
+          <a [routerLink]="['/cumplimiento/usuarios', c.usuarioId]">
+            {{ 'ficha.verFicha' | transloco }}
+          </a>
+          ·
           <a [routerLink]="['/cumplimiento/busqueda']" [queryParams]="{ usuario: c.usuarioId }">
             {{ 'anomalias.verEventos' | transloco }}
           </a>

@@ -116,11 +116,12 @@ describe('UI-OFC-02 · filtros y enlace a la traza (S6-06, AUD-172)', () => {
       datosCompletos: false,
       datoPersonalVisible: 'cedula',
     });
-    const enlace = raiz(f).querySelector('tbody a') as HTMLAnchorElement;
-    expect(enlace.getAttribute('href')).toBe(
+    const enlaces = [...raiz(f).querySelectorAll('tbody a[href^="/cumplimiento/ordenes/"]')];
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
       '/cumplimiento/ordenes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    );
-    expect(raiz(f).querySelectorAll('tbody a').length).toBe(1);
+    ]);
+    // El usuario de cada registro enlaza a su ficha (UI-OFC-03).
+    expect(raiz(f).querySelector('tbody a[href^="/cumplimiento/usuarios/"]')).not.toBeNull();
   });
 
   it('filtra por cédula en el cliente sobre los eventos cargados (S7-06)', async () => {
