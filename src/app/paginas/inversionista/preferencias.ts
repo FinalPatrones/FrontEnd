@@ -8,6 +8,7 @@ import { Revelar } from '../../compartido/efectos';
 import { PestanasPerfil } from '../../compartido/pestanas-perfil';
 import { errorDeAutenticacion } from '../../core/autenticacion';
 import { ConfiguracionPublica } from '../../core/configuracion-publica';
+import { ReportesApi } from '../../core/reportes';
 import {
   CANALES_NOTIFICACION,
   CanalNotificacion,
@@ -198,12 +199,51 @@ function numero(valor: unknown): number | null {
                         }
                       </tr>
                     }
+                    <!-- Reporte mensual automático (HU-57): lo gestiona ms10, no ms01, y
+                         solo se envía por correo. Por eso es una fila aparte de la matriz. -->
+                    @if (reporteMensual() !== null) {
+                      <tr>
+                        <td>{{ 'cat.evento.REPORTE_MENSUAL' | transloco }}</td>
+                        @for (c of canales(); track c.codigo) {
+                          <td>
+                            @if (c.codigo === 'EMAIL') {
+                              <input
+                                type="checkbox"
+                                name="REPORTE_MENSUAL-EMAIL"
+                                [attr.aria-label]="
+                                  'preferencias.eventoPorCanal'
+                                    | transloco
+                                      : {
+                                          evento: 'cat.evento.REPORTE_MENSUAL' | transloco,
+                                          canal: c.nombre | transloco,
+                                        }
+                                "
+                                [checked]="reporteMensual()"
+                                (change)="alternarReporteMensual()"
+                              />
+                            } @else {
+                              <input
+                                type="checkbox"
+                                disabled
+                                [attr.aria-label]="
+                                  'preferencias.soloCorreo'
+                                    | transloco: { canal: c.nombre | transloco }
+                                "
+                              />
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
                   </tbody>
                 </table>
               </div>
               <p class="texto-suave">
                 {{ 'preferencias.sinCanales' | transloco }}
               </p>
+              @if (reporteMensual() !== null) {
+                <p class="texto-suave">{{ 'preferencias.reporteMensualAyuda' | transloco }}</p>
+              }
               <button class="boton boton--primario" type="submit" [disabled]="guardando()">
                 {{
                   (guardando() ? 'preferencias.guardando' : 'preferencias.guardarNotificaciones')
@@ -410,6 +450,7 @@ export class Preferencias implements OnInit {
 
   private readonly cuenta = inject(Cuenta);
   private readonly configuracion = inject(ConfiguracionPublica);
+  private readonly reportes = inject(ReportesApi);
 
   protected readonly pestanas = PESTANAS;
   protected readonly eventos = EVENTOS_NOTIFICACION;
@@ -430,6 +471,10 @@ export class Preferencias implements OnInit {
   // Notificaciones
   protected readonly matriz = signal<Matriz | null>(null);
   protected readonly personalizadas = signal(false);
+  // Reporte mensual automático (HU-57, ms10). null mientras ms10 no responde: la fila no se
+  // muestra hasta conocer el estado, así un fallo de ms10 no bloquea el resto de preferencias.
+  protected readonly reporteMensual = signal<boolean | null>(null);
+  private reporteMensualOriginal: boolean | null = null;
 
   // Telegram: `TELEGRAM_ACTIVO` del contenedor lo muestra u oculta (y ms01 confirma).
   protected readonly telegramActivo = computed(
@@ -496,6 +541,14 @@ export class Preferencias implements OnInit {
       },
       error: fallo,
     });
+    this.reportes.suscripcionMensual().subscribe({
+      next: (s) => {
+        this.reporteMensual.set(s.activo);
+        this.reporteMensualOriginal = s.activo;
+      },
+      // ms10 es otro servicio: si no responde, el resto de preferencias sigue funcionando.
+      error: () => this.reporteMensual.set(null),
+    });
     if (this.configuracion.telegramActivo()) {
       this.cuenta.telegram().subscribe({
         next: (t) => {
@@ -543,6 +596,10 @@ export class Preferencias implements OnInit {
     });
   }
 
+  protected alternarReporteMensual(): void {
+    this.reporteMensual.update((v) => (v === null ? v : !v));
+  }
+
   protected guardarNotificaciones(): void {
     const m = this.matriz();
     if (!m) {
@@ -555,9 +612,28 @@ export class Preferencias implements OnInit {
       (p) => {
         this.personalizadas.set(!!p.personalizadas);
         this.matriz.set(this.aMatriz(p.notificaciones));
+        this.guardarReporteMensual();
       },
       'preferencias.okNotificaciones',
     );
+  }
+
+  /**
+   * Persiste el reporte mensual en ms10 solo si cambió. Va después de guardar la matriz de
+   * ms01, en su propia petición: un fallo aquí no revierte lo ya guardado en ms01.
+   */
+  private guardarReporteMensual(): void {
+    const activo = this.reporteMensual();
+    if (activo === null || activo === this.reporteMensualOriginal) {
+      return;
+    }
+    this.reportes.guardarSuscripcionMensual(activo).subscribe({
+      next: (s) => {
+        this.reporteMensual.set(s.activo);
+        this.reporteMensualOriginal = s.activo;
+      },
+      error: (e: unknown) => this.error.set(errorDeAutenticacion(e).mensaje),
+    });
   }
 
   protected minutosEnlace(enlace: EnlaceTelegram): number {

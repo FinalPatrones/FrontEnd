@@ -247,6 +247,7 @@ export const EN: Traduccion = {
       SALDO_ACTUALIZADO: 'Balance updated',
       RESUMEN_DIARIO: 'Daily summary',
       ALERTA_PRECIO: 'Price alert',
+      REPORTE_MENSUAL: 'Monthly report',
     },
     canal: {
       EMAIL: 'Email',
@@ -1369,6 +1370,9 @@ export const EN: Traduccion = {
     },
     sinCanales:
       'An event without channels is not notified. SMS and WhatsApp notifications go to your account phone.',
+    soloCorreo: 'The monthly report is only sent by email, not by {{ canal }}.',
+    reporteMensualAyuda:
+      'The monthly report is generated on the first day of each month with your previous month activity and emailed to you.',
     guardando: 'Saving…',
     guardarNotificaciones: 'Save notifications',
     cargando: 'Loading…',
