@@ -159,6 +159,9 @@ describe('Pantallas de la cuenta (ms01)', () => {
         ocultarMenorPeso: false,
         umbralPesoPct: null,
       });
+      backend
+        .expectOne('/api/reportes/usuario/suscripcion-mensual')
+        .flush({ activo: false, ultimoPeriodo: null });
       await fixture.whenStable();
       return fixture;
     }
@@ -194,6 +197,9 @@ describe('Pantallas de la cuenta (ms01)', () => {
           ocultarMenorPeso: false,
           umbralPesoPct: null,
         });
+        backend
+          .expectOne('/api/reportes/usuario/suscripcion-mensual')
+          .flush({ activo: false, ultimoPeriodo: null });
         await fixture.whenStable();
         return fixture;
       }
@@ -299,8 +305,63 @@ describe('Pantallas de la cuenta (ms01)', () => {
       );
       peticion.flush({ personalizadas: true, notificaciones: lista });
       await fixture.whenStable();
+      backend.expectNone('/api/reportes/usuario/suscripcion-mensual'); // no cambió: no se reenvía
       expect(texto(fixture)).toContain('Se guardaron sus notificaciones');
       expect(texto(fixture)).not.toContain('predeterminadas');
+    });
+
+    it('muestra el reporte mensual (HU-57) y lo activa por correo en ms10', async () => {
+      const fixture = await abrir();
+      // Aparece la fila y solo la casilla de correo es editable.
+      expect(texto(fixture)).toContain('Reporte mensual');
+      const correo = fixture.nativeElement.querySelector(
+        'input[name="REPORTE_MENSUAL-EMAIL"]',
+      ) as HTMLInputElement;
+      expect(correo).toBeTruthy();
+      expect(correo.checked).toBe(false);
+
+      correo.click();
+      await fixture.whenStable();
+      await enviar(fixture);
+      // Primero guarda la matriz de ms01…
+      backend
+        .expectOne({ method: 'PUT', url: '/api/usuarios/me/preferencias/notificaciones' })
+        .flush({ personalizadas: true, notificaciones: [] });
+      // …y luego activa el reporte mensual en ms10.
+      const mensual = backend.expectOne({
+        method: 'PUT',
+        url: '/api/reportes/usuario/suscripcion-mensual',
+      });
+      expect(mensual.request.body).toEqual({ activo: true });
+      mensual.flush({ activo: true, ultimoPeriodo: null });
+      await fixture.whenStable();
+      expect(texto(fixture)).toContain('Se guardaron sus notificaciones');
+    });
+
+    it('oculta el reporte mensual si ms10 no responde', async () => {
+      const fixture = TestBed.createComponent(Preferencias);
+      await fixture.whenStable();
+      backend
+        .expectOne('/api/usuarios/me/preferencias/notificaciones')
+        .flush({ personalizadas: false, notificaciones: [] });
+      backend.expectOne('/api/usuarios/me/preferencias/operaciones').flush({
+        tipoOrdenDefecto: 'MERCADO',
+        limiteDiarioUsd: null,
+        dobleAutorizacion: false,
+        umbralDobleAutUsd: null,
+      });
+      backend.expectOne('/api/usuarios/me/preferencias/visualizacion').flush({
+        tipoVista: 'GRAFICO',
+        orden: 'PESO',
+        ocultarMenorPeso: false,
+        umbralPesoPct: null,
+      });
+      backend
+        .expectOne('/api/reportes/usuario/suscripcion-mensual')
+        .flush(null, { status: 503, statusText: 'x' });
+      await fixture.whenStable();
+      expect(texto(fixture)).not.toContain('Reporte mensual');
+      expect(fixture.nativeElement.querySelector('input[name="REPORTE_MENSUAL-EMAIL"]')).toBeNull();
     });
 
     it('valida y guarda las preferencias de operación', async () => {

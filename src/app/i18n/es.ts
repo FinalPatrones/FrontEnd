@@ -250,6 +250,7 @@ export const ES = {
       SALDO_ACTUALIZADO: 'Saldo actualizado',
       RESUMEN_DIARIO: 'Resumen diario',
       ALERTA_PRECIO: 'Alerta de precio',
+      REPORTE_MENSUAL: 'Reporte mensual',
     },
     canal: {
       EMAIL: 'Correo',
@@ -1378,6 +1379,9 @@ export const ES = {
     },
     sinCanales:
       'Un evento sin canales no se notifica. Los avisos por SMS y WhatsApp llegan al teléfono de su cuenta.',
+    soloCorreo: 'El reporte mensual solo se envía por correo, no por {{ canal }}.',
+    reporteMensualAyuda:
+      'El reporte mensual se genera el primer día de cada mes con su actividad del mes anterior y se le envía por correo.',
     guardando: 'Guardando…',
     guardarNotificaciones: 'Guardar notificaciones',
     cargando: 'Cargando…',

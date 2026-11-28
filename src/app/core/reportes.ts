@@ -130,6 +130,13 @@ export interface DashboardJunta {
   trimestres: Trimestre[];
 }
 
+/** Reporte mensual automático (HU-57): GET/PUT /api/reportes/usuario/suscripcion-mensual. */
+export interface SuscripcionMensual {
+  activo: boolean;
+  /** Último mes enviado (AAAA-MM), o null si aún no se ha enviado ninguno. */
+  ultimoPeriodo: string | null;
+}
+
 /** Decimal del contrato → número para mostrar (0 si falta o no es válido). */
 export function numero(valor: string | number | null | undefined): number {
   const n = typeof valor === 'number' ? valor : Number(valor);
@@ -183,6 +190,18 @@ export class ReportesApi {
       params: { trimestres, sembrados, formato: 'csv' },
       responseType: 'blob',
       observe: 'response',
+    });
+  }
+
+  /** Estado del reporte mensual automático del usuario (HU-57). */
+  suscripcionMensual(): Observable<SuscripcionMensual> {
+    return this.http.get<SuscripcionMensual>('/api/reportes/usuario/suscripcion-mensual');
+  }
+
+  /** Activa o desactiva el envío mensual del reporte por correo (HU-57). */
+  guardarSuscripcionMensual(activo: boolean): Observable<SuscripcionMensual> {
+    return this.http.put<SuscripcionMensual>('/api/reportes/usuario/suscripcion-mensual', {
+      activo,
     });
   }
 }
