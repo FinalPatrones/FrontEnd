@@ -2,12 +2,9 @@ import { Route, Routes } from '@angular/router';
 import { requiereRol } from './core/guardas';
 import { Rol } from './core/modelos';
 
-// Rutas del inventario de pantallas (docs/frontend/inventario-pantallas.md). Las
-// pantallas sin construir usan EnConstruccion con su ID, título y sprint; al
-// implementarlas se cambia su loadComponent y se conserva la ruta. Los títulos son
-// claves de traducción (i18n → titulos); TituloTraducido les agrega "· Acciones UD".
+// Rutas del inventario de pantallas (docs/frontend/inventario-pantallas.md). Los títulos
+// son claves de traducción (i18n → titulos); TituloTraducido les agrega "· Acciones UD".
 
-const enConstruccion = () => import('./paginas/en-construccion').then((m) => m.EnConstruccion);
 const sistema = () => import('./paginas/sistema/pagina-sistema').then((m) => m.PaginaSistema);
 const seguridad = () => import('./paginas/cuenta/seguridad').then((m) => m.Seguridad);
 const miComisionista = () =>
@@ -43,22 +40,6 @@ const miCuenta: Route = {
   loadComponent: seguridad,
   data: { conDatos: true },
 };
-
-function pantalla(
-  path: string,
-  ui: string,
-  titulo: string,
-  sprint?: string,
-  extra: Partial<Route> = {},
-): Route {
-  return {
-    path,
-    title: titulo,
-    loadComponent: enConstruccion,
-    data: { ui, titulo, sprint },
-    ...extra,
-  };
-}
 
 function division(path: string, rol: Rol, hijas: Routes): Route {
   return {
@@ -378,7 +359,12 @@ export const routes: Routes = [
         import('./paginas/administrador/comisiones').then((m) => m.ComisionesAdmin),
     },
     { path: 'fondo', title: 'titulos.fondo', loadComponent: fondo },
-    pantalla('liquidaciones', 'UI-ADM-05', 'titulos.liquidaciones'),
+    {
+      path: 'liquidaciones',
+      title: 'titulos.liquidaciones',
+      loadComponent: () =>
+        import('./paginas/administrador/liquidaciones').then((m) => m.Liquidaciones),
+    },
     {
       path: 'notificaciones',
       title: 'titulos.plantillas',
@@ -421,14 +407,24 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/cumplimiento/busqueda').then((m) => m.BusquedaAuditoria),
     },
-    pantalla('usuarios/:id', 'UI-OFC-03', 'titulos.fichaInvestigado', 'S6'),
+    {
+      path: 'usuarios/:id',
+      title: 'titulos.fichaInvestigado',
+      loadComponent: () =>
+        import('./paginas/cumplimiento/ficha-usuario').then((m) => m.FichaUsuario),
+    },
     {
       path: 'ordenes/:ordenId',
       title: 'titulos.trazabilidad',
       loadComponent: () =>
         import('./paginas/cumplimiento/traza-orden').then((m) => m.TrazaOrdenPagina),
     },
-    pantalla('reportes', 'UI-OFC-05', 'titulos.reportesAuditoria'),
+    {
+      path: 'reportes',
+      title: 'titulos.reportesAuditoria',
+      loadComponent: () =>
+        import('./paginas/cumplimiento/reportes-auditoria').then((m) => m.ReportesAuditoria),
+    },
     {
       path: 'notificaciones',
       title: 'titulos.panelNotificaciones',

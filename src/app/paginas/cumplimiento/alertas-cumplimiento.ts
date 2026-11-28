@@ -202,6 +202,9 @@ const METRICAS_MONTO = new Set([
                     </p>
                   }
                   <div class="acciones">
+                    <a class="boton" [routerLink]="['/cumplimiento/usuarios', a.usuarioId]">{{
+                      'ficha.verFicha' | transloco
+                    }}</a>
                     <a
                       class="boton"
                       [routerLink]="['/cumplimiento/busqueda']"
