@@ -59,6 +59,7 @@ export const EN: Traduccion = {
     junta: 'Board of directors',
   },
   menus: {
+    misLiquidaciones: 'My payouts',
     casosFraude: 'Fraud cases',
     miComisionista: 'My broker',
     perfilPublico: 'Public profile',
@@ -539,6 +540,7 @@ export const EN: Traduccion = {
     propuestas: 'Proposals',
     nuevaPropuesta: 'New proposal',
     misComisiones: 'My commissions and reports',
+    misLiquidaciones: 'My payouts',
     panelAdmin: 'Administration panel',
     usuarios: 'Internal users and roles',
     nuevoUsuario: 'New internal user',
@@ -2791,7 +2793,7 @@ export const EN: Traduccion = {
     ordenes: 'Orders',
     cobradas: 'with commission charged',
     notaLiquidacion:
-      'Settlement by period is not enabled yet: everything charged shows as to be settled.',
+      'Settled is what Acciones UD has already paid you; the rest goes into the next payout. Payouts are in My payouts.',
     truncado: 'Showing the 1000 most recent orders; narrow the period to see the rest.',
     porCliente: 'By client',
     porMes: 'By month',
@@ -2802,7 +2804,13 @@ export const EN: Traduccion = {
     fecha: 'Date',
     orden: 'Order',
     comision: 'Commission',
-    liquidacion: { POR_LIQUIDAR: 'To be settled', SIN_COBRO: 'Not charged yet' },
+    liquidacion: {
+      POR_LIQUIDAR: 'To be settled',
+      PARCIAL: 'Partly paid',
+      LIQUIDADA: 'Paid',
+      SIN_COBRO: 'Not charged yet',
+    },
+    verLiquidaciones: 'See my payouts',
     columnasCsv: {
       fecha: 'Date',
       cliente: 'Client',
@@ -2867,6 +2875,24 @@ export const EN: Traduccion = {
     montoRetirado: 'Amount withdrawn',
     tickers: 'Distinct assets',
     diasActivos: 'Active days',
+  },
+  misLiquidaciones: {
+    titulo: 'My payouts',
+    ayuda:
+      'What Acciones UD owes you for your commissions and has not paid yet, and the payouts you have received with their reference.',
+    verComisiones: 'See my commissions',
+    porCobrar: 'Pending payout',
+    hastaHoy: 'Commissions charged up to {{ dia }}',
+    comisiones: 'Pending commissions',
+    pagos: 'Payouts received',
+    ultimoPago: 'Latest: {{ dia }} for {{ total }}',
+    pendiente: 'To be paid, by client and order',
+    notaPendiente:
+      'It goes into the next payout the administrator records. You will get an email when it is recorded.',
+    sinPendiente: 'You have no commissions pending payment.',
+    historial: 'Payouts received',
+    registrada: 'Payout recorded on',
+    sinHistorial: 'You have not received any commission payout yet.',
   },
   liquidaciones: {
     titulo: 'Broker settlements',

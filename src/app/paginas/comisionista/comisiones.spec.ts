@@ -126,6 +126,26 @@ describe('UI-COM-06 · reporte del comisionista (HU-56)', () => {
     expect(t).toContain('1 / 2'); // cobradas / órdenes
   });
 
+  it('muestra lo pagado por el administrador y enlaza a Mis liquidaciones (HU-66)', async () => {
+    const base = datos();
+    const f = await crear({
+      ...base,
+      total: { ...base.total, porLiquidar: '0.00', liquidado: '24.00' },
+      ordenes: base.ordenes.map((o) => ({
+        ...o,
+        comision: o.comision && { ...o.comision, parteLiquidada: '24.00', liquidacionId: 'liq-1' },
+        liquidacion: 'LIQUIDADA' as const,
+      })),
+    });
+    const t = texto(f);
+    expect(t).toContain('Pagada');
+    expect(t).toContain('Lo liquidado es lo que Acciones UD ya le pagó');
+    const enlace = (f.nativeElement as HTMLElement).querySelector(
+      'a[href="/asesor/liquidaciones"]',
+    );
+    expect(enlace?.textContent?.trim()).toBe('Ver mis liquidaciones');
+  });
+
   it('habilita el botón de PDF cuando hay órdenes y lo deshabilita si no las hay', async () => {
     const f = await crear();
     expect(botonPdf(f).disabled).toBe(false);

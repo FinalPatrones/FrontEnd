@@ -123,3 +123,49 @@ export function errorDeLiquidacion(e: unknown): string {
       return 'liquidaciones.noDisponible';
   }
 }
+
+/**
+ * Lo mismo visto por el comisionista (ms06, /api/comisionistas/me/liquidaciones · HU-66):
+ * solo lo suyo, sin quién registró el pago.
+ */
+export interface PendientePropio {
+  hasta: string;
+  total: number;
+  comisiones: number;
+  primeraComision: string | null;
+  ultimaComision: string | null;
+  clientes: ClienteComision[];
+}
+
+export type LiquidacionPropia = Omit<Liquidacion, 'comisionistaId' | 'registradaPor'>;
+
+export interface DetalleLiquidacionPropia {
+  liquidacion: LiquidacionPropia;
+  clientes: ClienteComision[];
+}
+
+export interface PaginaLiquidacionesPropias {
+  contenido: LiquidacionPropia[];
+  pagina: number;
+  tamano: number;
+  total: number;
+}
+
+const MIAS = '/api/comisionistas/me/liquidaciones';
+
+@Injectable({ providedIn: 'root' })
+export class MisLiquidacionesApi {
+  private readonly http = inject(HttpClient);
+
+  pendiente(): Observable<PendientePropio> {
+    return this.http.get<PendientePropio>(`${MIAS}/pendiente`);
+  }
+
+  historial(pagina = 0, tamano = 20): Observable<PaginaLiquidacionesPropias> {
+    return this.http.get<PaginaLiquidacionesPropias>(MIAS, { params: { pagina, tamano } });
+  }
+
+  detalle(id: string): Observable<DetalleLiquidacionPropia> {
+    return this.http.get<DetalleLiquidacionPropia>(`${MIAS}/${encodeURIComponent(id)}`);
+  }
+}

@@ -313,6 +313,12 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./paginas/comisionista/comisiones').then((m) => m.ComisionesComisionistaPagina),
     },
+    {
+      path: 'liquidaciones',
+      title: 'titulos.misLiquidaciones',
+      loadComponent: () =>
+        import('./paginas/comisionista/liquidaciones').then((m) => m.MisLiquidaciones),
+    },
     miCuenta,
   ]),
 
