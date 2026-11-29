@@ -62,8 +62,8 @@ export function inicioDeMes(hoy = new Date()): string {
 /**
  * UI-COM-06 · Mis comisiones y reportes (HU-56, RF-30, CU-18). Lo que le corresponde al
  * comisionista de cada orden que firmó, según el reparto que ms06 cobró al ejecutarse,
- * acumulado por cliente y por mes, con el detalle exportable en CSV. La liquidación por
- * periodo (HU-66) aún no existe: lo cobrado aparece "por liquidar".
+ * acumulado por cliente y por mes, con el detalle exportable en CSV. Cada orden dice si ms06
+ * ya le pagó su parte (HU-66); los pagos están en UI-COM-07 (Mis liquidaciones).
  */
 @Component({
   selector: 'aud-comisiones-comisionista',
@@ -138,7 +138,12 @@ export function inicioDeMes(hoy = new Date()): string {
           <span class="texto-suave">{{ 'comisionesAsesor.cobradas' | transloco }}</span>
         </div>
       </section>
-      <p class="texto-suave nota">{{ 'comisionesAsesor.notaLiquidacion' | transloco }}</p>
+      <p class="texto-suave nota">
+        {{ 'comisionesAsesor.notaLiquidacion' | transloco }}
+        <a routerLink="/asesor/liquidaciones">{{
+          'comisionesAsesor.verLiquidaciones' | transloco
+        }}</a>
+      </p>
       @if (d.truncado) {
         <div class="aviso" role="status">{{ 'comisionesAsesor.truncado' | transloco }}</div>
       }

@@ -41,6 +41,7 @@ export const MENUS: Record<Rol, MenuRol> = {
       { texto: 'menus.porRevisar', ruta: '/asesor/revision' },
       { texto: 'menus.propuestas', ruta: '/asesor/propuestas' },
       { texto: 'menus.comisiones', ruta: '/asesor/comisiones' },
+      { texto: 'menus.misLiquidaciones', ruta: '/asesor/liquidaciones' },
       { texto: 'menus.perfilPublico', ruta: '/asesor/perfil-publico' },
       { texto: 'menus.miCuenta', ruta: '/asesor/perfil' },
     ],

@@ -112,6 +112,9 @@ export interface OrdenFirmada {
     total: string;
     parteAccionesUd: string;
     parteComisionista: string;
+    /** Lo ya pagado al comisionista y el pago más reciente (HU-66; ausentes en ms12 anteriores). */
+    parteLiquidada?: string;
+    liquidacionId?: string | null;
   } | null;
 }
 
@@ -201,6 +204,9 @@ export interface ResumenComision {
   parteComisionista: string;
 }
 
+/** Si ms06 ya le pagó al comisionista la parte de la orden (HU-66). */
+export type EstadoLiquidacion = 'SIN_COBRO' | 'POR_LIQUIDAR' | 'PARCIAL' | 'LIQUIDADA';
+
 /** GET /api/asesoria/comisiones (UI-COM-06). */
 export interface ComisionesComisionista {
   desde: string | null;
@@ -219,7 +225,7 @@ export interface ComisionesComisionista {
     origen: OrigenOrdenAsesoria;
     firmadaEn: string;
     comision: OrdenFirmada['comision'];
-    liquidacion: 'POR_LIQUIDAR' | 'SIN_COBRO';
+    liquidacion: EstadoLiquidacion;
   }[];
 }
 

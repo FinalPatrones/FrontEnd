@@ -61,6 +61,7 @@ export const ES = {
     junta: 'Junta directiva',
   },
   menus: {
+    misLiquidaciones: 'Mis liquidaciones',
     casosFraude: 'Casos de fraude',
     miComisionista: 'Mi comisionista',
     perfilPublico: 'Perfil público',
@@ -545,6 +546,7 @@ export const ES = {
     propuestas: 'Propuestas',
     nuevaPropuesta: 'Nueva propuesta',
     misComisiones: 'Mis comisiones y reportes',
+    misLiquidaciones: 'Mis liquidaciones',
     panelAdmin: 'Panel de administración',
     usuarios: 'Usuarios internos y roles',
     nuevoUsuario: 'Nuevo usuario interno',
@@ -2810,7 +2812,7 @@ export const ES = {
     ordenes: 'Órdenes',
     cobradas: 'con comisión cobrada',
     notaLiquidacion:
-      'La liquidación por periodo aún no está habilitada: todo lo cobrado aparece por liquidar.',
+      'Lo liquidado es lo que Acciones UD ya le pagó; el resto se incluye en el próximo pago. Los pagos están en Mis liquidaciones.',
     truncado: 'Se muestran las 1000 órdenes más recientes; acorte el periodo para ver el resto.',
     porCliente: 'Por cliente',
     porMes: 'Por mes',
@@ -2821,7 +2823,13 @@ export const ES = {
     fecha: 'Fecha',
     orden: 'Orden',
     comision: 'Comisión',
-    liquidacion: { POR_LIQUIDAR: 'Por liquidar', SIN_COBRO: 'Sin cobro aún' },
+    liquidacion: {
+      POR_LIQUIDAR: 'Por liquidar',
+      PARCIAL: 'Pagada en parte',
+      LIQUIDADA: 'Pagada',
+      SIN_COBRO: 'Sin cobro aún',
+    },
+    verLiquidaciones: 'Ver mis liquidaciones',
     columnasCsv: {
       fecha: 'Fecha',
       cliente: 'Cliente',
@@ -2886,6 +2894,24 @@ export const ES = {
     montoRetirado: 'Monto retirado',
     tickers: 'Activos distintos',
     diasActivos: 'Días con actividad',
+  },
+  misLiquidaciones: {
+    titulo: 'Mis liquidaciones',
+    ayuda:
+      'Lo que Acciones UD le debe por sus comisiones y aún no le ha pagado, y los pagos que ya recibió con su referencia.',
+    verComisiones: 'Ver mis comisiones',
+    porCobrar: 'Pendiente de pago',
+    hastaHoy: 'Comisiones cobradas hasta el {{ dia }}',
+    comisiones: 'Comisiones pendientes',
+    pagos: 'Pagos recibidos',
+    ultimoPago: 'Último: {{ dia }} por {{ total }}',
+    pendiente: 'Por pagar, por cliente y por orden',
+    notaPendiente:
+      'Se incluye en el próximo pago que registre el administrador. Recibirá un correo cuando se registre.',
+    sinPendiente: 'No tiene comisiones pendientes de pago.',
+    historial: 'Pagos recibidos',
+    registrada: 'Pago registrado el',
+    sinHistorial: 'Aún no ha recibido ningún pago de comisiones.',
   },
   liquidaciones: {
     titulo: 'Liquidación de comisionistas',
