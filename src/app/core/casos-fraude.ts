@@ -34,8 +34,10 @@ export interface CasoFraude {
   id: string;
   numero: number;
   usuarioId: string;
-  /** Único dato personal visible (S7-06). */
+  /** Cédula del usuario (S7-06). */
   numeroDocumento: string | null;
+  /** Nombre y apellido del usuario: solo en el detalle del caso (ms09 lo pide a ms01). */
+  nombre?: string | null;
   origen: 'AUTOMATICO' | 'MANUAL';
   resumen: string;
   estado: EstadoCaso;

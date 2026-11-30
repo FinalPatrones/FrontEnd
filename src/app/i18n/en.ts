@@ -2121,6 +2121,8 @@ export const EN: Traduccion = {
     fraudulento: 'Fraudulent user',
     cedula: 'ID number',
     sinCedula: 'Not on record',
+    nombre: 'Name',
+    sinNombre: 'Not on record',
     usuario: 'User',
     anomalias: 'Anomalies ({{ n }})',
     sinAnomalias: 'The case has no linked anomalies.',
