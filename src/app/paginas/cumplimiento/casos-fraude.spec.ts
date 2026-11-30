@@ -188,13 +188,22 @@ describe('casos de fraude (S7-08, AUD-312)', () => {
       return f;
     }
 
-    it('muestra cédula, anomalías e historial', async () => {
-      const f = await crear();
+    it('muestra cédula, nombre, anomalías e historial', async () => {
+      const f = await crear({ ...detalle(), nombre: 'Ana Pérez' });
       const t = raiz(f).textContent!;
       expect(t).toContain('1012345678');
+      // El nombre va justo debajo de la cédula.
+      const dts = [...raiz(f).querySelectorAll('dt')].map((d) => d.textContent!.trim());
+      expect(dts.slice(0, 2)).toEqual(['Cédula', 'Nombre']);
+      expect(raiz(f).querySelectorAll('dd')[1].textContent!.trim()).toBe('Ana Pérez');
       expect(t).toContain('Creó una orden por 30,000.00 USD');
       expect(t).toContain('Sistema');
       expect(t).toContain('Agregar una nota');
+    });
+
+    it('sin nombre en ms01 muestra "No registrado"', async () => {
+      const f = await crear({ ...detalle(), nombre: null });
+      expect(raiz(f).querySelectorAll('dd')[1].textContent!.trim()).toBe('No registrado');
     });
 
     it('confirma el fraude con nota y muestra la restricción sin vencimiento', async () => {

@@ -2131,6 +2131,8 @@ export const ES = {
     fraudulento: 'Usuario fraudulento',
     cedula: 'Cédula',
     sinCedula: 'No registrada',
+    nombre: 'Nombre',
+    sinNombre: 'No registrado',
     usuario: 'Usuario',
     anomalias: 'Anomalías ({{ n }})',
     sinAnomalias: 'El caso no tiene anomalías vinculadas.',

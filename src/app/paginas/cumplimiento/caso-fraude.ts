@@ -60,6 +60,8 @@ function errorAccion(e: unknown): string {
         <dl>
           <dt>{{ 'casosFraude.cedula' | transloco }}</dt>
           <dd>{{ c.numeroDocumento ?? ('casosFraude.sinCedula' | transloco) }}</dd>
+          <dt>{{ 'casosFraude.nombre' | transloco }}</dt>
+          <dd>{{ c.nombre || ('casosFraude.sinNombre' | transloco) }}</dd>
           <dt>{{ 'casosFraude.usuario' | transloco }}</dt>
           <dd class="hash">{{ c.usuarioId }}</dd>
           <dt>{{ 'casosFraude.abierto' | transloco }}</dt>
