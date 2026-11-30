@@ -145,6 +145,8 @@ export interface PaginaReportes {
 export interface SolicitudReporte {
   desde?: string;
   hasta?: string;
+  /** Cédula del usuario: ms09 la resuelve al usuario que la tiene. */
+  cedula?: string;
   usuarioId?: string;
 }
 

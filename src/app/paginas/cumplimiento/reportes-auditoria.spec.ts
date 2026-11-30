@@ -179,19 +179,78 @@ describe('Reportes de auditoría (UI-OFC-05, ms09)', () => {
     expect(texto(f)).toContain('No se detectaron anomalías');
     expect(texto(f)).toContain('Aún no se ha generado ningún reporte.');
 
-    const crearUrl = vi.fn(() => 'blob:x');
+    const crearUrl = vi.fn<(blob: Blob) => string>(() => 'blob:x');
     const revocar = vi.fn();
     Object.assign(URL, { createObjectURL: crearUrl, revokeObjectURL: revocar });
-    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    for (const formato of ['CSV', 'PDF']) {
-      await boton(f, formato);
-      const d = backend.expectOne(es(`${RUTA}/r1`));
-      expect(d.request.params.get('formato')).toBe(formato.toLowerCase());
-      expect(d.request.responseType).toBe('blob');
-      d.flush(new Blob(['x']));
-    }
-    expect(clic).toHaveBeenCalledTimes(2);
+    const descargas: string[] = [];
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      descargas.push(this.download);
+    });
+    // El CSV sigue saliendo de ms09.
+    await boton(f, 'CSV');
+    const d = backend.expectOne(es(`${RUTA}/r1`));
+    expect(d.request.params.get('formato')).toBe('csv');
+    expect(d.request.responseType).toBe('blob');
+    d.flush(new Blob(['x']));
+    // El PDF se arma en el navegador con el contenido ya cargado: no llama a ms09.
+    await boton(f, 'PDF');
+    await vi.waitFor(() => expect(descargas).toContain('reporte-auditoria-1.pdf'), {
+      timeout: 5000,
+    });
+    backend.expectNone(es(`${RUTA}/r1`));
+    const pdf = crearUrl.mock.calls.at(-1)![0];
+    expect(pdf.type).toBe('application/pdf');
     expect(revocar).toHaveBeenCalledWith('blob:x');
+    clic.mockRestore();
+  });
+
+  it('filtra por cédula, sin el texto de ayuda, y explica cuando ms09 la rechaza', async () => {
+    const f = await crear();
+    expect(texto(f)).not.toContain('vacío para toda la plataforma');
+    await teclear(f, 'rep-cedula', '1*2');
+    expect(texto(f)).toContain('Use de 4 a 20 letras o números.');
+    await teclear(f, 'rep-cedula', '999999');
+    await boton(f, 'Generar reporte');
+    const r = backend.expectOne(es(RUTA));
+    expect(r.request.body).toEqual({ cedula: '999999' });
+    r.flush(
+      { error: 'DATOS_INVALIDOS', campos: { cedula: 'no hay un usuario con esa cédula' } },
+      { status: 400, statusText: 'B' },
+    );
+    await asentar(f);
+    expect(texto(f)).toContain('No hay un usuario con esa cédula.');
+    expect(texto(f)).not.toContain('No fue posible generar el reporte');
+    // Al corregirla se quita el aviso y el reporte sale del usuario que la tiene.
+    await teclear(f, 'rep-cedula', '1012345678');
+    expect(texto(f)).not.toContain('No hay un usuario con esa cédula.');
+    await boton(f, 'Generar reporte');
+    const ok = backend.expectOne(es(RUTA));
+    expect(ok.request.body).toEqual({ cedula: '1012345678' });
+    ok.flush(reporte(true));
+    backend.expectOne(es(RUTA)).flush({ reportes: [], total: 0, pagina: 1, limite: 10 });
+    await asentar(f);
+    expect(texto(f)).toContain('1012345678');
+  });
+
+  it('el PDF de una fila del historial pide el detalle y avisa si falla', async () => {
+    const f = await crear();
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const pdfs = () =>
+      [...(f.nativeElement as HTMLElement).querySelectorAll('td button')].filter(
+        (b) => b.textContent?.trim() === 'PDF',
+      ) as HTMLButtonElement[];
+    pdfs()[0].click();
+    backend.expectOne(es(`${RUTA}/r1`)).flush(reporte());
+    await vi.waitFor(() => expect(clic).toHaveBeenCalled(), { timeout: 5000 });
+    pdfs()[1].click();
+    backend.expectOne(es(`${RUTA}/r2`)).flush(null, { status: 503, statusText: 'NA' });
+    await vi.waitFor(() => {
+      f.detectChanges();
+      expect(texto(f)).toContain('No fue posible generar el PDF');
+    });
     clic.mockRestore();
   });
 
