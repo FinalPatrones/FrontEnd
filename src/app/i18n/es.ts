@@ -2174,7 +2174,6 @@ export const ES = {
     },
     filtros: {
       estado: 'Estado',
-      usuario: 'Usuario',
       cedula: 'Cédula',
       cedulaPlaceholder: 'Número de cédula',
       fraudulentos: 'Solo usuarios fraudulentos',
@@ -2183,7 +2182,7 @@ export const ES = {
     },
     error: {
       sinPermiso: 'Su rol no puede consultar los casos de fraude.',
-      filtros: 'Revise los filtros: el usuario debe ser un UUID.',
+      filtros: 'Revise los filtros: la cédula debe ser un número válido.',
       general: 'No se pudo completar la operación.',
       noExiste: 'El caso de fraude no existe.',
       soloConsulta: 'La junta directiva solo consulta los casos.',
