@@ -129,7 +129,7 @@ describe('casos de fraude (S7-08, AUD-312)', () => {
       expect(enlace.getAttribute('href')).toBe('/admin/casos-fraude/caso-1');
     });
 
-    it('filtra por estado, usuario y fraudulentos; la junta ve el subtítulo de consulta', async () => {
+    it('filtra por estado, cédula y fraudulentos; la junta ve el subtítulo de consulta', async () => {
       configurar('junta');
       const f = TestBed.createComponent(CasosFraudePagina);
       f.detectChanges();
@@ -140,9 +140,8 @@ describe('casos de fraude (S7-08, AUD-312)', () => {
       );
       expect(raiz(f).textContent).toContain('Los gestiona el área de cumplimiento');
       elegirPorNombre(f, 'estado', 'CONFIRMADO');
-      const usuario = raiz(f).querySelector('input[name=usuario]') as HTMLInputElement;
-      usuario.value = USUARIO;
-      usuario.dispatchEvent(new Event('input'));
+      // Ya no se filtra por UUID: solo por cédula.
+      expect(raiz(f).querySelector('input[name=usuario]')).toBeNull();
       const cedula = raiz(f).querySelector('input[name=cedula]') as HTMLInputElement;
       cedula.value = '1012345678';
       cedula.dispatchEvent(new Event('input'));
@@ -151,7 +150,7 @@ describe('casos de fraude (S7-08, AUD-312)', () => {
       (raiz(f).querySelector('form.filtros') as HTMLFormElement).dispatchEvent(new Event('submit'));
       const p = backend.expectOne((r) => r.url === '/api/cumplimiento/casos-fraude');
       expect(p.request.params.get('estado')).toBe('CONFIRMADO');
-      expect(p.request.params.get('usuario')).toBe(USUARIO);
+      expect(p.request.params.has('usuario')).toBe(false);
       expect(p.request.params.get('cedula')).toBe('1012345678');
       expect(p.request.params.get('fraudulentos')).toBe('true');
       p.flush(pagina([], { paginas: 2 }));

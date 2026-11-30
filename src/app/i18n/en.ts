@@ -2164,7 +2164,6 @@ export const EN: Traduccion = {
     },
     filtros: {
       estado: 'Status',
-      usuario: 'User',
       cedula: 'National ID',
       cedulaPlaceholder: 'ID number',
       fraudulentos: 'Only fraudulent users',
@@ -2173,7 +2172,7 @@ export const EN: Traduccion = {
     },
     error: {
       sinPermiso: 'Your role cannot view fraud cases.',
-      filtros: 'Check the filters: the user must be a UUID.',
+      filtros: 'Check the filters: the national ID must be a valid number.',
       general: 'The operation could not be completed.',
       noExiste: 'The fraud case does not exist.',
       soloConsulta: 'The board can only view cases.',
