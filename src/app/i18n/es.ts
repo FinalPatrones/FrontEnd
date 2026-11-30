@@ -3033,8 +3033,13 @@ export const ES = {
       'Resumen de actividad, comparación con el promedio y operaciones anómalas de un periodo. Se guardan con su huella y quedan en el historial.',
     desde: 'Desde',
     hasta: 'Hasta',
+    cedula: 'Cédula (opcional)',
+    cedulaPlaceholder: 'Número de cédula',
+    errCedula: 'Use de 4 a 20 letras o números.',
+    errCedulaSinUsuario: 'No hay un usuario con esa cédula.',
+    errCedulaNoCoincide: 'La cédula no corresponde al usuario indicado.',
+    errCedulaVarios: 'Varios usuarios tienen esa cédula; indique también el usuario.',
     usuario: 'Usuario (opcional)',
-    usuarioAyuda: 'UUID del usuario; vacío para toda la plataforma. Sin fechas: últimos 30 días.',
     errUsuario: 'No es un UUID válido.',
     generar: 'Generar reporte',
     generando: 'Generando…',
@@ -3067,6 +3072,8 @@ export const ES = {
     sinHistorial: 'Aún no se ha generado ningún reporte.',
     errGenerar: 'No fue posible generar el reporte. Revise el periodo y el usuario.',
     noDisponible: 'El servicio de auditoría no está disponible en este momento.',
+    generandoPdf: 'Generando el PDF…',
+    errPdf: 'No fue posible generar el PDF del reporte.',
   },
 };
 

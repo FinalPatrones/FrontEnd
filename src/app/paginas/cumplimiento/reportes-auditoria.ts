@@ -1,7 +1,10 @@
 import { KeyValuePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
+import { Idioma } from '../../core/idioma';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
@@ -20,6 +23,19 @@ import { Sesion } from '../../core/sesion';
 
 const LIMITE = 10;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Lo mismo que valida ms09 en `POST /auditoria/reportes`. */
+const CEDULA = /^[0-9A-Za-z-]{4,20}$/;
+
+/** El motivo de `campos.cedula` que devuelve ms09 → clave de i18n. */
+function errorCedulaDe(e: unknown): string | null {
+  if (!(e instanceof HttpErrorResponse) || e.status !== 400) return null;
+  const motivo = (e.error as { campos?: { cedula?: string } } | null)?.campos?.cedula;
+  if (!motivo) return null;
+  if (motivo.includes('no hay')) return 'reportesAuditoria.errCedulaSinUsuario';
+  if (motivo.includes('no corresponde')) return 'reportesAuditoria.errCedulaNoCoincide';
+  if (motivo.includes('varios')) return 'reportesAuditoria.errCedulaVarios';
+  return 'reportesAuditoria.errCedula';
+}
 
 /**
  * UI-OFC-05 · Reportes de auditoría (HU-52, RF-58, CU-35). El oficial de cumplimiento (o el
@@ -41,6 +57,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     @if (error(); as e) {
       <div class="aviso aviso--error" role="alert">{{ e | transloco }}</div>
     }
+    @if (generandoPdf()) {
+      <p class="texto-suave" role="status">{{ 'reportesAuditoria.generandoPdf' | transloco }}</p>
+    }
 
     <form
       novalidate
@@ -55,9 +74,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         <aud-fecha id="rep-hasta" [(valor)]="hasta" [min]="desde() || null" [max]="hoy" />
       </aud-campo>
       <aud-campo
+        para="rep-cedula"
+        [etiqueta]="'reportesAuditoria.cedula' | transloco"
+        [error]="errorCedula() ? (errorCedula()! | transloco) : null"
+      >
+        <aud-texto
+          id="rep-cedula"
+          [valor]="cedula()"
+          (valorChange)="cedula.set($event); cedulaRechazada.set(null)"
+          modoTeclado="numeric"
+          [maximo]="20"
+          [placeholder]="'reportesAuditoria.cedulaPlaceholder' | transloco"
+          [invalido]="!!errorCedula()"
+        />
+      </aud-campo>
+      <aud-campo
         para="rep-usuario"
         [etiqueta]="'reportesAuditoria.usuario' | transloco"
-        [ayuda]="'reportesAuditoria.usuarioAyuda' | transloco"
         [error]="usuarioInvalido() ? ('reportesAuditoria.errUsuario' | transloco) : null"
       >
         <aud-texto
@@ -70,7 +103,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       <button
         class="boton boton--primario"
         type="submit"
-        [disabled]="generando() || usuarioInvalido()"
+        [disabled]="generando() || usuarioInvalido() || cedulaInvalida()"
       >
         {{
           (generando() ? 'reportesAuditoria.generando' : 'reportesAuditoria.generar') | transloco
@@ -462,43 +495,68 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class ReportesAuditoria {
   private readonly api = inject(ReportesAuditoriaApi);
   private readonly sesion = inject(Sesion);
+  private readonly idioma = inject(Idioma);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly hoy = new Date().toISOString().slice(0, 10);
   protected readonly metricas = METRICAS;
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
+  protected readonly cedula = signal('');
   protected readonly usuario = signal('');
   protected readonly actual = signal<Reporte | null>(null);
   protected readonly historial = signal<PaginaReportes | null>(null);
   protected readonly generando = signal(false);
+  protected readonly generandoPdf = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Motivo con el que ms09 rechazó la cédula (se borra al editarla). */
+  protected readonly cedulaRechazada = signal<string | null>(null);
   protected readonly yo = computed(() => this.sesion.usuario()?.id ?? '');
   protected readonly usuarioInvalido = computed(() => {
     const u = this.usuario().trim();
     return u.length > 0 && !UUID.test(u);
   });
+  protected readonly cedulaInvalida = computed(() => {
+    const c = this.cedula().trim();
+    return c.length > 0 && !CEDULA.test(c);
+  });
+  protected readonly errorCedula = computed(() =>
+    this.cedulaInvalida() ? 'reportesAuditoria.errCedula' : this.cedulaRechazada(),
+  );
 
   constructor() {
     this.cargarHistorial(1);
   }
 
   protected generar(): void {
-    if (this.generando() || this.usuarioInvalido()) {
+    if (this.generando() || this.usuarioInvalido() || this.cedulaInvalida()) {
       return;
     }
     this.generando.set(true);
     this.error.set(null);
+    this.cedulaRechazada.set(null);
     this.api
-      .generar({ desde: this.desde(), hasta: this.hasta(), usuarioId: this.usuario().trim() })
+      .generar({
+        desde: this.desde(),
+        hasta: this.hasta(),
+        cedula: this.cedula().trim(),
+        usuarioId: this.usuario().trim(),
+      })
       .subscribe({
         next: (r) => {
           this.generando.set(false);
           this.actual.set(r);
           this.cargarHistorial(1);
         },
-        error: () => {
+        error: (e: unknown) => {
           this.generando.set(false);
-          this.error.set('reportesAuditoria.errGenerar');
+          const cedula = errorCedulaDe(e);
+          if (cedula) {
+            this.cedulaRechazada.set(cedula);
+          } else {
+            this.error.set('reportesAuditoria.errGenerar');
+          }
         },
       });
   }
@@ -518,10 +576,40 @@ export class ReportesAuditoria {
   }
 
   protected descargar(r: ResumenReporte, formato: FormatoDescarga): void {
+    if (formato === 'pdf') {
+      void this.descargarPdf(r);
+      return;
+    }
     this.api.descargar(r.id, formato).subscribe({
       next: (blob) => guardarArchivo(blob, `reporte-auditoria-${r.numero}.${formato}`),
       error: () => this.error.set('reportesAuditoria.noDisponible'),
     });
+  }
+
+  /**
+   * PDF con el formato de los informes del inversionista, armado en el navegador con el
+   * contenido guardado del reporte (si es una fila del historial, se pide su detalle).
+   */
+  private async descargarPdf(r: ResumenReporte): Promise<void> {
+    if (this.generandoPdf()) return;
+    this.generandoPdf.set(true);
+    this.error.set(null);
+    const locale = this.idioma.locale();
+    const lengua = this.transloco.getActiveLang();
+    try {
+      const completo =
+        'contenido' in r ? (r as Reporte) : await firstValueFrom(this.api.detalle(r.id));
+      if (this.destroyRef.destroyed) return;
+      const { generarReporteAuditoriaPdf } = await import('./reporte-auditoria-pdf');
+      const archivo = await generarReporteAuditoriaPdf(completo, locale, (clave) =>
+        this.transloco.translate(clave, {}, lengua),
+      );
+      if (!this.destroyRef.destroyed) guardarArchivo(archivo.blob, archivo.nombre);
+    } catch {
+      if (!this.destroyRef.destroyed) this.error.set('reportesAuditoria.errPdf');
+    } finally {
+      this.generandoPdf.set(false);
+    }
   }
 
   /** El periodo llega como [desde, hasta): se muestra el último día incluido. */
