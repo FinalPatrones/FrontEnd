@@ -47,11 +47,7 @@ const TAMANO = 25;
       <aud-campo para="fondo-hasta" [etiqueta]="'fondo.hasta' | transloco">
         <aud-fecha id="fondo-hasta" [(valor)]="hasta" [min]="desde() || null" />
       </aud-campo>
-      <aud-campo
-        para="fondo-comisionista"
-        [etiqueta]="'fondo.comisionista' | transloco"
-        [ayuda]="'fondo.comisionistaAyuda' | transloco"
-      >
+      <aud-campo para="fondo-comisionista" [etiqueta]="'fondo.comisionista' | transloco">
         <aud-texto id="fondo-comisionista" [(valor)]="comisionista" placeholder="UUID" />
       </aud-campo>
       <div class="botones">
