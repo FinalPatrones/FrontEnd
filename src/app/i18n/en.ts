@@ -1523,7 +1523,7 @@ export const EN: Traduccion = {
     evento: 'Event',
     horarioCol: 'Hours',
     nota: 'The catalog and market status come from ms02; price, volume and market cap from ms03. LSE, TSE and ASX depend on the scope decision (PV-01).',
-    tiempoReal: 'Real time (ms03)',
+    tiempoReal: 'Real time',
     noDisponibles: 'Not available',
     errorMercados: 'The markets could not be loaded. Try again.',
     errorAcciones: 'The stocks for this market could not be loaded.',

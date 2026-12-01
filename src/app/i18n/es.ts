@@ -1533,7 +1533,7 @@ export const ES = {
     evento: 'Evento',
     horarioCol: 'Horario',
     nota: 'El catálogo y el estado del mercado vienen de ms02; el precio, el volumen y la capitalización, de ms03. LSE, TSE y ASX dependen de la decisión de alcance (PV-01).',
-    tiempoReal: 'En tiempo real (ms03)',
+    tiempoReal: 'En tiempo real',
     noDisponibles: 'No disponibles',
     errorMercados: 'No fue posible cargar los mercados. Inténtelo nuevamente.',
     errorAcciones: 'No se pudieron cargar las acciones de este mercado.',
