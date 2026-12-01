@@ -337,11 +337,7 @@ export function isoALocal(fecha: Date): string {
               <aud-campo para="r-tipo" [etiqueta]="'mercadosAdmin.tipo' | transloco">
                 <aud-selector id="r-tipo" [opciones]="opcionesTipo()" [(valor)]="restriccionTipo" />
               </aud-campo>
-              <aud-campo
-                para="r-ticker"
-                [etiqueta]="'mercadosAdmin.ticker' | transloco"
-                [ayuda]="'mercadosAdmin.tickerAyuda' | transloco"
-              >
+              <aud-campo para="r-ticker" [etiqueta]="'mercadosAdmin.ticker' | transloco">
                 <aud-texto
                   id="r-ticker"
                   [(valor)]="restriccionTicker"

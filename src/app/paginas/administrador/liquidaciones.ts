@@ -53,11 +53,7 @@ export function hoyUtc(): string {
       (submit)="$event.preventDefault(); consultar()"
       audRevelar
     >
-      <aud-campo
-        para="liq-hasta"
-        [etiqueta]="'liquidaciones.cerrarHasta' | transloco"
-        [ayuda]="'liquidaciones.cerrarHastaAyuda' | transloco"
-      >
+      <aud-campo para="liq-hasta" [etiqueta]="'liquidaciones.cerrarHasta' | transloco">
         <aud-fecha id="liq-hasta" [(valor)]="hasta" [max]="hoy" [borrable]="false" />
       </aud-campo>
       <button class="boton boton--primario" type="submit">
