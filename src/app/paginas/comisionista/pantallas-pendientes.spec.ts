@@ -294,7 +294,6 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
         notas: null,
         ingresoMensualUsd: null,
         dependientes: null,
-        dependientesConfirmados: null,
         evaluacion: null,
         creadoEn: '2026-11-20T10:00:00Z',
       };
@@ -308,6 +307,12 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
       expect(
         (f.nativeElement as HTMLElement).querySelector('input[name="nivelRiesgo"]'),
       ).toBeNull();
+      // Los campos no quedan dentro de la clase global .formulario: su estilo de inputs sueltos
+      // dibujaba un campo dentro de otro (aud-texto ya tiene su propio borde).
+      expect((f.nativeElement as HTMLElement).querySelector('.formulario #ingreso')).toBeNull();
+      expect(
+        (f.nativeElement as HTMLElement).querySelector('.perfil-formulario #ingreso'),
+      ).not.toBeNull();
       expect(texto(f)).toContain('Escriba sus ingresos y sus dependientes económicos');
 
       await teclear(f, 'tolerancia', '150');
@@ -358,7 +363,6 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
       await asentar(f);
       expect(texto(f)).toContain('Perfil guardado como una versión nueva.');
       expect(texto(f)).toContain('v2');
-      expect(texto(f)).toContain('pendientes de confirmación por su comisionista');
       // Los datos quedan precargados para la siguiente versión.
       expect(
         (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#ingreso')!.value,
@@ -424,7 +428,6 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
           notas: 'Prefiere tecnología',
           ingresoMensualUsd: null,
           dependientes: null,
-          dependientesConfirmados: null,
           evaluacion: null,
           creadoEn: '2026-11-20T10:00:00Z',
         },
@@ -440,7 +443,7 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
       responderDetalle();
     });
 
-    it('ve los factores del nivel de riesgo y confirma los dependientes', async () => {
+    it('ve los factores del nivel de riesgo, sin confirmar los dependientes', async () => {
       const f = TestBed.createComponent(FichaCliente);
       f.componentRef.setInput('id', ID_CLIENTE);
       f.detectChanges();
@@ -457,7 +460,6 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
         notas: null,
         ingresoMensualUsd: '3000.00',
         dependientes: 4,
-        dependientesConfirmados: null,
         evaluacion: {
           salarioMinimoUsd: '560.10',
           ingresoEnSalariosMinimos: '5.36',
@@ -481,21 +483,9 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
       expect(riesgo()).toContain('Dependientes económicos (40 %)');
       expect(riesgo()).toContain('4 dependientes económicos');
       expect(riesgo()).toContain('puntaje 1.60 de 3');
-      expect(riesgo()).toContain('El cliente indicó 4 dependientes económicos');
-
-      await boton(f, 'Confirmar dependientes');
-      const post = backend.expectOne(
-        `/api/asesoria/clientes/${ID_CLIENTE}/perfil-inversion/confirmar-dependientes`,
-      );
-      expect(post.request.method).toBe('POST');
-      const confirmado = {
-        ...actual,
-        dependientesConfirmados: { por: ID_COMISIONISTA, en: '2026-12-02T11:00:00Z' },
-      };
-      post.flush({ actual: confirmado, historial: [confirmado], salarioMinimoUsd: '560.10' });
-      await asentar(f);
-      expect(riesgo()).toContain('Dependientes confirmados el');
-      expect(riesgo()).not.toContain('Confirmar dependientes');
+      // Los declara el inversionista: el comisionista solo los consulta.
+      expect(riesgo()).not.toContain('Confirmar');
+      backend.expectNone((q) => q.url.includes('confirmar-dependientes'));
       responderDetalle();
     });
   });
