@@ -5,26 +5,42 @@ import { Revelar } from '../../compartido/efectos';
 import { Fecha } from '../../compartido/formato';
 import { FORMULARIO, OpcionSelector } from '../../compartido/formulario';
 import { PestanasPerfil } from '../../compartido/pestanas-perfil';
+import { Dinero } from '../../compartido/dinero';
 import {
   AsesoriaApi,
   DatosPerfilInversion,
   Horizonte,
-  NivelRiesgo,
+  NivelFactor,
   PerfilInversion,
   errorAsesoria,
 } from '../../core/asesoria';
+import {
+  DEPENDIENTES_MAXIMO,
+  PESO_DEPENDIENTES,
+  PESO_INGRESOS,
+  dependientesValidos,
+  evaluarRiesgo,
+  ingresoValido,
+} from '../../core/perfil-riesgo';
 
-export const NIVELES: NivelRiesgo[] = ['CONSERVADOR', 'MODERADO', 'AGRESIVO'];
 export const HORIZONTES: Horizonte[] = ['CORTO', 'MEDIANO', 'LARGO'];
 export const MAX_OBJETIVOS = 5;
 
 /** Valida el formulario con las mismas reglas de ms12; devuelve los campos con error. */
 export function erroresPerfil(p: {
+  ingresoMensualUsd?: string;
+  dependientes?: string;
   objetivos: string[];
   toleranciaPerdida: number | null;
   notas: string;
 }): Record<string, string> {
   const errores: Record<string, string> = {};
+  if (p.ingresoMensualUsd !== undefined && !ingresoValido(p.ingresoMensualUsd)) {
+    errores['ingresoMensualUsd'] = 'perfilInversion.errIngreso';
+  }
+  if (p.dependientes !== undefined && !dependientesValidos(p.dependientes)) {
+    errores['dependientes'] = 'perfilInversion.errDependientes';
+  }
   const objetivos = p.objetivos.map((o) => o.trim()).filter((o) => o);
   if (objetivos.length === 0 || objetivos.length > MAX_OBJETIVOS) {
     errores['objetivos'] = 'perfilInversion.errObjetivos';
@@ -42,13 +58,14 @@ export function erroresPerfil(p: {
 }
 
 /**
- * UI-INV-24 · Perfil de inversión (HU-65, RF-53, CU-30): nivel de riesgo, horizonte,
+ * UI-INV-24 · Perfil de inversión (HU-65, RF-53, CU-30): ingresos y dependientes
+ * económicos (con los que ms12 calcula el nivel de riesgo: 60 % / 40 %), horizonte,
  * objetivos y pérdida tolerable. ms12 guarda cada cambio como una versión nueva (el
- * historial queda abajo) y avisa al comisionista vigente para que defina su estrategia.
+ * historial queda abajo) y avisa al comisionista vigente, que confirma los dependientes.
  */
 @Component({
   selector: 'aud-perfil-inversion',
-  imports: [Fecha, PestanasPerfil, Revelar, TranslocoPipe, ...FORMULARIO],
+  imports: [Dinero, Fecha, PestanasPerfil, Revelar, TranslocoPipe, ...FORMULARIO],
   template: `
     <h1>{{ 'perfilInversion.titulo' | transloco }}</h1>
     <aud-pestanas-perfil />
@@ -68,26 +85,89 @@ export function erroresPerfil(p: {
         (submit)="$event.preventDefault(); guardar()"
         audRevelar
       >
-        <fieldset>
-          <legend>{{ 'perfilInversion.nivelRiesgo' | transloco }}</legend>
-          <div class="niveles">
-            @for (n of niveles; track n) {
-              <label class="nivel" [class.activo]="nivelRiesgo() === n">
-                <input
-                  type="radio"
-                  name="nivelRiesgo"
-                  [value]="n"
-                  [checked]="nivelRiesgo() === n"
-                  (change)="nivelRiesgo.set(n)"
-                />
-                <strong>{{ 'perfilInversion.niveles.' + n | transloco }}</strong>
-                <span class="texto-suave">{{
-                  'perfilInversion.nivelesAyuda.' + n | transloco
-                }}</span>
-              </label>
+        <div class="factores">
+          <aud-campo
+            para="ingreso"
+            [etiqueta]="'perfilInversion.ingreso' | transloco"
+            [ayuda]="'perfilInversion.ingresoAyuda' | transloco: { s: (salarioMinimo() | dinero) }"
+            [error]="
+              errores()['ingresoMensualUsd'] ? (errores()['ingresoMensualUsd'] | transloco) : ''
+            "
+            [requerido]="true"
+          >
+            <aud-texto
+              id="ingreso"
+              tipo="number"
+              prefijo="USD"
+              [min]="0"
+              [paso]="0.01"
+              [valor]="ingresoTexto()"
+              (valorChange)="ingresoTexto.set($event)"
+              [invalido]="!!errores()['ingresoMensualUsd']"
+            />
+          </aud-campo>
+          <aud-campo
+            para="dependientes"
+            [etiqueta]="'perfilInversion.dependientes' | transloco"
+            [ayuda]="'perfilInversion.dependientesAyuda' | transloco"
+            [error]="errores()['dependientes'] ? (errores()['dependientes'] | transloco) : ''"
+            [requerido]="true"
+          >
+            <aud-texto
+              id="dependientes"
+              tipo="number"
+              [min]="0"
+              [max]="maxDependientes"
+              [paso]="1"
+              [valor]="dependientesTexto()"
+              (valorChange)="dependientesTexto.set($event)"
+              [invalido]="!!errores()['dependientes']"
+            />
+          </aud-campo>
+        </div>
+
+        <section class="resultado" aria-live="polite" data-resultado>
+          <h2>{{ 'perfilInversion.nivelRiesgo' | transloco }}</h2>
+          @if (vistaPrevia(); as v) {
+            <p class="nivel-calculado">
+              <span class="pastilla" [class]="'pastilla pastilla--' + tono(v.nivel)">{{
+                'perfilInversion.factores.' + v.nivel | transloco
+              }}</span>
+              <span class="texto-suave">{{
+                'perfilInversion.puntaje' | transloco: { p: v.puntaje.toFixed(1) }
+              }}</span>
+            </p>
+            <ul class="desglose">
+              <li>
+                {{ 'perfilInversion.factorIngresos' | transloco: { peso: pesoIngresos } }}:
+                <strong>{{ 'perfilInversion.factores.' + v.ingresos | transloco }}</strong>
+                <span class="texto-suave">
+                  ({{
+                    'perfilInversion.salarios' | transloco: { n: v.salariosMinimos.toFixed(2) }
+                  }})
+                </span>
+              </li>
+              <li>
+                {{ 'perfilInversion.factorDependientes' | transloco: { peso: pesoDependientes } }}:
+                <strong>{{ 'perfilInversion.factores.' + v.dependientes | transloco }}</strong>
+              </li>
+            </ul>
+            <p class="texto-suave pequeno">{{ 'perfilInversion.calculoAyuda' | transloco }}</p>
+          } @else {
+            <p class="texto-suave">{{ 'perfilInversion.sinCalculo' | transloco }}</p>
+          }
+          @if (actual(); as a) {
+            @if (a.dependientes !== null) {
+              @if (a.dependientesConfirmados; as c) {
+                <p class="confirmado">
+                  ✓ {{ 'perfilInversion.confirmados' | transloco: { f: (c.en | fecha: 'short') } }}
+                </p>
+              } @else {
+                <p class="texto-suave">{{ 'perfilInversion.porConfirmar' | transloco }}</p>
+              }
             }
-          </div>
-        </fieldset>
+          }
+        </section>
 
         <aud-campo para="horizonte" [etiqueta]="'perfilInversion.horizonte' | transloco">
           <aud-selector
@@ -180,6 +260,12 @@ export function erroresPerfil(p: {
                 {{ 'perfilInversion.niveles.' + v.nivelRiesgo | transloco }} ·
                 {{ 'perfilInversion.horizontes.' + v.horizonte | transloco }} ·
                 {{ 'perfilInversion.toleranciaCorta' | transloco: { pct: v.toleranciaPerdida } }}
+                @if (v.ingresoMensualUsd !== null && v.dependientes !== null) {
+                  <div class="texto-suave">
+                    {{ numero(v.ingresoMensualUsd) | dinero }} ·
+                    {{ 'perfilInversion.dependientesN' | transloco: { n: v.dependientes } }}
+                  </div>
+                }
                 <div class="texto-suave">{{ v.objetivos.join(' · ') }}</div>
               </li>
             }
@@ -197,36 +283,40 @@ export function erroresPerfil(p: {
       max-width: 720px;
       margin-bottom: 16px;
     }
-    fieldset {
-      border: 0;
-      padding: 0;
-      margin: 0;
-    }
-    legend {
-      margin-bottom: 8px;
-      color: var(--texto-suave);
-      font-size: 0.8125rem;
-      font-weight: 600;
-    }
-    .niveles {
+    .factores {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
-    .nivel {
-      display: grid;
-      gap: 4px;
-      padding: 12px;
+    .resultado {
+      padding: 14px;
       border: 1px solid var(--border-default);
       border-radius: 12px;
-      cursor: pointer;
     }
-    .nivel.activo {
-      border-color: var(--border-active);
-      box-shadow: 0 0 0 3px var(--glow-green);
+    .resultado h2 {
+      margin: 0 0 8px;
+      font-size: 0.95rem;
     }
-    .nivel input {
-      justify-self: start;
+    .nivel-calculado {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 0 0 8px;
+    }
+    .desglose {
+      margin: 0 0 8px;
+      padding-left: 18px;
+      display: grid;
+      gap: 4px;
+    }
+    .pequeno {
+      font-size: 0.8rem;
+      margin: 0;
+    }
+    .confirmado {
+      color: var(--positivo, currentColor);
+      margin: 8px 0 0;
     }
     .objetivos {
       display: grid;
@@ -259,15 +349,20 @@ export class PerfilInversionPagina {
   private readonly transloco = inject(TranslocoService);
   private readonly traducciones = toSignal(this.transloco.selectTranslation());
 
-  protected readonly niveles = NIVELES;
   protected readonly maxObjetivos = MAX_OBJETIVOS;
+  protected readonly maxDependientes = DEPENDIENTES_MAXIMO;
+  protected readonly pesoIngresos = PESO_INGRESOS;
+  protected readonly pesoDependientes = PESO_DEPENDIENTES;
   protected readonly cargado = signal(false);
   protected readonly guardando = signal(false);
   protected readonly intento = signal(false);
   protected readonly aviso = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly nivelRiesgo = signal<NivelRiesgo>('MODERADO');
+  protected readonly ingresoTexto = signal('');
+  protected readonly dependientesTexto = signal('');
+  protected readonly salarioMinimo = signal<number | null>(null);
+  protected readonly actual = signal<PerfilInversion | null>(null);
   protected readonly horizonte = signal<Horizonte>('MEDIANO');
   protected readonly objetivos = signal<string[]>(['']);
   protected readonly toleranciaTexto = signal('10');
@@ -282,6 +377,19 @@ export class PerfilInversionPagina {
     }));
   });
 
+  /** Nivel que calculará ms12 con lo escrito (60 % ingresos, 40 % dependientes). */
+  protected readonly vistaPrevia = computed(() => {
+    const salario = this.salarioMinimo();
+    if (
+      !salario ||
+      !ingresoValido(this.ingresoTexto()) ||
+      !dependientesValidos(this.dependientesTexto())
+    ) {
+      return null;
+    }
+    return evaluarRiesgo(Number(this.ingresoTexto()), Number(this.dependientesTexto()), salario);
+  });
+
   private readonly tolerancia = computed(() => {
     const texto = this.toleranciaTexto().trim();
     return texto === '' ? null : Number(texto);
@@ -290,6 +398,8 @@ export class PerfilInversionPagina {
   protected readonly errores = computed(() =>
     this.intento()
       ? erroresPerfil({
+          ingresoMensualUsd: this.ingresoTexto(),
+          dependientes: this.dependientesTexto(),
           objetivos: this.objetivos(),
           toleranciaPerdida: this.tolerancia(),
           notas: this.notas(),
@@ -300,6 +410,7 @@ export class PerfilInversionPagina {
   constructor() {
     this.api.perfilInversion().subscribe({
       next: (r) => {
+        this.salarioMinimo.set(Number(r.salarioMinimoUsd) || null);
         this.aplicar(r.actual);
         this.historial.set(r.historial);
         this.cargado.set(true);
@@ -309,14 +420,25 @@ export class PerfilInversionPagina {
   }
 
   private aplicar(p: PerfilInversion | null): void {
+    this.actual.set(p);
     if (!p) {
       return;
     }
-    this.nivelRiesgo.set(p.nivelRiesgo);
+    // Ingresos y dependientes se piden una vez: quedan precargados en las versiones nuevas.
+    this.ingresoTexto.set(p.ingresoMensualUsd !== null ? String(Number(p.ingresoMensualUsd)) : '');
+    this.dependientesTexto.set(p.dependientes !== null ? String(p.dependientes) : '');
     this.horizonte.set(p.horizonte);
     this.objetivos.set(p.objetivos.length ? [...p.objetivos] : ['']);
     this.toleranciaTexto.set(String(p.toleranciaPerdida));
     this.notas.set(p.notas ?? '');
+  }
+
+  protected tono(nivel: NivelFactor): string {
+    return nivel === 'BAJO' ? 'info' : nivel === 'MEDIO' ? 'aviso' : 'negativo';
+  }
+
+  protected numero(valor: string): number {
+    return Number(valor);
   }
 
   protected cambiarObjetivo(i: number, valor: string): void {
@@ -339,7 +461,8 @@ export class PerfilInversionPagina {
       return;
     }
     const datos: DatosPerfilInversion = {
-      nivelRiesgo: this.nivelRiesgo(),
+      ingresoMensualUsd: this.ingresoTexto().trim(),
+      dependientes: Number(this.dependientesTexto()),
       horizonte: this.horizonte(),
       objetivos: this.objetivos()
         .map((o) => o.trim())

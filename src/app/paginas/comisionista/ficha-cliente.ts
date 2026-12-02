@@ -6,7 +6,9 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { AvatarUsuarioComponent } from '../../compartido/avatar-usuario';
 import { ChatAsesoria } from '../../compartido/chat-asesoria';
+import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
+import { Fecha } from '../../compartido/formato';
 import { FORMULARIO, OpcionAccion, OpcionSelector } from '../../compartido/formulario';
 import { PanelHistorico } from '../../compartido/panel-historico';
 import {
@@ -53,6 +55,8 @@ interface FilaPlan {
     BitacoraAsesoria,
     ChatAsesoria,
     DecimalPipe,
+    Dinero,
+    Fecha,
     ListaPlanes,
     PanelHistorico,
     Revelar,
@@ -235,6 +239,79 @@ interface FilaPlan {
                   {{ 'perfilInversion.toleranciaCorta' | transloco: { pct: p.toleranciaPerdida } }}
                   · v{{ p.version }}
                 </p>
+                @if (p.evaluacion; as ev) {
+                  <div class="riesgo" data-riesgo>
+                    <h3>{{ 'perfilInversion.nivelRiesgo' | transloco }}</h3>
+                    <p>
+                      <strong>{{ 'perfilInversion.factores.' + ev.nivel | transloco }}</strong>
+                      <span class="texto-suave">
+                        · {{ 'perfilInversion.puntaje' | transloco: { p: ev.puntaje } }}</span
+                      >
+                    </p>
+                    <ul>
+                      <li>
+                        {{
+                          'perfilInversion.factorIngresos'
+                            | transloco: { peso: ev.factores.ingresos.peso }
+                        }}:
+                        <strong>{{
+                          'perfilInversion.factores.' + ev.factores.ingresos.nivel | transloco
+                        }}</strong>
+                        <span class="texto-suave">
+                          · {{ numero(p.ingresoMensualUsd) | dinero }} ({{
+                            'perfilInversion.salarios'
+                              | transloco: { n: ev.ingresoEnSalariosMinimos }
+                          }})</span
+                        >
+                      </li>
+                      <li>
+                        {{
+                          'perfilInversion.factorDependientes'
+                            | transloco: { peso: ev.factores.dependientes.peso }
+                        }}:
+                        <strong>{{
+                          'perfilInversion.factores.' + ev.factores.dependientes.nivel | transloco
+                        }}</strong>
+                        <span class="texto-suave">
+                          ·
+                          {{
+                            'perfilInversion.dependientesN' | transloco: { n: p.dependientes }
+                          }}</span
+                        >
+                      </li>
+                    </ul>
+                    @if (p.dependientesConfirmados; as c) {
+                      <p class="confirmado">
+                        ✓
+                        {{
+                          'perfilInversion.confirmadosPorUsted'
+                            | transloco: { f: (c.en | fecha: 'short') }
+                        }}
+                      </p>
+                    } @else {
+                      <div class="confirmar">
+                        <span class="texto-suave">{{
+                          'perfilInversion.confirmarAyuda' | transloco: { n: p.dependientes }
+                        }}</span>
+                        <button
+                          class="boton boton--primario"
+                          type="button"
+                          [disabled]="confirmando()"
+                          (click)="confirmarDependientes()"
+                        >
+                          {{
+                            (confirmando()
+                              ? 'perfilInversion.confirmando'
+                              : 'perfilInversion.confirmarDependientes'
+                            ) | transloco
+                          }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="texto-suave">{{ 'perfilInversion.sinFactores' | transloco }}</p>
+                }
                 <ul>
                   @for (o of p.objetivos; track $index) {
                     <li>{{ o }}</li>
@@ -377,6 +454,30 @@ interface FilaPlan {
     </aud-modal>
   `,
   styles: `
+    .riesgo {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+    }
+    .riesgo h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+    }
+    .riesgo ul {
+      margin: 0 0 8px;
+      padding-left: 18px;
+    }
+    .confirmar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .confirmado {
+      color: var(--positivo, currentColor);
+      margin: 0;
+    }
     .volver {
       display: inline-block;
       margin-bottom: 8px;
@@ -498,6 +599,7 @@ export class FichaCliente implements OnInit {
   ];
   /** Perfil de inversión del cliente (HU-65); se pide al abrir la pestaña. */
   protected readonly perfilCliente = signal<PerfilInversionConHistorial | null>(null);
+  protected readonly confirmando = signal(false);
   protected readonly pestana = signal<Pestana>('planes');
   protected readonly asociacion = signal<Asociacion | null>(null);
   protected readonly planes = signal<Plan[]>([]);
@@ -591,6 +693,26 @@ export class FichaCliente implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+  }
+
+  protected numero(valor: string | null): number | null {
+    return valor === null ? null : Number(valor);
+  }
+
+  /** El comisionista asociado confirma los dependientes económicos del cliente (ms12). */
+  protected confirmarDependientes(): void {
+    if (this.confirmando()) return;
+    this.confirmando.set(true);
+    this.api.confirmarDependientes(this.id()).subscribe({
+      next: (r) => {
+        this.confirmando.set(false);
+        this.perfilCliente.set(r);
+      },
+      error: (e: unknown) => {
+        this.confirmando.set(false);
+        this.error.set(errorAsesoria(e).mensaje);
+      },
+    });
   }
 
   protected elegirPestana(p: Pestana): void {
