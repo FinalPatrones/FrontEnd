@@ -2852,10 +2852,11 @@ export const ES = {
     niveles: { CONSERVADOR: 'Bajo', MODERADO: 'Medio', AGRESIVO: 'Alto' },
     factores: { BAJO: 'Bajo', MEDIO: 'Medio', ALTO: 'Alto' },
     ingreso: 'Ingreso mensual promedio (USD)',
-    ingresoAyuda: 'Se compara con el salario mínimo de Colombia: {{s}} al mes.',
+    ingresoAyuda:
+      'Se compara con el salario mínimo de Colombia: {{s}} al mes. Puede actualizarlo cuando cambie.',
     dependientes: 'Dependientes económicos',
     dependientesAyuda:
-      'Personas que dependen económicamente de usted. Su comisionista confirma este dato.',
+      'Personas que dependen económicamente de usted. Puede actualizarlo cuando cambie; su comisionista lo confirma de nuevo.',
     dependientesN: '{{n}} dependientes económicos',
     factorIngresos: 'Ingresos ({{peso}} %)',
     factorDependientes: 'Dependientes económicos ({{peso}} %)',

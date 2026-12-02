@@ -2833,9 +2833,11 @@ export const EN: Traduccion = {
     niveles: { CONSERVADOR: 'Low', MODERADO: 'Medium', AGRESIVO: 'High' },
     factores: { BAJO: 'Low', MEDIO: 'Medium', ALTO: 'High' },
     ingreso: 'Average monthly income (USD)',
-    ingresoAyuda: 'Compared with the Colombian minimum wage: {{s}} a month.',
+    ingresoAyuda:
+      'Compared with the Colombian minimum wage: {{s}} a month. You can update it when it changes.',
     dependientes: 'Financial dependents',
-    dependientesAyuda: 'People who depend on you financially. Your broker confirms this figure.',
+    dependientesAyuda:
+      'People who depend on you financially. You can update it when it changes; your broker confirms it again.',
     dependientesN: '{{n}} financial dependents',
     factorIngresos: 'Income ({{peso}} %)',
     factorDependientes: 'Financial dependents ({{peso}} %)',

@@ -363,6 +363,21 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
       expect(
         (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#ingreso')!.value,
       ).toBe('7000');
+      expect(texto(f)).toContain('Puede actualizarlo cuando cambie');
+
+      // El cliente los puede cambiar después: se guarda otra versión con el nivel recalculado.
+      await teclear(f, 'ingreso', '1500');
+      await teclear(f, 'dependientes', '3');
+      expect(
+        (f.nativeElement as HTMLElement).querySelector('[data-resultado]')!.textContent,
+      ).toContain('Bajo');
+      await boton(f, 'Guardar versión nueva');
+      const otra = backend.expectOne('/api/asesoria/perfil-inversion');
+      expect(otra.request.body).toMatchObject({ ingresoMensualUsd: '1500', dependientes: 3 });
+      const v3 = { ...v2, ingresoMensualUsd: '1500.00', dependientes: 3, version: 3 };
+      otra.flush({ actual: v3, historial: [v3, v2, v1], salarioMinimoUsd: '560.10' });
+      await asentar(f);
+      expect(texto(f)).toContain('v3');
     });
 
     it('sin perfil muestra el formulario vacío y los errores de ms12', async () => {
