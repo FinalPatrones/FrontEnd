@@ -2836,8 +2836,7 @@ export const EN: Traduccion = {
     ingresoAyuda:
       'Compared with the Colombian minimum wage: {{s}} a month. You can update it when it changes.',
     dependientes: 'Financial dependents',
-    dependientesAyuda:
-      'People who depend on you financially. You can update it when it changes; your broker confirms it again.',
+    dependientesAyuda: 'People who depend on you financially. You can update it when it changes.',
     dependientesN: '{{n}} financial dependents',
     factorIngresos: 'Income ({{peso}} %)',
     factorDependientes: 'Financial dependents ({{peso}} %)',
@@ -2848,12 +2847,6 @@ export const EN: Traduccion = {
     sinCalculo: 'Enter your income and financial dependents to see your risk level.',
     sinFactores:
       'Level chosen by the client before the income and dependents calculation; it will be calculated when they update their profile.',
-    confirmados: 'Your broker confirmed your dependents on {{f}}.',
-    porConfirmar: 'Your dependents are pending confirmation by your broker.',
-    confirmadosPorUsted: 'Dependents confirmed on {{f}}.',
-    confirmarAyuda: 'The client reported {{n}} financial dependents. Do you confirm it?',
-    confirmarDependientes: 'Confirm dependents',
-    confirmando: 'Confirming…',
     errIngreso: 'An amount in USD from 0 to 100,000,000 with up to 2 decimals.',
     errDependientes: 'A whole number from 0 to 30.',
     horizonte: 'Investment horizon',

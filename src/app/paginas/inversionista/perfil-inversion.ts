@@ -61,7 +61,7 @@ export function erroresPerfil(p: {
  * UI-INV-24 · Perfil de inversión (HU-65, RF-53, CU-30): ingresos y dependientes
  * económicos (con los que ms12 calcula el nivel de riesgo: 60 % / 40 %), horizonte,
  * objetivos y pérdida tolerable. ms12 guarda cada cambio como una versión nueva (el
- * historial queda abajo) y avisa al comisionista vigente, que confirma los dependientes.
+ * historial queda abajo) y avisa al comisionista vigente, que solo los consulta.
  */
 @Component({
   selector: 'aud-perfil-inversion',
@@ -80,7 +80,7 @@ export function erroresPerfil(p: {
 
     @if (cargado()) {
       <form
-        class="tarjeta formulario"
+        class="tarjeta perfil-formulario"
         novalidate
         (submit)="$event.preventDefault(); guardar()"
         audRevelar
@@ -155,17 +155,6 @@ export function erroresPerfil(p: {
             <p class="texto-suave pequeno">{{ 'perfilInversion.calculoAyuda' | transloco }}</p>
           } @else {
             <p class="texto-suave">{{ 'perfilInversion.sinCalculo' | transloco }}</p>
-          }
-          @if (actual(); as a) {
-            @if (a.dependientes !== null) {
-              @if (a.dependientesConfirmados; as c) {
-                <p class="confirmado">
-                  ✓ {{ 'perfilInversion.confirmados' | transloco: { f: (c.en | fecha: 'short') } }}
-                </p>
-              } @else {
-                <p class="texto-suave">{{ 'perfilInversion.porConfirmar' | transloco }}</p>
-              }
-            }
           }
         </section>
 
@@ -277,7 +266,9 @@ export function erroresPerfil(p: {
     }
   `,
   styles: `
-    .formulario {
+    /* No usa la clase global .formulario: su estilo para inputs sueltos se metería dentro
+       de aud-texto (que ya dibuja su borde) y se vería un campo dentro de otro. */
+    .perfil-formulario {
       display: grid;
       gap: 16px;
       max-width: 720px;
@@ -287,6 +278,8 @@ export function erroresPerfil(p: {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
+      /* Los campos quedan a la misma altura aunque sus ayudas tengan largos distintos. */
+      align-items: start;
     }
     .resultado {
       padding: 14px;
@@ -313,10 +306,6 @@ export function erroresPerfil(p: {
     .pequeno {
       font-size: 0.8rem;
       margin: 0;
-    }
-    .confirmado {
-      color: var(--positivo, currentColor);
-      margin: 8px 0 0;
     }
     .objetivos {
       display: grid;

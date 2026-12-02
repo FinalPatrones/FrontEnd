@@ -8,7 +8,6 @@ import { AvatarUsuarioComponent } from '../../compartido/avatar-usuario';
 import { ChatAsesoria } from '../../compartido/chat-asesoria';
 import { Dinero } from '../../compartido/dinero';
 import { Revelar } from '../../compartido/efectos';
-import { Fecha } from '../../compartido/formato';
 import { FORMULARIO, OpcionAccion, OpcionSelector } from '../../compartido/formulario';
 import { PanelHistorico } from '../../compartido/panel-historico';
 import {
@@ -56,7 +55,6 @@ interface FilaPlan {
     ChatAsesoria,
     DecimalPipe,
     Dinero,
-    Fecha,
     ListaPlanes,
     PanelHistorico,
     Revelar,
@@ -280,34 +278,6 @@ interface FilaPlan {
                         >
                       </li>
                     </ul>
-                    @if (p.dependientesConfirmados; as c) {
-                      <p class="confirmado">
-                        ✓
-                        {{
-                          'perfilInversion.confirmadosPorUsted'
-                            | transloco: { f: (c.en | fecha: 'short') }
-                        }}
-                      </p>
-                    } @else {
-                      <div class="confirmar">
-                        <span class="texto-suave">{{
-                          'perfilInversion.confirmarAyuda' | transloco: { n: p.dependientes }
-                        }}</span>
-                        <button
-                          class="boton boton--primario"
-                          type="button"
-                          [disabled]="confirmando()"
-                          (click)="confirmarDependientes()"
-                        >
-                          {{
-                            (confirmando()
-                              ? 'perfilInversion.confirmando'
-                              : 'perfilInversion.confirmarDependientes'
-                            ) | transloco
-                          }}
-                        </button>
-                      </div>
-                    }
                   </div>
                 } @else {
                   <p class="texto-suave">{{ 'perfilInversion.sinFactores' | transloco }}</p>
@@ -468,16 +438,6 @@ interface FilaPlan {
       margin: 0 0 8px;
       padding-left: 18px;
     }
-    .confirmar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .confirmado {
-      color: var(--positivo, currentColor);
-      margin: 0;
-    }
     .volver {
       display: inline-block;
       margin-bottom: 8px;
@@ -599,7 +559,6 @@ export class FichaCliente implements OnInit {
   ];
   /** Perfil de inversión del cliente (HU-65); se pide al abrir la pestaña. */
   protected readonly perfilCliente = signal<PerfilInversionConHistorial | null>(null);
-  protected readonly confirmando = signal(false);
   protected readonly pestana = signal<Pestana>('planes');
   protected readonly asociacion = signal<Asociacion | null>(null);
   protected readonly planes = signal<Plan[]>([]);
@@ -697,22 +656,6 @@ export class FichaCliente implements OnInit {
 
   protected numero(valor: string | null): number | null {
     return valor === null ? null : Number(valor);
-  }
-
-  /** El comisionista asociado confirma los dependientes económicos del cliente (ms12). */
-  protected confirmarDependientes(): void {
-    if (this.confirmando()) return;
-    this.confirmando.set(true);
-    this.api.confirmarDependientes(this.id()).subscribe({
-      next: (r) => {
-        this.confirmando.set(false);
-        this.perfilCliente.set(r);
-      },
-      error: (e: unknown) => {
-        this.confirmando.set(false);
-        this.error.set(errorAsesoria(e).mensaje);
-      },
-    });
   }
 
   protected elegirPestana(p: Pestana): void {

@@ -2856,7 +2856,7 @@ export const ES = {
       'Se compara con el salario mínimo de Colombia: {{s}} al mes. Puede actualizarlo cuando cambie.',
     dependientes: 'Dependientes económicos',
     dependientesAyuda:
-      'Personas que dependen económicamente de usted. Puede actualizarlo cuando cambie; su comisionista lo confirma de nuevo.',
+      'Personas que dependen económicamente de usted. Puede actualizarlo cuando cambie.',
     dependientesN: '{{n}} dependientes económicos',
     factorIngresos: 'Ingresos ({{peso}} %)',
     factorDependientes: 'Dependientes económicos ({{peso}} %)',
@@ -2867,12 +2867,6 @@ export const ES = {
     sinCalculo: 'Escriba sus ingresos y sus dependientes económicos para ver su nivel de riesgo.',
     sinFactores:
       'Nivel elegido por el cliente antes del cálculo con ingresos y dependientes; se calculará cuando actualice su perfil.',
-    confirmados: 'Su comisionista confirmó sus dependientes el {{f}}.',
-    porConfirmar: 'Sus dependientes están pendientes de confirmación por su comisionista.',
-    confirmadosPorUsted: 'Dependientes confirmados el {{f}}.',
-    confirmarAyuda: 'El cliente indicó {{n}} dependientes económicos. ¿Lo confirma?',
-    confirmarDependientes: 'Confirmar dependientes',
-    confirmando: 'Confirmando…',
     errIngreso: 'Un monto en USD de 0 a 100.000.000 con hasta 2 decimales.',
     errDependientes: 'Un número entero de 0 a 30.',
     horizonte: 'Horizonte de inversión',

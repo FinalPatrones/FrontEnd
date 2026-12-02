@@ -206,8 +206,6 @@ export interface PerfilInversion {
   /** Nulos en las versiones anteriores al modelo ponderado. */
   ingresoMensualUsd: string | null;
   dependientes: number | null;
-  /** El comisionista vigente confirmó los dependientes. */
-  dependientesConfirmados: { por: string; en: string } | null;
   evaluacion: EvaluacionRiesgo | null;
   creadoEn: string;
 }
@@ -429,14 +427,6 @@ export class AsesoriaApi {
   perfilInversionCliente(clienteId: string): Observable<PerfilInversionConHistorial> {
     return this.http.get<PerfilInversionConHistorial>(
       `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/perfil-inversion`,
-    );
-  }
-
-  /** El comisionista asociado confirma los dependientes económicos del cliente. */
-  confirmarDependientes(clienteId: string): Observable<PerfilInversionConHistorial> {
-    return this.http.post<PerfilInversionConHistorial>(
-      `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/perfil-inversion/confirmar-dependientes`,
-      {},
     );
   }
 
