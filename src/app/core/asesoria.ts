@@ -179,23 +179,55 @@ export interface SolicitudRevision {
   clienteNombre?: string | null;
 }
 
+/** Nivel de cada factor del perfil de riesgo ponderado y del resultado. */
+export type NivelFactor = 'BAJO' | 'MEDIO' | 'ALTO';
+
+/** Cálculo de ms12: 60 % ingresos (en salarios mínimos) y 40 % dependientes económicos. */
+export interface EvaluacionRiesgo {
+  salarioMinimoUsd: string;
+  ingresoEnSalariosMinimos: string;
+  factores: {
+    ingresos: { nivel: NivelFactor; peso: number };
+    dependientes: { nivel: NivelFactor; peso: number };
+  };
+  puntaje: string;
+  nivel: NivelFactor;
+}
+
 /** Perfil de inversión del cliente (HU-65, UI-INV-24): cada cambio es una versión. */
 export interface PerfilInversion {
   version: number;
+  /** Calculado por ms12 (Bajo = CONSERVADOR, Medio = MODERADO, Alto = AGRESIVO). */
   nivelRiesgo: NivelRiesgo;
   horizonte: Horizonte;
   objetivos: string[];
   toleranciaPerdida: number;
   notas: string | null;
+  /** Nulos en las versiones anteriores al modelo ponderado. */
+  ingresoMensualUsd: string | null;
+  dependientes: number | null;
+  /** El comisionista vigente confirmó los dependientes. */
+  dependientesConfirmados: { por: string; en: string } | null;
+  evaluacion: EvaluacionRiesgo | null;
   creadoEn: string;
 }
 
 export interface PerfilInversionConHistorial {
   actual: PerfilInversion | null;
   historial: PerfilInversion[];
+  /** Salario mínimo de Colombia en USD con que ms12 calcula hoy. */
+  salarioMinimoUsd: string;
 }
 
-export type DatosPerfilInversion = Omit<PerfilInversion, 'version' | 'creadoEn'>;
+/** Lo que el cliente envía: el nivel de riesgo lo calcula ms12. */
+export interface DatosPerfilInversion {
+  ingresoMensualUsd: string;
+  dependientes: number;
+  horizonte: Horizonte;
+  objetivos: string[];
+  toleranciaPerdida: number;
+  notas: string | null;
+}
 
 export interface ResumenComision {
   ordenes: number;
@@ -397,6 +429,14 @@ export class AsesoriaApi {
   perfilInversionCliente(clienteId: string): Observable<PerfilInversionConHistorial> {
     return this.http.get<PerfilInversionConHistorial>(
       `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/perfil-inversion`,
+    );
+  }
+
+  /** El comisionista asociado confirma los dependientes económicos del cliente. */
+  confirmarDependientes(clienteId: string): Observable<PerfilInversionConHistorial> {
+    return this.http.post<PerfilInversionConHistorial>(
+      `/api/asesoria/clientes/${encodeURIComponent(clienteId)}/perfil-inversion/confirmar-dependientes`,
+      {},
     );
   }
 

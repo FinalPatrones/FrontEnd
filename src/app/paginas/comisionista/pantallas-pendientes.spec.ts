@@ -156,6 +156,18 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
         objetivos: 'perfilInversion.errObjetivoLargo',
         toleranciaPerdida: 'perfilInversion.errTolerancia',
       });
+      // Ingresos (USD, hasta 2 decimales) y dependientes (entero de 0 a 30).
+      const base = { objetivos: ['Crecer'], toleranciaPerdida: 10, notas: '' };
+      expect(erroresPerfil({ ...base, ingresoMensualUsd: '3000.50', dependientes: '0' })).toEqual(
+        {},
+      );
+      expect(erroresPerfil({ ...base, ingresoMensualUsd: '', dependientes: '31' })).toEqual({
+        ingresoMensualUsd: 'perfilInversion.errIngreso',
+        dependientes: 'perfilInversion.errDependientes',
+      });
+      expect(
+        Object.keys(erroresPerfil({ ...base, ingresoMensualUsd: '1.234', dependientes: '1.5' })),
+      ).toEqual(['ingresoMensualUsd', 'dependientes']);
     });
   });
 
@@ -272,6 +284,7 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
     it('carga la versión vigente, valida y guarda una nueva', async () => {
       const f = TestBed.createComponent(PerfilInversionPagina);
       f.detectChanges();
+      // Versión anterior al modelo ponderado: el nivel lo eligió el cliente.
       const v1 = {
         version: 1,
         nivelRiesgo: 'CONSERVADOR' as const,
@@ -279,48 +292,104 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
         objetivos: ['Jubilación'],
         toleranciaPerdida: 5,
         notas: null,
+        ingresoMensualUsd: null,
+        dependientes: null,
+        dependientesConfirmados: null,
+        evaluacion: null,
         creadoEn: '2026-11-20T10:00:00Z',
       };
-      backend.expectOne('/api/asesoria/perfil-inversion').flush({ actual: v1, historial: [v1] });
+      backend
+        .expectOne('/api/asesoria/perfil-inversion')
+        .flush({ actual: v1, historial: [v1], salarioMinimoUsd: '560.10' });
       await asentar(f);
       expect(texto(f)).toContain('Historial de versiones');
       expect(texto(f)).toContain('v1');
+      // Ya no se elige el nivel: se calcula con ingresos y dependientes.
+      expect(
+        (f.nativeElement as HTMLElement).querySelector('input[name="nivelRiesgo"]'),
+      ).toBeNull();
+      expect(texto(f)).toContain('Escriba sus ingresos y sus dependientes económicos');
 
       await teclear(f, 'tolerancia', '150');
       await boton(f, 'Guardar versión nueva');
       await asentar(f);
       expect(texto(f)).toContain('Un porcentaje entero de 0 a 100.');
+      expect(texto(f)).toContain('Un monto en USD de 0 a 100.000.000');
+      expect(texto(f)).toContain('Un número entero de 0 a 30.');
 
+      // 3.000 USD ≈ 5,36 salarios mínimos (Medio) y 1 dependiente (Medio) → Medio.
       await teclear(f, 'tolerancia', '20');
+      await teclear(f, 'ingreso', '3000');
+      await teclear(f, 'dependientes', '1');
+      const resultado = () =>
+        (f.nativeElement as HTMLElement).querySelector('[data-resultado]')!.textContent!;
+      expect(resultado()).toContain('Medio');
+      expect(resultado()).toContain('5.36 salarios mínimos');
+      expect(resultado()).toContain('Ingresos (60 %)');
+      expect(resultado()).toContain('Dependientes económicos (40 %)');
+      // Sin dependientes y más de 10 salarios mínimos → Alto.
+      await teclear(f, 'ingreso', '7000');
+      await teclear(f, 'dependientes', '0');
+      expect(resultado()).toContain('Alto');
+      expect(resultado()).toContain('puntaje 3.0 de 3');
+
       await boton(f, 'Agregar objetivo');
       await asentar(f);
       await teclear(f, 'objetivo-1', 'Comprar vivienda');
-      (f.nativeElement as HTMLElement)
-        .querySelector<HTMLInputElement>('input[name="nivelRiesgo"][value="AGRESIVO"]')!
-        .click();
       await boton(f, 'Guardar versión nueva');
       const put = backend.expectOne('/api/asesoria/perfil-inversion');
       expect(put.request.method).toBe('PUT');
       expect(put.request.body).toEqual({
-        nivelRiesgo: 'AGRESIVO',
+        ingresoMensualUsd: '7000',
+        dependientes: 0,
         horizonte: 'LARGO',
         objetivos: ['Jubilación', 'Comprar vivienda'],
         toleranciaPerdida: 20,
         notas: null,
       });
-      const v2 = { ...v1, ...put.request.body, version: 2 };
-      put.flush({ actual: v2, historial: [v2, v1] });
+      const v2 = {
+        ...v1,
+        ...put.request.body,
+        ingresoMensualUsd: '7000.00',
+        nivelRiesgo: 'AGRESIVO' as const,
+        version: 2,
+      };
+      put.flush({ actual: v2, historial: [v2, v1], salarioMinimoUsd: '560.10' });
       await asentar(f);
       expect(texto(f)).toContain('Perfil guardado como una versión nueva.');
       expect(texto(f)).toContain('v2');
+      expect(texto(f)).toContain('pendientes de confirmación por su comisionista');
+      // Los datos quedan precargados para la siguiente versión.
+      expect(
+        (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#ingreso')!.value,
+      ).toBe('7000');
+      expect(texto(f)).toContain('Puede actualizarlo cuando cambie');
+
+      // El cliente los puede cambiar después: se guarda otra versión con el nivel recalculado.
+      await teclear(f, 'ingreso', '1500');
+      await teclear(f, 'dependientes', '3');
+      expect(
+        (f.nativeElement as HTMLElement).querySelector('[data-resultado]')!.textContent,
+      ).toContain('Bajo');
+      await boton(f, 'Guardar versión nueva');
+      const otra = backend.expectOne('/api/asesoria/perfil-inversion');
+      expect(otra.request.body).toMatchObject({ ingresoMensualUsd: '1500', dependientes: 3 });
+      const v3 = { ...v2, ingresoMensualUsd: '1500.00', dependientes: 3, version: 3 };
+      otra.flush({ actual: v3, historial: [v3, v2, v1], salarioMinimoUsd: '560.10' });
+      await asentar(f);
+      expect(texto(f)).toContain('v3');
     });
 
     it('sin perfil muestra el formulario vacío y los errores de ms12', async () => {
       const f = TestBed.createComponent(PerfilInversionPagina);
       f.detectChanges();
-      backend.expectOne('/api/asesoria/perfil-inversion').flush({ actual: null, historial: [] });
+      backend
+        .expectOne('/api/asesoria/perfil-inversion')
+        .flush({ actual: null, historial: [], salarioMinimoUsd: '560.10' });
       await asentar(f);
       expect(texto(f)).toContain('Aún no ha registrado su perfil.');
+      await teclear(f, 'ingreso', '1000');
+      await teclear(f, 'dependientes', '4');
       await teclear(f, 'objetivo-0', 'Crecer');
       await boton(f, 'Guardar versión nueva');
       backend
@@ -353,15 +422,80 @@ describe('Pantallas del inventario que faltaban (UI-COM-03, UI-COM-06, UI-INV-24
           objetivos: ['Educación de los hijos'],
           toleranciaPerdida: 15,
           notas: 'Prefiere tecnología',
+          ingresoMensualUsd: null,
+          dependientes: null,
+          dependientesConfirmados: null,
+          evaluacion: null,
           creadoEn: '2026-11-20T10:00:00Z',
         },
         historial: [{}, {}, {}],
+        salarioMinimoUsd: '560.10',
       });
       await asentar(f);
       const t = texto(f);
-      expect(t).toContain('Moderado');
+      expect(t).toContain('Medio');
+      expect(t).toContain('Nivel elegido por el cliente antes del cálculo');
       expect(t).toContain('Educación de los hijos');
       expect(t).toContain('3 versiones registradas');
+      responderDetalle();
+    });
+
+    it('ve los factores del nivel de riesgo y confirma los dependientes', async () => {
+      const f = TestBed.createComponent(FichaCliente);
+      f.componentRef.setInput('id', ID_CLIENTE);
+      f.detectChanges();
+      backend.expectOne(`/api/asesoria/clientes/${ID_CLIENTE}`).flush(asociacion());
+      responderDetalle();
+      await asentar(f);
+      await boton(f, 'Perfil de inversión');
+      const actual = {
+        version: 4,
+        nivelRiesgo: 'MODERADO',
+        horizonte: 'MEDIANO',
+        objetivos: ['Crecer'],
+        toleranciaPerdida: 10,
+        notas: null,
+        ingresoMensualUsd: '3000.00',
+        dependientes: 4,
+        dependientesConfirmados: null,
+        evaluacion: {
+          salarioMinimoUsd: '560.10',
+          ingresoEnSalariosMinimos: '5.36',
+          factores: {
+            ingresos: { nivel: 'MEDIO', peso: 60 },
+            dependientes: { nivel: 'BAJO', peso: 40 },
+          },
+          puntaje: '1.60',
+          nivel: 'MEDIO',
+        },
+        creadoEn: '2026-12-02T10:00:00Z',
+      };
+      backend
+        .expectOne(`/api/asesoria/clientes/${ID_CLIENTE}/perfil-inversion`)
+        .flush({ actual, historial: [actual], salarioMinimoUsd: '560.10' });
+      await asentar(f);
+      const riesgo = () =>
+        (f.nativeElement as HTMLElement).querySelector('[data-riesgo]')!.textContent!;
+      expect(riesgo()).toContain('Ingresos (60 %)');
+      expect(riesgo()).toContain('5.36 salarios mínimos');
+      expect(riesgo()).toContain('Dependientes económicos (40 %)');
+      expect(riesgo()).toContain('4 dependientes económicos');
+      expect(riesgo()).toContain('puntaje 1.60 de 3');
+      expect(riesgo()).toContain('El cliente indicó 4 dependientes económicos');
+
+      await boton(f, 'Confirmar dependientes');
+      const post = backend.expectOne(
+        `/api/asesoria/clientes/${ID_CLIENTE}/perfil-inversion/confirmar-dependientes`,
+      );
+      expect(post.request.method).toBe('POST');
+      const confirmado = {
+        ...actual,
+        dependientesConfirmados: { por: ID_COMISIONISTA, en: '2026-12-02T11:00:00Z' },
+      };
+      post.flush({ actual: confirmado, historial: [confirmado], salarioMinimoUsd: '560.10' });
+      await asentar(f);
+      expect(riesgo()).toContain('Dependientes confirmados el');
+      expect(riesgo()).not.toContain('Confirmar dependientes');
       responderDetalle();
     });
   });
