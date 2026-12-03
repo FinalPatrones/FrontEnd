@@ -682,7 +682,7 @@ export const EN: Traduccion = {
     segundoFactor: 'Second factor',
     cadaInicio: 'Every sign-in asks for a code that we send you by',
     otroCanal:
-      'Choosing another channel (SMS or Telegram) will be available when the messaging provider leaves test mode.',
+      'Choosing another channel (Email or Telegram) will be available when the messaging provider leaves test mode.',
     sesion: 'Session',
     cierraSesion:
       'Sign out in this browser. If you think someone else accessed your account, change your password: that closes all sessions.',

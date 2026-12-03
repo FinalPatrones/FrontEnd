@@ -690,7 +690,7 @@ export const ES = {
     segundoFactor: 'Segundo factor',
     cadaInicio: 'Cada inicio de sesión solicita un código que le enviamos por',
     otroCanal:
-      'Elegir otro canal (SMS o Telegram) llegará cuando el proveedor de mensajes salga del modo de prueba.',
+      'Elegir otro canal (Correo o Telegram) llegará cuando el proveedor de mensajes salga del modo de prueba.',
     sesion: 'Sesión',
     cierraSesion:
       'Cierre la sesión en este navegador. Si considera que alguien más ingresó a su cuenta, cambie la contraseña: eso cierra todas las sesiones.',
