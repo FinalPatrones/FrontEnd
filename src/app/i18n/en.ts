@@ -682,7 +682,7 @@ export const EN: Traduccion = {
     segundoFactor: 'Second factor',
     cadaInicio: 'Every sign-in asks for a code that we send you by',
     otroCanal:
-      'Choosing another channel (SMS or WhatsApp) will be available when the messaging provider leaves test mode.',
+      'Choosing another channel (Email or Telegram) will be available when the messaging provider leaves test mode.',
     sesion: 'Session',
     cierraSesion:
       'Sign out in this browser. If you think someone else accessed your account, change your password: that closes all sessions.',
@@ -1522,7 +1522,6 @@ export const EN: Traduccion = {
     fecha: 'Date',
     evento: 'Event',
     horarioCol: 'Hours',
-    nota: 'The catalog and market status come from ms02; price, volume and market cap from ms03. LSE, TSE and ASX depend on the scope decision (PV-01).',
     tiempoReal: 'Real time',
     noDisponibles: 'Not available',
     errorMercados: 'The markets could not be loaded. Try again.',
@@ -2112,7 +2111,7 @@ export const EN: Traduccion = {
   casosFraude: {
     titulo: 'Fraud cases',
     subtitulo:
-      'Users suspected of fraud with their anomalies grouped. ms09 opens a case on its own when an anomaly restricts the user or when it happens again; confirming it flags the user as fraudulent and restricts them with no expiry.',
+      'Users suspected of fraud with their anomalies grouped. The system opens a case on its own when an anomaly restricts the user or when it happens again; confirming it flags the user as fraudulent and restricts them with no expiry.',
     subtituloJunta:
       'Fraud cases and users flagged as fraudulent. The compliance area manages them.',
     cargando: 'Loading cases…',
@@ -2216,7 +2215,7 @@ export const EN: Traduccion = {
   tuberia: {
     titulo: 'Log pipeline and technical alarms',
     subtitulo:
-      'ms14 reads each service’s daily logs, normalises them and detects technical problems. Check the last run or process a day again.',
+      'The system reads each service’s daily logs, normalises them and detects technical problems. Check the last run or process a day again.',
     dia: 'Day',
     reprocesar: 'Process day',
     procesando: 'Processing…',
@@ -2247,7 +2246,7 @@ export const EN: Traduccion = {
       'Could not index in db06: {{ e }}. It is retried in the next run, without duplicates.',
     errorPublicacion:
       'Could not send to inf02: {{ e }}. Alarms stay pending and are resent in the next run.',
-    programada: 'ms14 processes the current day every {{ min }} min.',
+    programada: 'The current day is processed every {{ min }} min.',
     ultimaProgramada: 'Last automatic run: {{ fecha }}.',
     sinProgramacion: 'Automatic runs are off: days are processed only from this panel.',
     umbralRafaga: 'Burst: {{ n }} errors in {{ s }} s.',
