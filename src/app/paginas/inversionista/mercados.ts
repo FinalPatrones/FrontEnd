@@ -220,14 +220,6 @@ type Codigo = 'NYSE' | 'NASDAQ';
           </div>
         }
       </section>
-
-      <footer class="pie-pagina">
-        <div class="pie-notas">
-          <p class="texto-suave">
-            {{ 'mercados.nota' | transloco }}
-          </p>
-        </div>
-      </footer>
     }
   `,
   styles: [
@@ -424,15 +416,6 @@ type Codigo = 'NYSE' | 'NASDAQ';
       }
       .tabla-calendario {
         margin-bottom: 0;
-      }
-      .pie-pagina {
-        margin-top: 32px;
-        padding-top: 24px;
-        border-top: 1px solid var(--border-default);
-      }
-      .pie-notas p {
-        margin: 4px 0;
-        font-size: 0.875rem;
       }
       .boton--primario {
         background: linear-gradient(135deg, var(--primario), var(--secundario));

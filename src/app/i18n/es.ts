@@ -690,7 +690,7 @@ export const ES = {
     segundoFactor: 'Segundo factor',
     cadaInicio: 'Cada inicio de sesión solicita un código que le enviamos por',
     otroCanal:
-      'Elegir otro canal (SMS o WhatsApp) llegará cuando el proveedor de mensajes salga del modo de prueba.',
+      'Elegir otro canal (SMS o Telegram) llegará cuando el proveedor de mensajes salga del modo de prueba.',
     sesion: 'Sesión',
     cierraSesion:
       'Cierre la sesión en este navegador. Si considera que alguien más ingresó a su cuenta, cambie la contraseña: eso cierra todas las sesiones.',
@@ -1532,7 +1532,6 @@ export const ES = {
     fecha: 'Fecha',
     evento: 'Evento',
     horarioCol: 'Horario',
-    nota: 'El catálogo y el estado del mercado vienen de ms02; el precio, el volumen y la capitalización, de ms03. LSE, TSE y ASX dependen de la decisión de alcance (PV-01).',
     tiempoReal: 'En tiempo real',
     noDisponibles: 'No disponibles',
     errorMercados: 'No fue posible cargar los mercados. Inténtelo nuevamente.',
@@ -2122,7 +2121,7 @@ export const ES = {
   casosFraude: {
     titulo: 'Casos de fraude',
     subtitulo:
-      'Usuarios sospechosos de fraude con sus anomalías agrupadas. ms09 abre un caso solo cuando una anomalía restringe al usuario o cuando reincide; confirmarlo marca al usuario como fraudulento y lo restringe sin vencimiento.',
+      'Usuarios sospechosos de fraude con sus anomalías agrupadas. El sistema abre un caso solo cuando una anomalía restringe al usuario o cuando reincide; confirmarlo marca al usuario como fraudulento y lo restringe sin vencimiento.',
     subtituloJunta:
       'Consulta de los casos de fraude y de los usuarios marcados como fraudulentos. Los gestiona el área de cumplimiento.',
     cargando: 'Cargando los casos…',
@@ -2226,7 +2225,7 @@ export const ES = {
   tuberia: {
     titulo: 'Tubería de logs y alarmas técnicas',
     subtitulo:
-      'ms14 lee los logs diarios de cada servicio, los normaliza y detecta problemas técnicos. Consulte la última ejecución o procese nuevamente un día.',
+      'El sistema lee los logs diarios de cada servicio, los normaliza y detecta problemas técnicos. Consulte la última ejecución o procese nuevamente un día.',
     dia: 'Día',
     reprocesar: 'Procesar día',
     procesando: 'Procesando…',
@@ -2257,7 +2256,7 @@ export const ES = {
       'No se pudo indexar en db06: {{ e }}. Se reintenta en la próxima ejecución, sin duplicar.',
     errorPublicacion:
       'No se pudo enviar a inf02: {{ e }}. Las alarmas quedan pendientes y se reenvían en la próxima ejecución.',
-    programada: 'ms14 procesa el día en curso cada {{ min }} min.',
+    programada: 'El día en curso se procesa cada {{ min }} min.',
     ultimaProgramada: 'Última ejecución automática: {{ fecha }}.',
     sinProgramacion: 'La ejecución automática está apagada: solo se procesa desde este panel.',
     umbralRafaga: 'Ráfaga: {{ n }} errores en {{ s }} s.',
